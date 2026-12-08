@@ -1089,7 +1089,7 @@ function sos(sp, t) {
   const fleet = t.owner !== 'IND';
   let partner = null;
   if (!fleet) { partner = S.roadside.map((r) => ({ r, d: Math.round(rawKm(lat, lng, r.lat, r.lng) * 1.2) })).sort((x, y) => x.d - y.d)[0]; }
-  const bd = { id: uid('BD'), truck: t.id, shipment: sp ? sp.id : null, at: Date.now(), near: nearestCounty(lat, lng).name,
+  const bd = { id: uid('BD'), truck: t.id, shipment: sp ? sp.id : null, at: Date.now(), near: nearestCounty(lat, lng).name, nearId: nearestCounty(lat, lng).id,
     route: fleet ? 'FLEET' : 'ROADSIDE', company: fleet ? t.owner : null, partner: partner ? partner.r.id : null, partnerKm: partner ? partner.d : null, status: 'OPEN' };
   S.breakdowns.unshift(bd);
   t.prevStatus = t.status; t.status = 'MAINTENANCE_HOLD';
@@ -1115,6 +1115,51 @@ function resolveBreakdown(bd, how) {
   return t.reg + ' repaired and back on the road.';
 }
 
+// ================= BREAKDOWN: SWAP THE PRIME MOVER, TRAILER STAYS LOADED =================
+// Allowed in Kenya. Local cargo: any roadworthy, insured prime mover of the same owner (or hired with the owner's letter)
+// can pull the loaded trailer on. Transit / bonded cargo is a customs "transhipment after breakdown" (EAC SCT Procedures
+// Manual 2.3.1): report to the nearest customs office, an officer comes to verify and reseal, and the change is recorded
+// so the destination and border offices are notified. The replacement must hold a KRA transit goods licence.
+const ALLOWED_SWAP_WHY = ['Engine or gearbox failure', 'Accident damage to the prime mover', 'Electrical fault the roadside partner can\u2019t fix'];
+function swapCandidates(bd) {
+  const t = S.trucks.find((x) => x.id === bd.truck), sp = S.shipments.find((x) => x.id === bd.shipment); if (!t || !sp) return [];
+  const mode = isTransitPlace(sp.from) || isTransitPlace(sp.to) ? 'TRANSIT' : 'LOCAL', at = bd.nearId || sp.from;
+  return S.trucks.filter((x) => x.id !== t.id && hasTrailer(x) && x.status === 'AVAILABLE').map((x) => {
+    const c = compliance(x), why = [];
+    if (c.blocked) why.push(c.reasons.join(', '));
+    if (needsDriver(x)) why.push('no vetted driver paired');
+    if (mode === 'TRANSIT' && !(c.lic === 'TRANSIT' || c.lic === 'DUAL')) why.push('no KRA transit goods licence (C28)');
+    if (t.axle === 'DD' && x.axle !== 'DD') why.push('load needs a double-diff prime mover');
+    if (usesKpa(sp.to, sp.cont && sp.cont.depot) && !kpaOk(x)) why.push('no valid KPA port pass for the drop-off');
+    const same = truckAccount(x).kra && truckAccount(x).kra === truckAccount(t).kra;
+    return { x, why, same, d: km(x.loc, at) };
+  }).sort((a, b) => (a.why.length - b.why.length) || (b.same - a.same) || (a.d - b.d));
+}
+function swapModal(bdId) {
+  const bd = S.breakdowns.find((x) => x.id === bdId), t = S.trucks.find((x) => x.id === bd.truck), sp = S.shipments.find((x) => x.id === bd.shipment);
+  const transit = isTransitPlace(sp.from) || isTransitPlace(sp.to), trl = (t.docs || {}).tlogbook, list = swapCandidates(bd);
+  modal(`<form id="swapForm" data-id="${bd.id}" class="stack-m"><div class="row between"><h2>Swap the prime mover</h2><button type="button" class="btn ghost sm" data-act="close">\u2715</button></div>
+    <p class="small">Trailer <span class="plate">${esc(trl || '')}</span> stays loaded and sealed. A different prime mover hitches it and finishes gate pass <b class="mono">${esc(sp.pass)}</b>. <span class="plate">${esc(t.reg)}</span> stays behind for repair.</p>
+    <div class="field"><label for="swPm">Replacement prime mover (nearest first)</label><select id="swPm">${list.map((c) => `<option value="${c.x.id}" ${c.why.length ? 'disabled' : ''}>${esc(c.x.reg)} \u00b7 ${esc(truckOwnerName(c.x))} \u00b7 ${c.d} km away \u00b7 ${esc(AXLES[c.x.axle] || 'axle not set')}${c.why.length ? ' \u2014 ' + esc(c.why.join('; ')) : c.same ? ' \u2014 same owner \u2713' : ' \u2014 other owner: hire letter needed'}</option>`).join('') || '<option value="">No prime mover is free</option>'}</select></div>
+    <div class="field"><label for="swWhy">Why the truck can\u2019t continue</label><select id="swWhy">${ALLOWED_SWAP_WHY.map((x) => `<option>${esc(x)}</option>`).join('')}</select></div>
+    <label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" id="swHire" style="width:20px;min-height:20px;margin-top:2px"> <span class="small">If the replacement belongs to another owner: their hire or authority letter is attached, and its goods-in-transit cover includes this load</span></label>
+    <div class="note ${transit ? 'warn' : 'info'} small" style="display:grid;gap:4px"><b>${transit ? 'Transit cargo: customs must approve the swap first' : 'Local cargo'}</b>${transit ? `<span>1. Report the breakdown to the nearest KRA customs office (near ${esc(bd.near)}). MizigoHub files the report with the gate pass and container details.</span><span>2. A customs officer comes to the truck, checks the seals and cargo, and reseals if needed.</span><span>3. The officer records the change. KRA then tells the border and destination offices, and the electronic cargo seal stays on the trailer.</span><span>Until the officer records it, the trailer must not move.</span>` : `<span>The driver photographs the seal and the trailer coupling before and after the swap. The shipper is told, and the gate pass shows the new prime mover with the same trailer.</span>`}</div>
+    <p class="xs mute">The replacement needs a valid NTSA inspection, insurance and goods-in-transit cover, and a vetted driver${transit ? ', and a KRA transit goods licence' : ''}. The truck owner keeps the 70% already paid. The last 30% is split by distance between the two prime movers when they belong to different owners.</p>
+    <div class="row"><button class="btn pri" type="submit" ${list.some((c) => !c.why.length) ? '' : 'disabled'}>${transit ? 'Report to customs and request the swap' : 'Swap now'}</button><button type="button" class="btn ghost" data-act="close">Cancel</button></div></form>`);
+}
+function doSwap(bd, newId) {
+  const t = S.trucks.find((x) => x.id === bd.truck), n = S.trucks.find((x) => x.id === newId), sp = S.shipments.find((x) => x.id === bd.shipment);
+  const trl = { tl: t.docs.tlogbook, trec: t.trec, type: t.type }, nTrl = { tl: n.docs.tlogbook, trec: n.trec, type: n.type };
+  n.docs.tlogbook = trl.tl; n.trec = trl.trec; n.type = trl.type; if (!n.trec) delete n.trec;
+  t.docs.tlogbook = nTrl.tl; t.trec = nTrl.trec; t.type = nTrl.type; if (!t.trec) delete t.trec;
+  const why = 'Breakdown swap for ' + sp.pass;
+  n.trailerLog = [{ from: nTrl.tl, to: trl.tl, at: Date.now(), by: me().name, why }].concat(n.trailerLog || []);
+  t.trailerLog = [{ from: trl.tl, to: nTrl.tl, at: Date.now(), by: me().name, why: why + ' (left at the repair site)' }].concat(t.trailerLog || []);
+  sp.swapFrom = t.id; sp.truck = n.id; const d = driverOf(n); sp.driver = d ? d.id : null; sp.hold = false; sp.swap.status = 'DONE';
+  n.status = 'ON_TRIP'; n.loc = bd.nearId || n.loc; t.status = 'MAINTENANCE_HOLD';
+  bd.status = 'RESOLVED';
+  sp.log.push('Prime mover swapped: ' + n.reg + ' now pulls trailer ' + trl.tl + ' (' + (sp.swap.transit ? 'customs verified, seal ' + sp.swap.seal : 'seal and coupling photographed') + '). ' + t.reg + ' left for repair.' + (sp.swap.same ? '' : ' Last 30% split by distance between the two owners.'));
+}
 // ================= SESSION & SCOPE =================
 const VIEWS = {};
 const TABS = {
@@ -1145,6 +1190,7 @@ function statusPill(t) {
   if (t.suspended) return pill('bad', 'Suspended');
   if (c.blocked) return pill('bad', 'Blocked — documents');
   if (t.status === 'MAINTENANCE_HOLD') return pill('bad', 'Breakdown hold');
+  if (t.status === 'RESERVED') return pill('warn', 'Going to pull a broken-down trailer');
   if (t.status === 'ON_TRIP') { const sp = S.shipments.find((x) => x.truck === t.id && isActive(x)); return pill('warn', sp && sp.stage >= 5 ? 'Returning the empty' : sp && sp.stage >= 2 ? 'Loaded · on trip' : 'Heading to pickup'); }
   if (needsDriver(t)) return pill('warn', 'Needs a driver');
   return pill('ok', 'Awaiting cargo');
@@ -1570,11 +1616,11 @@ VIEWS.returns = function () {
 VIEWS.alerts = function () {
   const s = me();
   const list = S.breakdowns.filter((b) => s.role === 'SUPER_ADMIN' || b.company === s.id);
-  return `<div class="stack-m"><div><h1 style="font-size:30px">Breakdowns</h1><p class="mute">Company trucks alert their fleet manager. Independent trucks are connected to the nearest verified roadside partner. If a truck can't move within 2 hours, send a relief truck.</p></div>
+  return `<div class="stack-m"><div><h1 style="font-size:30px">Breakdowns</h1><p class="mute">Company trucks alert their fleet manager. Independent trucks are connected to the nearest verified roadside partner. If a truck can't move within 2 hours, send a relief truck, or for a trailer, hitch it to another prime mover (transit cargo needs customs to verify and reseal first).</p></div>
     <div class="list">${list.map((b) => { const t = S.trucks.find((x) => x.id === b.truck) || {}; const rs = S.roadside.find((r) => r.id === b.partner); const co = S.companies.find((c) => c.id === b.company);
       return `<div class="item"><div class="main"><div class="row"><span class="plate">${esc(t.reg)}</span>${b.status === 'OPEN' ? pill('bad', 'Open') : pill('ok', 'Resolved')}<span class="small mute">${ago(b.at)} · near ${esc(b.near)}</span></div>
       <span class="small">${b.route === 'FLEET' ? 'Alert sent to fleet manager ' + esc(co ? co.manager + ' (' + co.phone + ')' : '') : rs ? 'Roadside partner: <b>' + esc(rs.name) + '</b> — ' + esc(rs.tech) + ', ' + esc(rs.phone) + ' · about ' + b.partnerKm + ' km away' : ''}</span></div>
-      <div class="side">${b.status === 'OPEN' ? `<button class="btn ok sm" data-act="fix" data-id="${b.id}" data-how="FIX">Fixed on the road</button>${b.shipment ? `<button class="btn dk sm" data-act="fix" data-id="${b.id}" data-how="RELIEF">Send relief truck</button>` : ''}` : ''}</div></div>`; }).join('') || '<p class="empty">No breakdowns reported.</p>'}</div></div>`;
+      <div class="side">${b.status === 'OPEN' ? `<button class="btn ok sm" data-act="fix" data-id="${b.id}" data-how="FIX">Fixed on the road</button>${b.shipment ? `<button class="btn dk sm" data-act="fix" data-id="${b.id}" data-how="RELIEF">Send relief truck</button>` : ''}${b.shipment && hasTrailer(t) && !(b.swapReq) ? `<button class="btn dk sm" data-act="swap" data-id="${b.id}">Swap prime mover (trailer stays)</button>` : ''}${b.swapReq ? `<span class="small">${pill('warn', 'Waiting for customs')}</span><button class="btn ok sm" data-act="custok" data-id="${b.id}">Demo: customs verified &amp; resealed</button>` : ''}` : ''}</div></div>`; }).join('') || '<p class="empty">No breakdowns reported.</p>'}</div></div>`;
 };
 
 // ================= FREIGHT AGENT: CARGO POSTED FOR A CLIENT =================
@@ -2090,6 +2136,8 @@ document.addEventListener('click', (e) => {
     case 'matchchk': return matchModal(id);
     case 'trailer': return trailerModal(id);
     case 'chdriver': return driverModal(id);
+    case 'swap': return swapModal(id);
+    case 'custok': { const bd = S.breakdowns.find((x) => x.id === id), sp = S.shipments.find((x) => x.id === bd.shipment); sp.swap.seal = 'KRA-' + Math.floor(1e6 + Math.random() * 9e6); sp.log.push('Customs officer verified the cargo at the breakdown site and resealed (' + sp.swap.seal + '). Transhipment recorded; border and destination offices notified.'); doSwap(bd, bd.swapReq); bd.swapReq = null; refresh(); return toast('Customs approved. ' + S.trucks.find((x) => x.id === sp.truck).reg + ' now pulls the trailer.'); }
     case 'adsample': { ui.agentDocs = ui.agentDocs || {}; AGENT_DOCS.forEach((d) => { ui.agentDocs[d.key] = d.key + '-scan.pdf'; const st = document.getElementById('adSt-' + d.key); if (st) st.textContent = '\u2713 ' + d.key + '-scan.pdf'; }); return toast('Sample files attached.'); }
     case 'aoconfirm': { const p = S.posts.find((x) => x.id === id); p.status = 'OPEN'; p.posted = Date.now(); p.onBehalf.confirmedAt = Date.now(); refresh(); return toast(p.onBehalf.name + ' confirmed. The load is on the cargo board.'); }
     case 'aodecline': { const p = S.posts.find((x) => x.id === id); p.status = 'DECLINED'; refresh(); return toast('Not published. MizigoHub will review this post.'); }
@@ -2208,6 +2256,16 @@ document.addEventListener('submit', (e) => {
     ui.pcont = null;
     if (onBehalf) { ui.agentDocs = {}; refresh(); return toast('Documents checked. ' + onBehalf.name + ' has been asked on WhatsApp and email to confirm; the load goes on the board once they do.'); }
     refresh(); return toast(tons >= 7 ? 'Posted for bids. Verified fleets near the pickup were notified.' : 'Posted at a fixed price. Truck owners can book it now.');
+  }
+  if (f.id === 'swapForm') {
+    const bd = S.breakdowns.find((x) => x.id === f.dataset.id), sp = S.shipments.find((x) => x.id === bd.shipment);
+    const c = swapCandidates(bd).find((x) => x.x.id === v('swPm'));
+    if (!c || c.why.length) return toast('Pick a prime mover that passes the checks.');
+    if (!c.same && !document.getElementById('swHire').checked) return toast(c.x.reg + ' belongs to another owner. Attach their hire or authority letter first.');
+    const transit = isTransitPlace(sp.from) || isTransitPlace(sp.to);
+    sp.swap = { to: c.x.id, why: v('swWhy'), transit, same: c.same, at: Date.now(), status: transit ? 'CUSTOMS' : 'DONE' };
+    if (transit) { bd.swapReq = c.x.id; c.x.status = 'RESERVED'; sp.log.push('Breakdown (' + v('swWhy').toLowerCase() + ') reported to the nearest KRA customs office near ' + bd.near + '. Swap to ' + c.x.reg + ' requested; the trailer stays put until an officer verifies and reseals.'); closeModal(); refresh(); return toast('Reported to customs. ' + c.x.reg + ' is on its way; the trailer moves once the officer approves.'); }
+    doSwap(bd, c.x.id); closeModal(); refresh(); return toast(c.x.reg + ' now pulls the trailer. The shipper has been told.');
   }
   if (f.id === 'chDriverForm') {
     const t = S.trucks.find((x) => x.id === f.dataset.id), d = S.drivers.find((x) => x.id === v('cdDrv'));
