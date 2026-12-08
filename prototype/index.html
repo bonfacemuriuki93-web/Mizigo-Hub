@@ -417,7 +417,9 @@ const DOCS = {
   nema:   { name:'NEMA licence', who:'tanker' },
   dvs:    { name:'Livestock movement permit (DVS)', who:'livestock' },
   abn:    { name:'KeNHA abnormal load permit', who:'lowbed' },
-  gc:     { name:'Owner-driver Certificate of Good Conduct', who:'owner-operator' }
+  gc:     { name:'Owner-driver Certificate of Good Conduct', who:'owner-operator' },
+  kpa:    { name:'KPA truck port pass', who:'trucks using KPA port or ICDs' },
+  kpadrv: { name:'Owner-driver KPA port pass', who:'owner-operators using KPA' }
 };
 
 // ================= MONEY RULES (from your final decisions) =================
@@ -461,28 +463,28 @@ function seedBase() {
       { id:'CO-SBT', name:'Simba Bulk Transporters', manager:'Peter Mwangi', phone:'+254 733 219 870', base:'C-Machakos', kra:'P052116497R', brs:'PVT-SBT9X3AA', mgrId:'27718302', mgrRole:'Operations manager (director\'s authority letter on file)', payout: { method:'M-Pesa Paybill 247247', acct:'Acc ••••0912' } }
     ],
     trucks: [
-      { id:'TK1', axle:'DD', reg:'KDN 305X', type:'SKL', owner:'CO-MCL', licence:'DUAL', loc:'T-Mombasa Port (Kilindini)', status:'AVAILABLE', docs: allDocs(120, { c28: d(200), comesa: d(150), tlogbook: 'ZF 2231' }) },
+      { id:'TK1', axle:'DD', kpa:true, reg:'KDN 305X', type:'SKL', owner:'CO-MCL', licence:'DUAL', loc:'T-Mombasa Port (Kilindini)', status:'AVAILABLE', docs: allDocs(120, { c28: d(200), comesa: d(150), tlogbook: 'ZF 2231', kpa: d(150) }) },
       { id:'TK2', reg:'KDL 912M', type:'BOX10', owner:'CO-RVH', licence:'LOCAL', loc:'C-Nakuru', status:'AVAILABLE', docs: allDocs(60) },
       { id:'TK3', axle:'SD', reg:'KDP 718B', type:'OPN30', owner:'CO-RVH', licence:'LOCAL', loc:'C-Uasin Gishu', status:'AVAILABLE', docs: allDocs(18, { tlogbook: 'ZF 7752' }) },
       { id:'TK4', axle:'DD', reg:'KDM 912K', type:'TNK36', owner:'CO-MCL', licence:'DUAL', loc:'C-Mombasa', status:'AVAILABLE', docs: allDocs(90, { c28: d(300), comesa: d(210), epra: d(140), nema: d(11), tlogbook: 'ZE 8817' }), rec: { joint: 'Stanbic Bank Kenya Ltd' }, trec: { joint: 'Stanbic Bank Kenya Ltd' } },
       { id:'TK5', reg:'KDR 609M', type:'FLT14', owner:'CO-SBT', licence:'LOCAL', loc:'C-Machakos', status:'AVAILABLE', docs: { logbook: 'LB-481090', ntsa: d(80), ins: d(120) } },
-      { id:'TK6', axle:'SS', reg:'KDS 194P', type:'FLB', owner:'CO-SBT', licence:'TRANSIT', loc:'T-Nairobi ICD (Embakasi)', status:'AVAILABLE', docs: allDocs(70, { c28: d(-4), comesa: d(100), tlogbook: 'ZD 1094' }), trec: { name: 'Coast Trailer Leasing Ltd', kra: 'P051002876B' } },
+      { id:'TK6', axle:'SS', kpa:true, reg:'KDS 194P', type:'FLB', owner:'CO-SBT', licence:'TRANSIT', loc:'T-Nairobi ICD (Embakasi)', status:'AVAILABLE', docs: allDocs(70, { c28: d(-4), comesa: d(100), tlogbook: 'ZD 1094', kpa: d(60) }), trec: { name: 'Coast Trailer Leasing Ltd', kra: 'P051002876B' } },
       { id:'TK7', reg:'KDL 884W', type:'CAN3', owner:'IND', ownerId:'OO2', ownerName:'Joseph Otieno', licence:'LOCAL', loc:'C-Kisumu', status:'AVAILABLE', docs: allDocs(150, { gc: d(240) }) },
       { id:'TK8', reg:'KCZ 441T', type:'TIP15', owner:'CO-SBT', licence:'LOCAL', loc:'C-Machakos', status:'AVAILABLE', docs: allDocs(45), rec: { name: 'Joseph Kiprotich Rotich', kra: 'A006771243P' } },
       { id:'TK9', reg:'KDQ 207A', type:'PU15', owner:'IND', ownerId:'OO1', ownerName:'Mary Wambui', licence:'LOCAL', loc:'C-Nairobi', status:'AVAILABLE', docs: allDocs(200, { gc: d(90) }) },
       { id:'TK10', reg:'KDT 552C', type:'REF3', owner:'CO-RVH', licence:'LOCAL', loc:'C-Nairobi', status:'AVAILABLE', docs: allDocs(30) },
-      { id:'TK11', axle:'DD', reg:'KDJ 330H', type:'SKL', owner:'CO-MCL', licence:'TRANSIT', loc:'T-Mombasa Port (Kilindini)', status:'ON_TRIP', docs: allDocs(110, { c28: d(180), comesa: d(160), tlogbook: 'ZG 4410' }) },
+      { id:'TK11', axle:'DD', kpa:true, reg:'KDJ 330H', type:'SKL', owner:'CO-MCL', licence:'TRANSIT', loc:'T-Mombasa Port (Kilindini)', status:'ON_TRIP', docs: allDocs(110, { c28: d(180), comesa: d(160), tlogbook: 'ZG 4410', kpa: d(90) }) },
       { id:'TK12', reg:'KDU 118E', type:'BOX10', owner:'IND', ownerId:'OO2', ownerName:'Joseph Otieno', licence:'LOCAL', loc:'C-Nairobi', status:'AVAILABLE', docs: allDocs(95, { gc: d(240) }) },
       { id:'TK13', reg:'KDV 640L', type:'TIP15', owner:'CO-RVH', licence:'LOCAL', loc:'C-Nakuru', status:'AVAILABLE', docs: { logbook: 'LB-482377', ntsa: d(-6), ins: d(150) } }
     ],
     drivers: [
-      { id:'DR1', idNo:'23847561', name:'David Kamau', phone:'+254 712 118 204', company:'CO-MCL', truck:'TK1', licence:'CE', licExp: d(400), gcExp: d(300) },
+      { id:'DR1', idNo:'23847561', name:'David Kamau', phone:'+254 712 118 204', company:'CO-MCL', truck:'TK1', licence:'CE', licExp: d(400), gcExp: d(300), kpaExp: d(120) },
       { id:'DR2', idNo:'28190374', name:'Grace Njeri', phone:'+254 701 556 902', company:'CO-RVH', truck:'TK2', licence:'C', licExp: d(220), gcExp: d(150) },
       { id:'DR3', idNo:'30418827', name:'Samuel Kiprono', phone:'+254 723 448 019', company:'CO-RVH', truck:'TK3', licence:'CE', licExp: d(310), gcExp: d(200) },
       { id:'DR4', idNo:'25563019', name:'Hassan Omar', phone:'+254 745 201 776', company:'CO-MCL', truck:'TK4', licence:'CE', licExp: d(25), gcExp: d(-12) },
       { id:'DR5', idNo:'31277460', name:'Brian Mutua', phone:'+254 708 990 115', company:'CO-SBT', truck:'TK8', licence:'CE', licExp: d(500), gcExp: d(330) },
       { id:'DR6', idNo:'29904115', name:'Ruth Achieng', phone:'+254 790 330 448', company:'CO-RVH', truck:'TK10', licence:'C', licExp: d(180), gcExp: d(20), idRec: { dl: '29940115', mpesa: 'Ruth Akinyi Achieng' } },
-      { id:'DR7', idNo:'26651832', name:'Paul Njoroge', phone:'+254 711 870 332', company:'CO-MCL', truck:'TK11', licence:'CE', licExp: d(260), gcExp: d(280) },
+      { id:'DR7', idNo:'26651832', name:'Paul Njoroge', phone:'+254 711 870 332', company:'CO-MCL', truck:'TK11', licence:'CE', licExp: d(260), gcExp: d(280), kpaExp: d(-5) },
       { id:'DR8', idNo:'33018456', name:'Kevin Odhiambo', phone:'+254 757 402 913', company:'CO-RVH', truck:null, licence:'CE', licExp: d(600), gcExp: null }
     ],
     shippers: [
@@ -590,6 +592,15 @@ const hasTrailer = (t) => TRAILER_TYPES.includes(t.type);
 // Prime mover drive setup for trucks that pull a trailer.
 const AXLES = { DD: 'Double diff (6x4)', SD: 'Single diff (6x2 / 4x2)', SS: 'Super single (wide single tyres)' };
 const axleOk = (t, need) => !need || need === 'ANY' || t.axle === need;
+// KPA facilities: entering needs a valid KPA truck port pass and a KPA driver port pass.
+const KPA_PLACES = ['T-Mombasa Port (Kilindini)', 'T-Lamu Port', 'T-Kisumu Lake Port', 'T-Nairobi ICD (Embakasi)', 'T-Naivasha ICD', 'D-Mombasa — Kilindini port empty yard', 'D-Nairobi — ICD Embakasi empty yard', 'D-Naivasha ICD empty yard'];
+const usesKpa = (...ids) => ids.some((x) => KPA_PLACES.includes(x));
+function kpaOk(t) {
+  const ok = (v) => v && daysUntil(v) >= 0, docs = t.docs || {};
+  if (!ok(docs.kpa)) return false;
+  if (t.owner === 'IND') return ok(docs.kpadrv);
+  const d = S.drivers.find((x) => x.truck === t.id); return !!(d && ok(d.kpaExp));
+}
 // The account that claims the truck: the fleet company or the owner-operator, with its KRA PIN.
 function truckAccount(t) {
   if (t.owner === 'IND') { const o = S.operators.find((x) => x.id === t.ownerId) || {}; return { name: o.name || t.ownerName || 'Owner', kra: o.kra || '' }; }
@@ -622,6 +633,7 @@ function requiredDocs(t) {
   if (t.type === 'TNK36' || t.type === 'LPG20') req.push('epra', 'nema');
   if (t.type === 'LIV10') req.push('dvs');
   if (t.type === 'LOW60') req.push('abn');
+  if (t.kpa) { req.push('kpa'); if (t.owner === 'IND') req.push('kpadrv'); }
   return req;
 }
 function docState(t, key) {
@@ -637,7 +649,7 @@ function docState(t, key) {
 function compliance(t) {
   const docs = requiredDocs(t).map((k) => docState(t, k));
   const bad = (k) => { const d = docs.find((x) => x.key === k); return d && (d.state === 'missing' || d.state === 'expired'); };
-  const coreBad = ['logbook', 'tlogbook', 'lease', 'ntsa', 'ins', 'git', 'epra', 'nema', 'dvs', 'abn', 'gc'].filter(bad);
+  const coreBad = ['logbook', 'tlogbook', 'lease', 'kpa', 'kpadrv', 'ntsa', 'ins', 'git', 'epra', 'nema', 'dvs', 'abn', 'gc'].filter(bad);
   const transitBad = ['c28', 'comesa'].filter(bad);
   let lic = t.licence, note = '';
   if (t.licence === 'DUAL' && transitBad.length) { lic = 'LOCAL'; note = 'Transit papers expired — automatically limited to local loads until renewed.'; }
@@ -689,6 +701,8 @@ function driverIssues(d) {
   const out = [];
   if (!d.licExp || daysUntil(d.licExp) < 0) out.push('licence expired');
   if (!idOk(d, 'driver')) out.push('details don\u2019t match ID records');
+  const dt = d.truck && S.trucks.find((x) => x.id === d.truck);
+  if (dt && dt.kpa) { if (!d.kpaExp) out.push('KPA port pass missing'); else if (daysUntil(d.kpaExp) < 0) out.push('KPA port pass expired'); }
   if (!d.gcExp) out.push('Certificate of Good Conduct missing');
   else if (daysUntil(d.gcExp) < 0) out.push('Certificate of Good Conduct expired');
   return out;
@@ -710,6 +724,9 @@ const REQ_DOCS = {
   nema:    { look: 'the NEMA licence', reg: 'the NEMA licence register', valid: 365 },
   dvs:     { look: 'the livestock movement permit', reg: 'the Directorate of Veterinary Services', valid: 30 },
   abn:     { look: 'the KeNHA abnormal load permit', reg: 'KeNHA permit records', valid: 90 },
+  kpa:     { look: 'the KPA truck port pass (showing the number plate and expiry)', reg: 'KPA port pass records', valid: 365 },
+  kpadrv:  { look: 'your KPA driver port pass', reg: 'KPA port pass records', valid: 365, person: true },
+  drvkpa:  { name: 'Driver KPA port pass', look: 'your KPA driver port pass', reg: 'KPA port pass records', valid: 365, person: true },
   natid:   { name: 'National ID', look: 'a clear photo of the front and back of your national ID', reg: 'IPRS (national ID registry)', valid: 'id', person: true },
   oid:     { name: 'Owner\u2019s national ID', look: 'a clear photo of the front and back of your national ID', reg: 'IPRS (national ID registry)', valid: 'id', person: true },
   gc:      { look: 'your Certificate of Good Conduct (with the eCitizen code)', reg: 'DCI certificate check (eCitizen)', valid: 365, person: true },
@@ -733,7 +750,7 @@ function reqAsk(r, why) {
   if (r.key === 'natid' || r.key === 'oid') { const who = r.driver ? S.drivers.find((x) => x.id === r.driver) : operatorOf(t); const bad = idChecks(who, r.driver ? 'driver' : 'owner').filter((c) => !c.ok); return 'Hi ' + first + ', this is MizigoHub. Your details don\u2019t match across records (' + bad.map((c) => c.src + ': ' + c.note).join('; ') + '), so ' + (r.driver ? 'you can\u2019t be paired with a truck' : t.reg + ' can\u2019t take bookings') + ' yet. Please reply with ' + REQ_DOCS[r.key].look + '. We check it against IPRS automatically.'; }
   if (r.key === 'lease') { const o = ownership(t).parts.find((x) => x.state === 'other'); if (o) return 'Hi ' + first + ', this is MizigoHub. NTSA records show the ' + o.what.toLowerCase() + ' ' + o.reg + ' is ' + o.text.split('. Needs')[0].replace('Registered', 'registered') + ', so ' + t.reg + ' can\u2019t take bookings yet. Please reply here with a photo or PDF of ' + REQ_DOCS.lease.look + '. We check it automatically.'; }
   const subject = r.driver ? 'you can’t be assigned to trips' : 'truck ' + t.reg + ' can’t take bookings';
-  return 'Hi ' + first + ', this is MizigoHub. ' + subject.charAt(0).toUpperCase() + subject.slice(1) + ' because ' + (r.driver ? 'your ' + (r.key === 'drvgc' ? 'Certificate of Good Conduct' : 'driving licence') : 'the ' + reqName(r.key)) + ' is ' + why + '. Please reply here with a clear photo or PDF of ' + REQ_DOCS[r.key].look + '. We check it automatically and unblock ' + (r.driver ? 'you' : 'the truck') + ' straight away.';
+  return 'Hi ' + first + ', this is MizigoHub. ' + subject.charAt(0).toUpperCase() + subject.slice(1) + ' because ' + (r.driver ? 'your ' + (r.key === 'drvgc' ? 'Certificate of Good Conduct' : r.key === 'drvkpa' ? 'KPA port pass' : 'driving licence') : 'the ' + reqName(r.key)) + ' is ' + why + '. Please reply here with a clear photo or PDF of ' + REQ_DOCS[r.key].look + '. We check it automatically and unblock ' + (r.driver ? 'you' : 'the truck') + ' straight away.';
 }
 const reqOpen = (r) => r.status === 'SENT' || r.status === 'REJECTED' || r.status === 'REVIEW';
 // Creates a request for every missing or expired paper that has none open, and closes requests that were fixed another way.
@@ -747,6 +764,8 @@ function syncDocRequests() {
     if (!d.gcExp || daysUntil(d.gcExp) < 0) need.push({ truck: d.truck, driver: d.id, key: 'drvgc', why: d.gcExp ? 'expired' : 'missing' });
     if (!d.licExp || daysUntil(d.licExp) < 0) need.push({ truck: d.truck, driver: d.id, key: 'drvlic', why: d.licExp ? 'expired' : 'missing' });
     if (!idOk(d, 'driver')) need.push({ truck: d.truck, driver: d.id, key: 'natid', why: 'mismatch' });
+    const dt = d.truck && S.trucks.find((x) => x.id === d.truck);
+    if (dt && dt.kpa && (!d.kpaExp || daysUntil(d.kpaExp) < 0)) need.push({ truck: d.truck, driver: d.id, key: 'drvkpa', why: d.kpaExp ? 'expired' : 'missing' });
   });
   const same = (r, n) => r.key === n.key && (n.driver ? r.driver === n.driver : r.truck === n.truck && !r.driver);
   need.forEach((n) => {
@@ -792,7 +811,7 @@ function receiveReply(r, kind, file) {
   if (res.ok) {
     const t = S.trucks.find((x) => x.id === r.truck), drv = r.driver ? S.drivers.find((d) => d.id === r.driver) : null;
     if (r.key === 'oid') { const o = operatorOf(t); if (o) delete o.idRec; }
-    else if (drv) { if (r.key === 'natid') delete drv.idRec; else if (r.key === 'drvgc') drv.gcExp = res.expiry; else drv.licExp = res.expiry; }
+    else if (drv) { if (r.key === 'natid') delete drv.idRec; else if (r.key === 'drvkpa') drv.kpaExp = res.expiry; else if (r.key === 'drvgc') drv.gcExp = res.expiry; else drv.licExp = res.expiry; }
     else { t.docs = t.docs || {}; t.docs[r.key] = res.number || res.expiry; }
     r.status = 'VERIFIED'; r.doneAt = Date.now();
     const tt = t || (drv && S.trucks.find((x) => x.id === drv.truck));
@@ -817,8 +836,8 @@ function truckOwnerName(t) { return t.owner === 'IND' ? (t.ownerName || 'Owner-o
 function driverOf(t) { return S.drivers.find((d) => d.truck === t.id); }
 
 // Nearest bookable trucks of a type to a pickup point.
-function availableNear(typeId, pickupId, mode) {
-  return S.trucks.filter((t) => t.type === typeId && canCarry(t, mode))
+function availableNear(typeId, pickupId, mode, kpa) {
+  return S.trucks.filter((t) => t.type === typeId && canCarry(t, mode) && (!kpa || kpaOk(t)))
     .map((t) => ({ t, dist: km(t.loc, pickupId) })).sort((a, b) => a.dist - b.dist);
 }
 
@@ -1184,7 +1203,7 @@ function updateBook() {
 }
 function updateQuoteCard() {
   const b = bookState();
-  const av = availableNear(b.type, b.from, b.mode)[0];
+  const av = availableNear(b.type, b.from, b.mode, usesKpa(b.from, b.to))[0];
   const q = quote({ ...b, positionKm: av ? av.dist : 0 });
   const s = me();
   const ok = av && !q.over && b.from !== b.to;
@@ -1196,13 +1215,13 @@ function updateQuoteCard() {
     <div class="lines">${q.lines.map(([l, v]) => `<div><span>${esc(l)}</span><span>${v < 0 ? '−' : ''}${kes(Math.abs(v))}</span></div>`).join('')}<div class="tot"><span>Total into escrow</span><span>${kes(q.total)}</span></div></div>
     <div class="lines small" style="color:#CBD5E1"><div><span>Truck gets at loading (70%)</span><span>${kes(q.advance)}</span></div><div><span>${retC ? 'Truck gets after empty is returned (30%)' : 'Truck gets on delivery (30%)'}</span><span>${kes(q.balance)}</span></div><div><span>MizigoHub fee (8%)</span><span>${kes(q.platform)}</span></div></div>
     ${q.over ? `<p class="note bad small">${esc(q.type.name)} carries up to ${q.type.capT} t. Choose a bigger truck or reduce the weight.</p>` : ''}
-    ${!av ? '<p class="note warn small">No verified truck of this type is free for this route. Try another truck type, or post your cargo so truck owners can offer.</p>' : av.dist > 80 ? `<p class="note warn small">Nearest free truck is ${av.dist} km from pickup; positioning is included above.</p>` : `<p class="small" style="color:#6EE7B7">Verified truck ready ${av.dist} km from pickup.</p>`}
+    ${!av ? (usesKpa(b.from, b.to) && availableNear(b.type, b.from, b.mode)[0] ? '<p class="note warn small">This trip enters a KPA port or ICD, and no free truck of this type has a valid KPA truck and driver port pass right now. Post your cargo so pass-holding trucks can offer.</p>' : '<p class="note warn small">No verified truck of this type is free for this route. Try another truck type, or post your cargo so truck owners can offer.</p>') : av.dist > 80 ? `<p class="note warn small">Nearest free truck is ${av.dist} km from pickup; positioning is included above.</p>` : `<p class="small" style="color:#6EE7B7">Verified truck ready ${av.dist} km from pickup.</p>`}
     <button class="btn pri block" type="button" data-act="bbook" ${ok ? '' : 'disabled'}>${s.role === 'SHIPPER' ? 'Book & pay into escrow' : 'Book'}</button>
     <p class="tiny" style="color:#94A3B8">Your money stays in escrow. The truck is paid 70% when your goods are loaded and 30% ${retC ? 'once the depot\'s EIR shows the empty container is back' : 'after you confirm delivery'}.</p>`;
 }
 function bookNow() {
   const b = bookState();
-  const av = availableNear(b.type, b.from, b.mode)[0];
+  const av = availableNear(b.type, b.from, b.mode, usesKpa(b.from, b.to))[0];
   if (!av) return;
   const q = quote({ ...b, positionKm: av.dist });
   const cont = isContainer(b.kind, b.type) && b.term === 'TRIP' ? contFrom('b', b.to) : null;
@@ -1257,7 +1276,7 @@ function myPostCard(p) {
   if (p.status !== 'OPEN') return `<div class="item" style="display:grid">${head}${pill('ok', 'Booked · ' + kes(p.won || p.offer))}</div>`;
   if (!rfq) return `<div class="item" style="display:grid">${head}${pill('info', 'Waiting for a truck')}</div>`;
   return `<div class="item" style="display:grid;gap:8px">${head}<span class="small mute">${rfq ? 'Guide price shown. ' : ''}${bids.length} bid${bids.length === 1 ? '' : 's'} so far</span>
-    ${bids.map((b, i) => { const t = S.trucks.find((x) => x.id === b.truck) || {}; const c = t.id ? compliance(t) : { blocked: true, reasons: ['truck missing'] }; return `<div class="row between" style="border-top:1px solid var(--line);padding-top:8px"><div class="small"><b>${esc(b.byName)}</b>${i === 0 ? ' ' + pill('ok', 'Lowest') : ''}<br><span class="plate">${esc(t.reg || '')}</span> ${esc(t.type ? typeById(t.type).name : '')} · ${km(t.loc || p.from, p.from)} km from pickup${c.blocked ? '<br><span style="color:var(--bad)">Blocked: ' + esc(c.reasons.join(', ')) + '</span>' : ''}</div><div class="row"><span class="money">${kes(b.amount)}</span><button class="btn dk sm" data-act="acceptbid" data-id="${p.id}" data-bid="${b.id}" ${c.blocked || t.status !== 'AVAILABLE' ? 'disabled' : ''}>Accept</button></div></div>`; }).join('') || '<p class="small mute">No bids yet. Verified fleets near the pickup have been notified.</p>'}</div>`;
+    ${bids.map((b, i) => { const t = S.trucks.find((x) => x.id === b.truck) || {}; const c = t.id ? compliance(t) : { blocked: true, reasons: ['truck missing'] }; return `<div class="row between" style="border-top:1px solid var(--line);padding-top:8px"><div class="small"><b>${esc(b.byName)}</b>${i === 0 ? ' ' + pill('ok', 'Lowest') : ''}<br><span class="plate">${esc(t.reg || '')}</span> ${esc(t.type ? typeById(t.type).name : '')} · ${km(t.loc || p.from, p.from)} km from pickup${c.blocked ? '<br><span style="color:var(--bad)">Blocked: ' + esc(c.reasons.join(', ')) + '</span>' : t.id && usesKpa(p.from, p.to, p.cont && p.cont.depot) && !kpaOk(t) ? '<br><span style="color:var(--bad)">No valid KPA port pass (truck or driver)</span>' : ''}</div><div class="row"><span class="money">${kes(b.amount)}</span><button class="btn dk sm" data-act="acceptbid" data-id="${p.id}" data-bid="${b.id}" ${c.blocked || t.status !== 'AVAILABLE' || (usesKpa(p.from, p.to, p.cont && p.cont.depot) && !kpaOk(t)) ? 'disabled' : ''}>Accept</button></div></div>`; }).join('') || '<p class="small mute">No bids yet. Verified fleets near the pickup have been notified.</p>'}</div>`;
 }
 function acceptBid(postId, bidId) {
   const p = S.posts.find((x) => x.id === postId); if (!p || p.status !== 'OPEN') return;
@@ -1270,7 +1289,7 @@ function acceptBid(postId, bidId) {
 }
 function bidModal(postId) {
   const p = S.posts.find((x) => x.id === postId), mode = postMode(p);
-  const ok = myTrucks().filter((t) => canCarry(t, mode) && typeById(t.type).capT >= p.tons && axleOk(t, p.axle)).map((t) => ({ t, d: km(t.loc, p.from) })).sort((a, b) => a.d - b.d);
+  const ok = myTrucks().filter((t) => canCarry(t, mode) && typeById(t.type).capT >= p.tons && axleOk(t, p.axle) && (!usesKpa(p.from, p.to, p.cont && p.cont.depot) || kpaOk(t))).map((t) => ({ t, d: km(t.loc, p.from) })).sort((a, b) => a.d - b.d);
   const mine = (p.bids || []).find((b) => b.by === me().id);
   const low = (p.bids || []).length ? Math.min(...p.bids.map((b) => b.amount)) : null;
   modal(`<form id="bidForm" data-id="${p.id}" class="stack-m"><div class="row between"><h2>Bid on ${esc(p.id)}</h2><button type="button" class="btn ghost sm" data-act="close">✕</button></div>
@@ -1320,7 +1339,7 @@ VIEWS.fleet = function () {
     ${reqSection(myReqs(), 'When a paper is missing or expired, MizigoHub asks on WhatsApp: truck papers go to you, the Good Conduct and licence go to the driver. They reply with a photo or PDF and we check it is the right, valid document.')}
     <section class="stack-m"><div class="row between"><h2>Drivers</h2><button class="btn dk sm" type="button" data-act="adddriver">+ Add a driver</button></div>
       <p class="small mute">Pair each driver with a truck. Once paired, the driver signs in on that truck's own device with a sign-in code. We never use the driver's personal phone.</p>
-      <div class="list">${drivers.map((d) => { const n = daysUntil(d.licExp); return `<div class="item"><div class="main"><b>${esc(d.name)}</b><span class="small mute">${esc(d.phone)} · licence class ${esc(d.licence)} · ${(() => { const g = d.gcExp ? daysUntil(d.gcExp) : null; return g === null ? '<b style="color:var(--bad)">Good Conduct missing</b> · ' : g < 0 ? '<b style="color:var(--bad)">Good Conduct expired</b> · ' : g <= 30 ? '<b style="color:var(--warn)">Good Conduct expires in ' + g + ' d</b> · ' : 'Good Conduct ✓ · '; })()}${n < 0 ? '<b style="color:var(--bad)">licence expired</b>' : n <= 30 ? '<b style="color:var(--warn)">licence expires in ' + n + ' d</b>' : 'licence valid to ' + niceDate(d.licExp)}</span>${idLine(d, 'driver')}</div>
+      <div class="list">${drivers.map((d) => { const n = daysUntil(d.licExp); return `<div class="item"><div class="main"><b>${esc(d.name)}</b><span class="small mute">${esc(d.phone)} · licence class ${esc(d.licence)} · ${(() => { const g = d.gcExp ? daysUntil(d.gcExp) : null; return g === null ? '<b style="color:var(--bad)">Good Conduct missing</b> · ' : g < 0 ? '<b style="color:var(--bad)">Good Conduct expired</b> · ' : g <= 30 ? '<b style="color:var(--warn)">Good Conduct expires in ' + g + ' d</b> · ' : 'Good Conduct ✓ · '; })()}${n < 0 ? '<b style="color:var(--bad)">licence expired</b>' : n <= 30 ? '<b style="color:var(--warn)">licence expires in ' + n + ' d</b>' : 'licence valid to ' + niceDate(d.licExp)}${d.kpaExp ? (daysUntil(d.kpaExp) < 0 ? ' · <b style="color:var(--bad)">KPA port pass expired</b>' : ' · KPA port pass to ' + niceDate(d.kpaExp)) : ''}</span>${idLine(d, 'driver')}</div>
         <div class="side"><label for="pair-${d.id}" class="small" style="margin:0">Truck</label><select id="pair-${d.id}" data-ch="pair" data-id="${d.id}" style="width:auto;min-width:200px"><option value="">— not paired —</option>${trucks.map((t) => `<option value="${t.id}" ${d.truck === t.id ? 'selected' : ''}>${esc(t.reg)} · ${esc(typeById(t.type).name)}</option>`).join('')}</select></div></div>`; }).join('') || '<p class="empty">No drivers yet.</p>'}</div></section>
     <section class="stack-m"><div class="row between"><h2>Truck device (preview)</h2>${drivers.length ? `<select data-ch="phonedrv" style="width:auto">${drivers.map((d) => `<option value="${d.id}" ${d.id === pd ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select>` : ''}</div>
       ${pd ? phone(pd) : ''}</section></div>`;
@@ -1385,7 +1404,7 @@ function postRow(p, truckId) {
   const t = p.truck && S.trucks.find((x) => x.id === p.truck);
   return `<div class="item"><div class="main"><div class="row"><span class="mono small mute">${esc(p.id)}</span><b>${esc(p.title)}</b>${pill(postMode(p) === 'TRANSIT' ? 'warn' : 'info', postMode(p) === 'TRANSIT' ? 'Transit' : 'Local')}</div>
     <span class="route">${esc(pname(p.from))} → ${esc(pname(p.to))} <span class="mute small">· ${km(p.from, p.to)} km</span></span>
-    <span class="small mute">${esc(p.tons)} t · needs ${esc(typeById(p.type).name)} · ${esc(sh ? sh.name : 'Shipper')} · posted ${ago(p.posted)}${p.axle ? ' · <b>' + esc(AXLES[p.axle]) + ' only</b>' : ''}</span>${contNote(p)}</div>
+    <span class="small mute">${esc(p.tons)} t · needs ${esc(typeById(p.type).name)} · ${esc(sh ? sh.name : 'Shipper')} · posted ${ago(p.posted)}${usesKpa(p.from, p.to, p.cont && p.cont.depot) ? ' · <b>KPA port pass needed</b>' : ''}${p.axle ? ' · <b>' + esc(AXLES[p.axle]) + ' only</b>' : ''}</span>${contNote(p)}</div>
     <div class="side">${p.pricing === 'RFQ' ? `<span class="small mute">Guide</span>` : ''}<span class="money">${kes(p.offer)}</span>${p.pricing === 'RFQ' && p.status === 'OPEN' ? pill('or', (p.bids || []).length + ' bid' + ((p.bids || []).length === 1 ? '' : 's')) : ''}${p.status === 'OPEN' && me().role !== 'SHIPPER' && me().role !== 'SUPER_ADMIN' ? (p.pricing === 'RFQ' ? `<button class="btn pri sm" data-act="bid" data-id="${p.id}">${(p.bids || []).some((b) => b.by === me().id) ? 'Update bid' : 'Place bid'}</button>` : `<button class="btn dk sm" data-act="bookpost" data-id="${p.id}" ${truckId ? `data-truck="${truckId}"` : ''}>Book this cargo</button>`) : p.status !== 'OPEN' ? pill('ok', 'Booked' + (t ? ' · ' + t.reg : '')) : ''}</div></div>`;
 }
 VIEWS.returns = function () {
@@ -1414,7 +1433,7 @@ VIEWS.desk = function () {
   const sel = open.find((p) => p.id === ui.deskPost) || open[0];
   const dp = S.dispatchers.find((d) => d.id === me().id) || { clients: [] };
   let trucks = [];
-  if (sel) trucks = myTrucks().filter((t) => canCarry(t, postMode(sel)) && typeById(t.type).capT >= sel.tons).map((t) => ({ t, d: km(t.loc, sel.from) })).sort((a, b) => a.d - b.d);
+  if (sel) trucks = myTrucks().filter((t) => canCarry(t, postMode(sel)) && typeById(t.type).capT >= sel.tons && axleOk(t, sel.axle) && (!usesKpa(sel.from, sel.to, sel.cont && sel.cont.depot) || kpaOk(t))).map((t) => ({ t, d: km(t.loc, sel.from) })).sort((a, b) => a.d - b.d);
   const fee = sel ? Math.round(sel.offer * FEES.dispatcher) : 0;
   if (!mine.length) return `<div class="stack-m"><h1 style="font-size:30px">Matching desk</h1><p class="note info">No trucks yet. Owner-operators hire you from their truck page, or MizigoHub assigns you to trucks near ${esc(pname(dp.base || 'C-Nairobi'))}. Their trucks and nearby cargo appear here.</p></div>`;
   return `<div class="stack-m"><div><h1 style="font-size:30px">Matching desk</h1><p class="mute">You see only the trucks that hired you and cargo within ${DESK_KM} km of them. You earn 3.5% of each job, paid in full as soon as the truck is loaded.</p></div>
@@ -1665,6 +1684,7 @@ function docsModal(id) {
     <p class="small mute">Enter the logbook number and each document's expiry date. In the live system the date is read from the uploaded photo or PDF and checked against NTSA, KRA and the insurer automatically.</p>
     ${(() => { const o = ownership(t); return `<div class="note ${o.parts.some((x) => !x.ok && x.state !== 'none') ? 'bad' : 'ok'} small" style="display:grid;gap:4px"><b>Owner check · ${esc(o.acct.name)} · KRA PIN ${esc(o.acct.kra || 'not added')}</b>${o.parts.map((x) => `<span>${esc(x.what)} ${esc(x.reg || '')}: ${esc(x.text)}</span>`).join('')}<span class="xs">We buy the NTSA copy of records for each plate (eCitizen, KES 550). It shows the registered owner's name and KRA PIN, which must match this account. Trucks on a bank loan show the bank as joint owner, which is fine. A leased truck or trailer needs the lease or the owner's authority letter.</span></div>`; })()}
     ${hasTrailer(t) ? `<div class="field"><label for="dAxle">Prime mover</label><select id="dAxle">${Object.entries(AXLES).map(([k, l]) => `<option value="${k}" ${t.axle === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>` : ''}
+    <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="dKpa" data-ch="dkpa" style="width:20px;min-height:20px" ${t.kpa ? 'checked' : ''}> Uses KPA (port or ICD): needs a KPA truck port pass${t.owner === 'IND' ? ' and your KPA driver port pass' : ', and the driver a KPA driver port pass'}</label>
     <div class="field"><label for="dLic">Licence type</label><select id="dLic">${Object.entries(LIC).map(([k, l]) => `<option value="${k}" ${t.licence === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     <div class="grid2">${Object.keys(DOCS).map((k) => `<div class="field ${keys.includes(k) ? '' : 'hidden'}" data-doc="${k}"><label for="d-${k}">${esc(DOCS[k].name)}</label><input id="d-${k}" type="${k === 'logbook' || k === 'tlogbook' ? 'text' : 'date'}" ${k === 'logbook' ? 'placeholder="Logbook number"' : k === 'tlogbook' ? 'placeholder="Trailer plate, e.g. ZF 1234"' : ''} value="${esc((t.docs || {})[k] || '')}"></div>`).join('')}</div>
     <button class="btn pri" type="submit">Save & check automatically</button></form>`);
@@ -1676,6 +1696,7 @@ function addTruckModal() {
     <div class="field"><label for="tType">Truck type</label><select id="tType">${TRUCK_TYPES.map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></div>
     <div class="field"><label for="tLic">Licence</label><select id="tLic">${Object.entries(LIC).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></div>
     <div class="field"><label for="tLoc">Where is it now?</label><select id="tLoc">${placeOptions(COUNTIES.concat(TRANSIT), 'C-Nairobi')}</select></div>
+    <div class="field"><label style="display:flex;gap:10px;align-items:center;margin:0"><input type="checkbox" id="tKpa" style="width:20px;min-height:20px"> This truck will enter KPA (Mombasa port, Lamu, Kisumu port or an ICD)</label><p class="xs mute" style="margin-top:4px">Then it needs a valid KPA truck port pass, and its driver a KPA driver port pass.</p></div>
     <div class="field"><label for="tAxle">Prime mover (for trailers and tankers)</label><select id="tAxle">${Object.entries(AXLES).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</select></div>
     <div class="field"><label for="tTrl">Trailer plate (for trailers and tankers)</label><input id="tTrl" placeholder="ZF 1234" maxlength="10" style="text-transform:uppercase"></div>
     <div class="field"><label for="tRec">Demo: NTSA owner record shows</label><select id="tRec"><option value="mine">Your name and KRA PIN</option><option value="bank">You and a bank (truck on a loan)</option><option value="other">Someone else</option></select></div></div>
@@ -1691,6 +1712,7 @@ function addDriverModal() {
     <div class="grid2"><div class="field"><label for="nPhone">Phone</label><input id="nPhone" type="tel"></div><div class="field"><label for="nClass">Licence class</label><select id="nClass"><option>C</option><option selected>CE</option><option>B</option></select></div></div>
     <div class="grid2"><div class="field"><label for="nExp">Licence expiry</label><input id="nExp" type="date" value="${isoDate(addDays(new Date(), 365))}"></div>
     <div class="field"><label for="nGc">Certificate of Good Conduct valid to</label><input id="nGc" type="date"><p class="xs mute" style="margin-top:4px">Required before the driver can be paired. Renew every 12 months.</p></div></div>
+    <div class="field"><label for="nKpa">KPA driver port pass valid to (if they will enter the port or an ICD)</label><input id="nKpa" type="date"></div>
     <p id="nErr" class="note bad small hidden"></p>
     <p class="small mute">The driver gets a sign-in code for the truck's own device, which shows only their truck and trip.</p>
     <button class="btn pri" type="submit">Add driver</button></form>`);
@@ -1698,7 +1720,7 @@ function addDriverModal() {
 function bookPostModal(postId, truckId) {
   const p = S.posts.find((x) => x.id === postId);
   const mode = postMode(p);
-  const ok = myTrucks().filter((t) => canCarry(t, mode) && typeById(t.type).capT >= p.tons && axleOk(t, p.axle)).map((t) => ({ t, d: km(t.loc, p.from) })).sort((a, b) => a.d - b.d);
+  const ok = myTrucks().filter((t) => canCarry(t, mode) && typeById(t.type).capT >= p.tons && axleOk(t, p.axle) && (!usesKpa(p.from, p.to, p.cont && p.cont.depot) || kpaOk(t))).map((t) => ({ t, d: km(t.loc, p.from) })).sort((a, b) => a.d - b.d);
   const s = split(p.offer, me().role === 'DISPATCHER');
   modal(`<div class="stack-m"><div class="row between"><h2>Book cargo ${esc(p.id)}</h2><button class="btn ghost sm" data-act="close">✕</button></div>
     <p><b>${esc(p.title)}</b><br><span class="small">${esc(pname(p.from))} → ${esc(pname(p.to))} · ${esc(p.tons)} t · ${kes(p.offer)}</span></p>
@@ -1910,6 +1932,7 @@ document.addEventListener('change', (e) => {
     if (el.value) S.drivers.forEach((x) => { if (x.truck === el.value) x.truck = null; });
     d.truck = el.value || null; refresh(); return toast(el.value ? d.name + ' paired with ' + S.trucks.find((t) => t.id === el.value).reg : d.name + ' unpaired.');
   }
+  if (k === 'dkpa') { document.querySelectorAll('[data-doc=kpa],[data-doc=kpadrv]').forEach((x) => x.classList.toggle('hidden', !el.checked || (x.dataset.doc === 'kpadrv' && !document.querySelector('[data-doc=gc]:not(.hidden)')))); return; }
   if (k === 'bcont' || k === 'pcont') {
     const c = k === 'bcont' ? (b.cont = b.cont || { mode: 'RETURN' }) : (ui.pcont = ui.pcont || { mode: 'RETURN' });
     c[el.dataset.f] = el.dataset.f === 'no' ? el.value.trim().toUpperCase() : el.value;
@@ -1958,7 +1981,7 @@ document.addEventListener('submit', (e) => {
   }
   if (f.id === 'docsForm') {
     const t = S.trucks.find((x) => x.id === f.dataset.id);
-    t.licence = v('dLic'); t.docs = t.docs || {}; if (hasTrailer(t) && v('dAxle')) t.axle = v('dAxle');
+    t.licence = v('dLic'); t.docs = t.docs || {}; t.kpa = !!(document.getElementById('dKpa') || {}).checked; if (hasTrailer(t) && v('dAxle')) t.axle = v('dAxle');
     Object.keys(DOCS).forEach((k) => { const val = v('d-' + k); if (val) t.docs[k] = val; else delete t.docs[k]; });
     closeModal(); refresh();
     const c = compliance(t);
@@ -1975,6 +1998,7 @@ document.addEventListener('submit', (e) => {
     const trl = v('tTrl').trim().toUpperCase().replace(/\s+/g, ' ');
     if (trl && hasTrailer(t)) t.docs.tlogbook = trl;
     if (hasTrailer(t)) t.axle = v('tAxle');
+    t.kpa = !!(document.getElementById('tKpa') || {}).checked;
     const recSel = v('tRec');
     if (recSel === 'bank') t.rec = t.trec = { joint: 'KCB Bank Kenya Ltd' };
     if (recSel === 'other') t.rec = { name: 'Daniel Mutiso Kyalo', kra: 'A007219034H' };
@@ -1989,7 +2013,7 @@ document.addEventListener('submit', (e) => {
     const msg = v('nName').trim().length < 2 ? 'Enter the driver\'s name.' : !/^\d{7,8}$/.test(v('nId').trim()) ? 'Enter the national ID number (7 or 8 digits).' : digits(v('nPhone')).length < 9 ? 'Enter a valid phone number.' : '';
     err.textContent = msg; err.classList.toggle('hidden', !msg); if (msg) return;
     const rec = v('nRec') === 'dl' ? { dl: String(Number(v('nId').trim()) + 9).padStart(8, '0') } : v('nRec') === 'mpesa' ? { mpesa: 'Peter Kamau Njuguna' } : undefined;
-    S.drivers.push({ id: uid('DR'), idNo: v('nId').trim(), name: v('nName').trim(), phone: v('nPhone').trim(), company: me().id, truck: null, licence: v('nClass'), licExp: v('nExp'), gcExp: v('nGc') || null, idRec: rec });
+    S.drivers.push({ id: uid('DR'), idNo: v('nId').trim(), name: v('nName').trim(), phone: v('nPhone').trim(), company: me().id, truck: null, licence: v('nClass'), licExp: v('nExp'), gcExp: v('nGc') || null, kpaExp: v('nKpa') || null, idRec: rec });
     closeModal(); refresh(); return toast('Driver added. Pair them with a truck below.');
   }
 });
