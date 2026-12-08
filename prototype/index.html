@@ -430,7 +430,7 @@ const DOCS = {
 };
 
 // ================= MONEY RULES (from your final decisions) =================
-const FEES = { credit30: 0.025, platform: 0.08, dispatcher: 0.035, agent: 0.02, advance: 0.70, balance: 0.30, maxDiscount: 0.06, transitExtra: 0.10, workDaysPerMonth: 26 };
+const FEES = { credit30: 0.025, platform: 0.08, dispatcher: 0.035, agent: 0.02, advance: 0.70, balance: 0.30, maxDiscount: 0.06, taxCover: 0.085, transitExtra: 0.10, workDaysPerMonth: 26 };
 
 const ROLES = {
   SHIPPER:        { label:'Shipper / cargo owner', desc:'Book a verified truck, post cargo, and follow your goods once loaded.' },
@@ -919,6 +919,7 @@ function quote(q) {
   if (q.term === 'TRIP' && isContainer(q.kind, q.type) && q.cont && q.cont.mode !== 'DROP') { const leg = emptyLeg(q.type, q.to, q.cont.depot || nearestDepot(q.to)); total += leg.cost; lines.push(['Empty container back to depot (' + leg.km + ' km)', leg.cost]); }
   const dp = q.term === 'TRIP' ? 0 : discountFor(q.term, q.n);
   if (dp) { const x = -total * dp; total += x; lines.push(['Hire discount ' + Math.round(dp * 100) + '% (max 6%)', x]); }
+  { const x = total * FEES.taxCover; total += x; lines.push(['Tax cover and carrier premium (+' + (FEES.taxCover * 100) + '%)', x]); }
   total = Math.round(total / 100) * 100;
   return { dist, total, lines, dp, over: tons > type.capT, type, ...split(total, !!q.dispatcher) };
 }
@@ -2032,7 +2033,7 @@ VIEWS.kra = function () {
   const L = S.kra || [], sum = (t) => L.filter((x) => x.type === t).reduce((a, x) => a + x.amount, 0);
   return `<div class="stack-m"><div class="row between"><div><h1 style="font-size:30px">Tax sent to KRA</h1><p class="mute">Every shilling of tax is held at payment and sent to KRA automatically through iTax. Nothing waits for month end.</p></div><button class="btn dk sm" data-act="kracsv">Download ledger (CSV)</button></div>
     <div class="kpis">${kpi(kes(sum('WHT')), 'Withholding tax remitted')}${kpi(kes(sum('VAT')), 'VAT on MizigoHub fees')}${kpi(kes(sum('WHT') + sum('VAT')), 'Total sent to KRA')}${kpi(L.length, 'Remittances')}</div>
-    <section class="card stack-s"><h3>What is taxed</h3><ul class="small stack-s" style="padding-left:18px"><li><b>Fleets, owner-operators, dispatchers and freight agents:</b> ${Math.round(TAX.wht * 100)}% withholding tax on each payment they receive. They get a certificate to set against their own return.</li><li><b>MizigoHub's ${Math.round(FEES.platform * 100)}% fee:</b> ${Math.round(TAX.vat * 100)}% VAT, paid to KRA when the truck loads.</li><li><b>Drivers:</b> they are fleet employees, so the fleet runs their PAYE. MizigoHub does not pay them.</li><li><b>Withholding VAT (${Math.round(TAX.whtVat * 100)}%):</b> only applies if KRA appoints MizigoHub as a withholding VAT agent. Switched off for now.</li></ul>
+    <section class="card stack-s"><h3>What is taxed</h3><ul class="small stack-s" style="padding-left:18px"><li><b>Fleets, owner-operators, dispatchers and freight agents:</b> ${Math.round(TAX.wht * 100)}% withholding tax on each payment they receive. They get a certificate to set against their own return.</li><li><b>MizigoHub's ${Math.round(FEES.platform * 100)}% fee:</b> ${Math.round(TAX.vat * 100)}% VAT, paid to KRA when the truck loads.</li><li><b>Paid at market rate or a little above:</b> the price shown to shippers includes a ${FEES.taxCover * 100}% tax cover. After the ${Math.round(TAX.wht * 100)}% withholding, the fleet still takes home about 3% more than the old market share, and the tax is theirs to set against their own return.</li><li><b>Drivers:</b> they are fleet employees, so the fleet runs their PAYE. MizigoHub does not pay them.</li><li><b>Withholding VAT (${Math.round(TAX.whtVat * 100)}%):</b> only applies if KRA appoints MizigoHub as a withholding VAT agent. Switched off for now.</li></ul>
     <p class="xs mute">These rates are working assumptions. Have a Kenyan tax adviser confirm them before launch, because Finance Acts change them often.</p></section>
     <div class="list">${L.map((x) => `<div class="item"><div class="main"><div class="row"><b>${esc(x.payee)}</b>${pill('ok', 'Sent to KRA')} <span class="small mute">${esc(KRA_TYPE[x.type])}</span></div><span class="small">${kes(x.amount)} on ${kes(x.base)} · PIN ${esc(x.pin)} · ${esc(x.ref)}</span><span class="small mute">iTax ${esc(x.prn)}${x.type === 'WHT' ? ' · certificate ' + esc(x.cert) : ''} · ${ago(x.at)}</span></div></div>`).join('') || '<p class="empty">Nothing yet. Tax lines appear when trucks load and payouts are paid.</p>'}</div></div>`;
 };
