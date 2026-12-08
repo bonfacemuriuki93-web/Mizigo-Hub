@@ -293,7 +293,6 @@ const MARKET = [
   ['Mombasa–Nairobi container trucking USD 850–1,250, about USD 2.20/km (World Bank via Ecofin, 10 Nov 2026)', 'https://www.ecofinagency.com/news-infrastructures/1011-60684-high-logistics-costs-on-mombasa-malaba-corridor-weaken-kenya-s-trade-competitiveness'],
   ['Mombasa–Kampala about KES 116,000 per container; KTA proposes KES 161,000–258,000 minimums (Business Daily, 2026)', 'https://www.businessdailyafrica.com/bd/corporate/shipping-logistics/anxiety-as-transporters-seek-122pc-jump-in-shipment-fee-5370396'],
   ['Transport costs up 13–14% after diesel rose; fuel is about 55% of road freight costs (KTA via The Star, Apr 2026)', 'https://www.the-star.co.ke/news/2026-04-15-transporters-cost-of-moving-goods-to-rise-by-14'],
-  ['Heavy truck driver minimum wage KES 40,724 + 15% housing = KES 46,833/month in major towns (from 1 May 2026)', 'https://www.kenyans.co.ke/news/126951-kta-orders-transporters-review-truck-drivers-salaries-may'],
   ['Nairobi flat rates: pickup KES 2,000, 5 t canter KES 5,000 within 25 km (Afib)', 'https://afib.co.ke/light-transport-services-in-nairobi-kenya/'],
   ['Day hire: 2 t pickup KES 9,280, canter/FRR/reefer KES 17,400; Nairobi–Nakuru from KES 30,000 (Bamm Tours, Nov 2026)', 'https://bammtours.co.ke/lorry-for-hire-in-kenya/']
 ];
@@ -737,7 +736,6 @@ function stakeholders() {
     ['Shipper (Kilindini Bonded Importers)', 'Pays the freight plus insurance', kes(m.total), 'World Bank market range KES 110k–162k for this lane'],
     ['Fleet owner (' + b.co + ')', 'Gets 92% of the freight: 70% at loading, 30% on ePOD', kes(m.truck), 'Pays for diesel, driver, tolls and upkeep'],
     ['Diesel for the trip', 'About 2.5 km per litre loaded, at KES ' + DIESEL + '/L', kes(fuel), 'Fuel is about 55% of road freight costs (KTA)'],
-    ['Driver (' + b.driver + ')', 'Legal minimum monthly pay, Mombasa/Nairobi', kes(46833), 'KES 40,724 basic + 15% housing, from 1 May 2026'],
     ['Dispatcher (only if one matched the load)', '3.5% of the freight, paid at loading', kes(Math.round(m.fare * 0.035)), 'Not on this trip: the fleet bid directly'],
     ['Insurer (goods in transit)', '0.15% of cargo value', kes(m.git), 'No public tariff found; confirm with the underwriter'],
     ['MizigoHub', '8% platform fee + 15% insurance commission', kes(m.platform + m.gitComm), 'Revenue on this trip']
