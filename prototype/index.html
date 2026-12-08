@@ -437,7 +437,7 @@ const ROLES = {
   FLEET:          { label:'Fleet company admin', desc:'Onboard trucks and drivers, pair them, track documents and breakdown alerts.' },
   OWNER_OPERATOR: { label:'Owner-operator (drive my own truck)', desc:'Find cargo and return loads for your own truck. You can hire a remote dispatcher.' },
   DRIVER:         { label:'Truck device (in-cab)', desc:'The phone or tablet fixed in the truck, owned by the fleet or owner. The vetted driver signs in with a code; their personal phone is never used.' },
-  DISPATCHER:     { label:'Freight agent (dispatcher)', desc:'Find cargo for the trucks that hire you (3.5% of the job), and post cargo for shippers as their agent with their documents attached (2% of the job, from MizigoHub\u2019s fee). Paid once the truck is loaded.' },
+  DISPATCHER:     { label:'Freight agent (dispatcher)', desc:'Find cargo for the trucks that hire you (3.5% of the job), and post cargo for shippers as their agent with their documents attached (a 2% agent fee the shipper pays on top of the job price). Paid once the truck is loaded.' },
   ACCOUNTANT:     { label:'Fleet company accountant', desc:'Check each trip payout against the evidence and approve payment to your company account.' },
   SUPER_ADMIN:    { label:'Super admin (platform owner)', desc:'See everything: accounts, fleets, document checks, escrow and fees.' }
 };
@@ -1042,8 +1042,8 @@ function createShipment(o) {
   const drv = driverOf(t);
   const sp = { id: uid('SP'), pass: 'MZH-' + Math.floor(1000 + Math.random() * 9000), shipper: o.shipper, truck: t.id, driver: drv ? drv.id : null,
     from: o.from, to: o.to, kind: o.kind, tons: o.tons, price: o.price, stage: 1, dispatcher: o.dispatcher || null, created: Date.now(),
-    term: o.term || 'TRIP', cont: o.cont || null, agent: o.agent || null, pay: o.pay || 'MPESA', log: [payLine(o.pay, o.price)] };
-  if (sp.agent) { const ag = S.dispatchers.find((d) => d.id === sp.agent); const shp = S.shippers.find((x) => x.id === sp.shipper); sp.log[0] = payLine(o.pay, o.price, shp ? shp.name : 'the cargo owner'); sp.log.push('Cargo posted by freight agent ' + (ag ? ag.name : '') + ' for ' + (shp ? shp.name : 'the owner')); }
+    term: o.term || 'TRIP', cont: o.cont || null, agent: o.agent || null, agentFee: o.agent ? Math.round(o.price * FEES.agent) : 0, pay: o.pay || 'MPESA', log: [payLine(o.pay, o.price)] };
+  if (sp.agent) { const ag = S.dispatchers.find((d) => d.id === sp.agent); const shp = S.shippers.find((x) => x.id === sp.shipper); sp.log[0] = payLine(o.pay, o.price + sp.agentFee, shp ? shp.name : 'the cargo owner') + ' (job ' + kes(o.price) + ' + 2% agent fee ' + kes(sp.agentFee) + ')'; sp.log.push('Cargo posted by freight agent ' + (ag ? ag.name : '') + ' for ' + (shp ? shp.name : 'the owner')); }
   if (isReturn(sp)) sp.log.push('Empty to be returned to ' + pname(sp.cont.depot) + ' by ' + niceDate(sp.cont.by) + '. Last 30% held until the depot EIR.');
   t.status = 'ON_TRIP';
   S.shipments.unshift(sp);
@@ -1057,7 +1057,7 @@ function advance(sp, label) {
     sp.log.push('Loaded & gate-out — 70% of truck share released: ' + kes(s.advance));
     addPayout(sp, 'ADV', s.advance);
     if (sp.dispatcher) { const dp = S.dispatchers.find((x) => x.id === sp.dispatcher); if (dp) dp.earned += s.dispatcher; sp.log.push('Dispatcher paid 3.5% in full: ' + kes(s.dispatcher)); }
-    if (sp.agent) { const ag = S.dispatchers.find((x) => x.id === sp.agent), fee = Math.round(sp.price * FEES.agent); if (ag) ag.earned += fee; sp.log.push('Freight agent paid 2% from MizigoHub\u2019s fee: ' + kes(fee)); }
+    if (sp.agent) { const ag = S.dispatchers.find((x) => x.id === sp.agent), fee = Math.round(sp.price * FEES.agent); if (ag) ag.earned += fee; sp.log.push('Freight agent fee (2%, paid by the shipper) released: ' + kes(fee)); }
   } else if (sp.stage === 3) sp.log.push(label || 'Checkpoint cleared');
   else if (sp.stage === 4) sp.log.push('Arrived at ' + pname(sp.to));
   else if (sp.stage === 5 && isReturn(sp)) {
@@ -1441,7 +1441,7 @@ VIEWS.post = function () {
   const mine = S.posts.filter((p) => (agent ? p.agent === me().id : p.shipper === me().id));
   const all = COUNTIES.concat(TRANSIT, S.custom || []);
   return `<div class="layout"><div class="stack-m">
-    <div><h1 style="font-size:30px">${agent ? 'Post cargo for a client' : 'Post your cargo'}</h1><p class="mute" style="margin-top:6px">${agent ? 'Post a load for a cargo owner you act for. Attach their documents; they confirm on WhatsApp or email before it goes live, and pay the escrow from their own M-Pesa or bank account. You earn 2% of the job when the truck is loaded, out of MizigoHub\u2019s fee, so it costs the owner nothing extra.' : 'Loads under 7 t are booked at your fixed price. From 7 t up, verified fleets bid and you pick the best bid.'}</p></div>
+    <div><h1 style="font-size:30px">${agent ? 'Post cargo for a client' : 'Post your cargo'}</h1><p class="mute" style="margin-top:6px">${agent ? 'Post a load for a cargo owner you act for. Attach their documents; they confirm on WhatsApp or email before it goes live, and pay the escrow from their own M-Pesa or bank account. Your agent fee is 2% of the job, added on top of what the owner pays for the truck as a separate line they agree to. It is released to you when the truck is loaded.' : 'Loads under 7 t are booked at your fixed price. From 7 t up, verified fleets bid and you pick the best bid.'}</p></div>
     <form class="card stack-m" id="postForm" novalidate>
       <div class="field"><label for="pTitle">What is it?</label><input id="pTitle" placeholder="e.g. Maize in 90kg bags" maxlength="80"></div>
       <div class="grid2">
@@ -1668,7 +1668,7 @@ function agentPostCard(p) {
   const o = p.onBehalf || {};
   if (p.status === 'CONFIRM') return `<div class="item" style="display:grid;gap:6px"><div class="row between"><b>${esc(p.title)}</b>${pill('warn', 'Waiting for the owner to confirm')}</div>
     <span class="small">${esc(pname(p.from))} \u2192 ${esc(pname(p.to))} \u00b7 ${p.tons} t \u00b7 ${kes(p.offer)} \u00b7 for <b>${esc(o.name)}</b></span>
-    <span class="xs mute">We sent ${esc(o.name)} a WhatsApp to ${esc(o.phone)} and an email to ${esc(o.email)} to confirm you posted this for them. It goes on the board once they confirm.</span>
+    <span class="xs mute">We sent ${esc(o.name)} a WhatsApp to ${esc(o.phone)} and an email to ${esc(o.email)} to confirm you posted this for them and to accept your 2% agent fee (about ${kes(Math.round(p.offer * FEES.agent))} on top of ${kes(p.offer)}${p.pricing === 'RFQ' ? ', worked out on the winning bid' : ''}). It goes on the board once they confirm.</span>
     <div class="row"><button class="btn ok sm" type="button" data-act="aoconfirm" data-id="${p.id}">Demo: owner confirms</button><button class="btn ghost sm" type="button" data-act="aodecline" data-id="${p.id}">Demo: owner says no</button></div></div>`;
   if (p.status === 'DECLINED') return `<div class="item" style="display:grid;gap:6px"><div class="row between"><b>${esc(p.title)}</b>${pill('bad', 'Owner said no')}</div><span class="xs mute">${esc(o.name)} said they didn\u2019t ask you to post this. It was not published and MizigoHub will review it.</span></div>`;
   return myPostCard(p).replace('<div class="item" style="display:grid', '<div class="item" data-for="' + esc(o.name) + '" style="display:grid');
@@ -1706,8 +1706,8 @@ VIEWS.earnings = function () {
 VIEWS.overview = function () {
   const sh = S.shipments;
   const gmv = sh.reduce((a, x) => a + x.price, 0);
-  const fees = sh.reduce((a, x) => a + split(x.price, !!x.dispatcher).platform - (x.agent ? Math.round(x.price * FEES.agent) : 0), 0);
-  const held = sh.reduce((a, x) => { const s = split(x.price, !!x.dispatcher); return a + (x.stage < 2 ? x.price - s.platform : isActive(x) ? s.balance : 0); }, 0);
+  const fees = sh.reduce((a, x) => a + split(x.price, !!x.dispatcher).platform, 0);
+  const held = sh.reduce((a, x) => { const s = split(x.price, !!x.dispatcher); return a + (x.stage < 2 ? x.price - s.platform + (x.agentFee || 0) : isActive(x) ? s.balance : 0); }, 0);
   const blocked = S.trucks.filter((t) => compliance(t).blocked);
   const exp = S.trucks.filter((t) => compliance(t).expiring.length);
   return `<div class="stack-l"><div><h1 style="font-size:30px">Platform overview</h1><p class="mute">Everything on MizigoHub in one place. Figures come from the sample data plus anything done in this demo.</p></div>
