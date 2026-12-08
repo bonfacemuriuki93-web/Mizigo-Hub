@@ -45,41 +45,52 @@ input:focus,select:focus{outline:2px solid var(--or);outline-offset:1px}
 :focus-visible{outline:3px solid var(--or);outline-offset:2px}
 
 /* Shell */
-header.top{background:var(--navy);color:#fff;position:sticky;top:0;z-index:30}
-header.top .in{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px max(2vw,14px)}
+header.top{background:var(--navy);color:#fff}
+header.top .in{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px max(2vw,14px);min-height:60px}
 .logo{display:flex;align-items:center;gap:10px}
-.logo .mk{width:40px;height:40px;border-radius:11px;background:var(--or);display:grid;place-items:center;flex:none}
-.logo b{font-family:Archivo,sans-serif;font-size:18px;display:block}.logo small{font-size:12.5px;opacity:.75}
-.ctrl{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.ctrl .btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.3)}
-.ctrl .btn.ghost:hover{border-color:#FDBA74}
-.shell{display:grid;grid-template-columns:290px minmax(0,1fr);gap:0;min-height:calc(100vh - 62px)}
-aside.rail{background:var(--paper);border-right:1px solid var(--line);padding:18px 14px;position:sticky;top:62px;align-self:start;max-height:calc(100vh - 62px);overflow:auto}
-.rail ol{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px}
-.rail li button{width:100%;text-align:left;display:grid;grid-template-columns:30px minmax(0,1fr);gap:8px;align-items:start;padding:9px 10px;border-radius:12px;border:0;background:transparent;cursor:pointer}
+.logo .mk{width:38px;height:38px;border-radius:11px;background:var(--or);display:grid;place-items:center;flex:none}
+.logo b{font-family:Archivo,sans-serif;font-size:18px;display:block;line-height:1.1}.logo small{font-size:12.5px;opacity:.72}
+.ctrl{display:flex;gap:6px;flex-wrap:nowrap;align-items:center}
+.ctrl .btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.28)}
+.ctrl .btn.ghost:hover{border-color:#FDBA74;color:#FDBA74}
+.ctrl .btn.on{background:var(--or);border-color:var(--or)}
+.shell{display:grid;grid-template-columns:256px minmax(0,1fr);min-height:calc(100vh - 60px)}
+aside.rail{background:var(--paper);border-right:1px solid var(--line);padding:16px 12px 90px;position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto}
+.rail .intro{padding:0 6px}
+.rail ol{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:2px;position:relative}
+.rail li button{width:100%;text-align:left;display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:center;padding:8px 10px;border-radius:12px;border:0;background:transparent;cursor:pointer;color:var(--ink)}
 .rail li button:hover{background:#EFEBE2}
-.rail li button .n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;background:#E2DED5;color:var(--ink2)}
-.rail li button b{display:block;font-size:14.5px}.rail li button span.w{font-size:12.5px;color:var(--mute)}
-.rail li.done .n{background:var(--ok);color:#fff}
-.rail li.on button{background:var(--navy);color:#fff}.rail li.on .n{background:var(--or);color:#fff}.rail li.on span.w{color:#CBD5E1}
-.rail .foot{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
-main.stage{padding:20px max(2.4vw,14px) 90px}
-.narr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:start;background:#fff;border:1px solid var(--line);border-left:5px solid var(--or);border-radius:var(--r);padding:14px 18px;margin-bottom:18px}
-.narr .who{display:inline-flex;gap:6px;align-items:center;font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--or2)}
-.narr .why{font-size:14px;color:var(--ink2);margin-top:6px}
+.rail li button .n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;background:#fff;color:var(--ink2);box-shadow:inset 0 0 0 1.5px #D6D1C6}
+.rail li button b{display:block;font-size:14.5px;line-height:1.25}.rail li button span.w{font-size:12.5px;color:var(--mute)}
+.rail li.done .n{background:var(--ok);color:#fff;box-shadow:none}
+.rail li.on button{background:var(--navy);color:#fff}.rail li.on .n{background:var(--or);color:#fff;box-shadow:none}.rail li.on span.w{color:#CBD5E1}
+.rail .foot{margin:16px 6px 0;border-top:1px solid var(--line);padding-top:12px}
+.rail .now{display:none}
+main.stage{padding:22px max(2.4vw,14px) 110px;max-width:1240px;width:100%}
+main.stage.enter{animation:enter .35s ease-out}
+@keyframes enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.narr{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin:0 0 18px;padding:0 2px}
+.narr .meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;font-weight:700;color:var(--or2)}
+.narr .meta .dotsep{width:4px;height:4px;border-radius:50%;background:#CDBFAF}
+.narr .meta .st{color:var(--mute)}
+.narr h2{font-size:clamp(21px,2.4vw,27px)}
+.narr .why{font-size:15px;color:var(--ink2);max-width:72ch;margin-top:4px}
 .narr .why b{color:var(--ink)}
-.screen{border-radius:20px;border:1px solid var(--line);background:var(--paper);overflow:hidden;box-shadow:0 10px 30px rgba(11,25,44,.06)}
-.screen .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 16px;background:#fff;border-bottom:1px solid var(--line)}
+.tip{display:inline-flex;gap:8px;align-items:center;margin-top:8px;padding:6px 12px 6px 8px;border-radius:999px;background:var(--orbg);color:#7C2D12;font-size:13.5px;font-weight:600;justify-self:start}
+.tip i{font-style:normal;width:20px;height:20px;border-radius:50%;background:var(--or);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:800}
+.screen{border-radius:20px;border:1px solid var(--line);background:var(--paper);overflow:hidden;box-shadow:0 1px 0 rgba(11,25,44,.04),0 18px 40px -18px rgba(11,25,44,.25)}
+.screen .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 16px;background:#fff;border-bottom:1px solid var(--line)}
 .screen .bar .dots{display:flex;gap:5px}.screen .bar .dots i{width:10px;height:10px;border-radius:50%;background:#E2DED5}
-.screen .bar .url{font-size:13px;color:var(--mute);font-family:ui-monospace,Menlo,Consolas,monospace}
+.screen .bar .url{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;font-size:12.5px;color:var(--mute);font-family:ui-monospace,Menlo,Consolas,monospace;background:var(--bg);padding:3px 10px;border-radius:8px}
 .screen .body{padding:clamp(14px,2vw,22px)}
 .split{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
-.foot-nav{position:fixed;left:290px;right:0;bottom:0;z-index:25;background:rgba(250,248,244,.97);backdrop-filter:blur(6px);border-top:1px solid var(--line);padding:10px max(2.4vw,14px);display:flex;justify-content:space-between;align-items:center;gap:10px}
-.prog{flex:1;height:6px;border-radius:9px;background:#E2DED5;overflow:hidden;max-width:420px}.prog i{display:block;height:100%;background:var(--or);transition:width .4s}
-
+.foot-nav{position:fixed;left:256px;right:0;bottom:0;z-index:25;background:rgba(250,248,244,.96);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:10px max(2.4vw,14px);display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px}
+.foot-nav .mid{display:grid;gap:5px;justify-items:center}
+.foot-nav .mid span{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.prog{width:100%;max-width:440px;height:6px;border-radius:9px;background:#E2DED5;overflow:hidden}.prog i{display:block;height:100%;background:var(--or);transition:width .4s}
 /* Bids */
 .bids{display:grid;gap:10px}
-.bid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto;gap:12px;align-items:center;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;animation:pop .45s ease-out}
+.bid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 16px;align-items:center;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;animation:pop .45s ease-out}
 .bid.best{border-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}
 .bid.blocked{background:#FBFAF8;opacity:.85}
 .bid.won{border-color:var(--navy);box-shadow:inset 0 0 0 1.5px var(--navy);background:#F7F9FC}
@@ -154,17 +165,36 @@ input[type=range]{padding:0;min-height:30px;border:0;background:transparent;acce
 .cover .facts b{display:block;font-family:Archivo,sans-serif;font-size:20px;color:#FDBA74}
 .cover .facts span{font-size:13.5px;color:#CBD5E1}
 
-@media (max-width:1100px){.split{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:860px){
+@media (max-width:1180px){.split{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.split>aside{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}.split>aside>*+*{margin-top:0}}
+@media (max-width:960px){
   .shell{grid-template-columns:minmax(0,1fr)}
-  aside.rail{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--line);padding:10px}
-  .rail ol{grid-auto-flow:column;grid-auto-columns:minmax(150px,1fr);overflow-x:auto}
-  .rail .foot,.rail .intro{display:none}
+  aside.rail{position:sticky;top:0;z-index:20;max-height:none;border-right:0;border-bottom:1px solid var(--line);padding:8px max(2vw,12px);display:flex;align-items:center;gap:12px;background:rgba(250,248,244,.97);backdrop-filter:blur(8px)}
+  .rail .intro,.rail .foot{display:none}
+  .rail ol{display:flex;gap:4px;margin:0;flex:none}
+  .rail li button{padding:3px;grid-template-columns:28px;border-radius:50%}
+  .rail li button>span:last-child{display:none}
+  .rail li.on button{background:transparent}.rail li.on .n{box-shadow:0 0 0 3px rgba(234,88,12,.25)}
+  .rail .now{display:block;font-weight:700;font-size:14px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rail .now small{display:block;font-weight:600;font-size:12px;color:var(--mute)}
   .foot-nav{left:0}
   .cover{grid-template-columns:minmax(0,1fr)}
   .bid{grid-template-columns:minmax(0,1fr)}
+  .bid .right{display:flex;justify-content:space-between;align-items:center;text-align:left}.bid .right>*+*{margin-top:0}
 }
-@media (max-width:600px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}.narr{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){
+  .logo small,.ctrl .lbl{display:none}
+  .ctrl .btn.sm{padding:6px 10px}
+  .grid2,.grid3{grid-template-columns:minmax(0,1fr)}
+  .rail li button .n{width:24px;height:24px;font-size:12px}.rail li button{grid-template-columns:24px}.rail ol{gap:2px}
+  .foot-nav .mid span,.rail .now{display:none}
+  .foot-nav{gap:10px;padding:8px 12px}
+  .phone{padding:8px;border-radius:30px}.phone .scr{border-radius:23px;padding:14px;min-height:0}
+  .screen .bar .dots,.screen .bar>span{display:none}
+  .screen .body{padding:12px}
+  .kpis{gap:8px}.kpi{padding:10px}
+  .ret{grid-template-columns:minmax(0,1fr)}.ret .right{display:flex;justify-content:space-between;align-items:center}
+  .cover{padding:22px}
+}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -175,9 +205,9 @@ input[type=range]{padding:0;min-height:30px;border:0;background:transparent;acce
     <span><b>MizigoHub</b><small>Investor demo · one load, start to finish · sample data</small></span>
   </div>
   <div class="ctrl">
-    <button class="btn ghost sm" type="button" id="autoBtn" data-act="auto">▶ Auto-play</button>
-    <button class="btn ghost sm" type="button" data-act="restart">↺ Restart</button>
-    <a class="btn ghost sm" href="index.html">Open full prototype</a>
+    <button class="btn ghost sm" type="button" id="autoBtn" data-act="auto" title="Auto-play (A)">▶<span class="lbl"> Auto-play</span></button>
+    <button class="btn ghost sm" type="button" data-act="restart" title="Restart">↺<span class="lbl"> Restart</span></button>
+    <a class="btn ghost sm" href="index.html" title="Open the full prototype">⧉<span class="lbl"> Full prototype</span></a>
   </div>
 </div></header>
 
@@ -185,6 +215,7 @@ input[type=range]{padding:0;min-height:30px;border:0;background:transparent;acce
   <aside class="rail">
     <p class="small mute intro">Click Next, or jump to any step. Every step can be done by hand or skipped.</p>
     <ol id="rail"></ol>
+    <div class="now" id="railNow"></div>
     <div class="foot small mute stack-s">
       <p><b style="color:var(--ink)">Keys:</b> → next, ← back, A auto-play.</p>
       <p>All names, plates and prices are sample data. Rates are market-style estimates to be confirmed in the pilot.</p>
@@ -195,8 +226,7 @@ input[type=range]{padding:0;min-height:30px;border:0;background:transparent;acce
 
 <nav class="foot-nav" aria-label="Demo steps">
   <button class="btn ghost" type="button" data-act="prev" id="prevBtn">← Back</button>
-  <div class="prog" aria-hidden="true"><i id="progBar"></i></div>
-  <span class="small mute" id="stepLbl"></span>
+  <div class="mid"><div class="prog" aria-hidden="true"><i id="progBar"></i></div><span id="stepLbl"></span></div>
   <button class="btn pri" type="button" data-act="next" id="nextBtn">Next →</button>
 </nav>
 <div id="toast" class="hidden" role="status" aria-live="polite"></div>
@@ -379,8 +409,8 @@ const NARR = {
 function narr() {
   const s = cur(), [h, why] = NARR[s.key];
   const hint = { post: 'Try it: review the sample load, then press Post load for bids.', bids: 'Try it: wait for bids, then accept one.', pay: 'Try it: pick M-Pesa or bank, then press Pay.', load: 'Try it: tick each item on the phone and take the photo.', track: 'Watch the truck move, or press Skip to arrival.', epod: 'Try it: tick the checks, sign with your mouse, then submit.', fleet: 'Try it: take one of the return loads.' }[s.key];
-  return `<div class="narr"><div><span class="who">${esc(s.who)}</span><h2 style="margin-top:4px">${esc(h)}</h2><p class="why">${why}</p>${hint ? `<p class="xs mute" style="margin-top:6px">${esc(hint)}</p>` : ''}</div>
-    <span class="pill dk">Step ${D.step} of ${SCENES.length - 1}</span></div>`;
+  if (s.key === 'intro') return '';
+  return `<div class="narr"><div class="meta"><span class="st">Step ${D.step} of ${SCENES.length - 1}</span><span class="dotsep"></span><span>${esc(s.who)}</span></div><h2>${esc(h)}</h2><p class="why">${why}</p>${hint ? `<span class="tip"><i>→</i>${esc((h2 => h2.charAt(0).toUpperCase() + h2.slice(1))(hint.replace(/^Try it: /, '')))}</span>` : ''}</div>`;
 }
 function screen(inner) {
   const s = cur();
@@ -395,12 +425,15 @@ function render() {
 }
 function renderInner() {
   document.getElementById('rail').innerHTML = railHtml();
-  document.getElementById('stage').innerHTML = narr() + screen(VIEWS[cur().key]());
+  const st = document.getElementById('stage');
+  st.innerHTML = narr() + screen(VIEWS[cur().key]());
+  if (renderInner.last !== D.step) { st.classList.remove('enter'); void st.offsetWidth; st.classList.add('enter'); renderInner.last = D.step; }
+  document.getElementById('railNow').innerHTML = `${esc(cur().title)}<small>${D.step ? 'Step ' + D.step + ' of ' + (SCENES.length - 1) + ' · ' : ''}${esc(cur().who)}</small>`;
   document.getElementById('prevBtn').disabled = D.step === 0;
   const last = D.step === SCENES.length - 1;
   const nb = document.getElementById('nextBtn');
   nb.textContent = last ? '↺ Start again' : D.step === 0 ? 'Start the demo →' : 'Next →';
-  document.getElementById('stepLbl').textContent = D.step === 0 ? 'Intro' : `Step ${D.step} of ${SCENES.length - 1}`;
+  document.getElementById('stepLbl').textContent = last ? 'End of the story' : 'Next: ' + SCENES[D.step + 1].title;
   document.getElementById('progBar').style.width = (D.step / (SCENES.length - 1) * 100) + '%';
   if (cur().key === 'epod') setupSig();
   if (cur().key === 'track') renderTrackParts(false);
@@ -451,8 +484,7 @@ function bidCard(b) {
   return `<div class="bid ${b.blocked ? 'blocked' : ''} ${b.best && !D.accepted ? 'best' : ''} ${isWon ? 'won' : ''}">
     <div class="stack-s"><div class="row" style="gap:8px"><b>${esc(b.co)}</b>${b.best ? '<span class="pill ok">Best value</span>' : ''}${b.price === lowest ? '<span class="pill info">Lowest</span>' : ''}</div>
       <div class="row small" style="gap:8px"><span class="plate">${esc(b.plate)}</span><span class="stars">★ ${b.rating}</span><span class="mute">${b.ontime}% on time · ${b.trips} trips</span></div>
-      <div class="xs mute">${esc(b.eta)}</div></div>
-    <div class="stack-s">${b.blocked ? `<span class="pill bad">Blocked</span><p class="xs" style="color:var(--bad)">${esc(b.blocked)}</p>` : `<div class="row" style="gap:6px"><span class="pill ok">NTSA ✓</span><span class="pill ok">Insurance ✓</span><span class="pill ok">GIT ✓</span><span class="pill ok">Driver CE ✓</span></div>`}</div>
+      ${b.blocked ? `<p class="xs" style="color:var(--bad)"><span class="pill bad">Blocked</span> ${esc(b.blocked)}</p>` : `<div class="row" style="gap:5px"><span class="pill ok">NTSA ✓</span><span class="pill ok">Insurance ✓</span><span class="pill ok">GIT cover ✓</span><span class="pill ok">Driver CE ✓</span><span class="xs mute" style="margin-left:4px">${esc(b.eta)}</span></div>`}</div>
     <div class="right stack-s"><div class="price">${kes(b.price)}</div>${isWon ? '<span class="pill dk">Accepted ✓</span>' : D.accepted ? '' : `<button class="btn ${b.blocked ? 'ghost' : 'dk'} sm" type="button" data-act="accept" data-id="${b.id}" ${b.blocked ? 'disabled' : ''}>Accept bid</button>`}</div></div>`;
 }
 VIEWS.bids = () => {
@@ -761,12 +793,13 @@ function runAutoStep() {
   };
   tick();
 }
-function startAuto() { autoOn = true; document.getElementById('autoBtn').textContent = '⏸ Pause'; if (D.step === SCENES.length - 1) { clearTimers(); D = fresh(); go(0, true); } runAutoStep(); }
-function stopAuto() { autoOn = false; clearTimeout(autoTimer); const b = document.getElementById('autoBtn'); if (b) b.textContent = '▶ Auto-play'; }
+function startAuto() { autoOn = true; const ab = document.getElementById('autoBtn'); ab.innerHTML = '⏸<span class="lbl"> Pause</span>'; ab.classList.add('on'); if (D.step === SCENES.length - 1) { clearTimers(); D = fresh(); go(0, true); } runAutoStep(); }
+function stopAuto() { autoOn = false; clearTimeout(autoTimer); const b = document.getElementById('autoBtn'); if (b) { b.innerHTML = '▶<span class="lbl"> Auto-play</span>'; b.classList.remove('on'); } }
 
 // ================= START =================
-const m = /#step-(\d+)/.exec(location.hash);
-go(m ? Number(m[1]) : 0);
+const fromHash = () => { const h = /#step-(\d+)/.exec(location.hash); return h ? Number(h[1]) : 0; };
+window.addEventListener('hashchange', () => { const i = fromHash(); if (i !== D.step) { stopAuto(); go(i, true); } });
+go(fromHash());
 }
 </script>
 </body>
