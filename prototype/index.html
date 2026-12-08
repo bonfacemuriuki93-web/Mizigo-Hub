@@ -374,6 +374,7 @@ const TRUCK_TYPES = [
   { id:'OPN30', name:'30T Open-body trailer', group:'Open & flatbed', capT:30, ratePerKm:280, minCharge:30000, dayRate:45000, use:'Cement, clinker, bagged produce, steel' },
   { id:'TIP30', name:'30T Tipper trailer', group:'Tipper', capT:30, ratePerKm:290, minCharge:30000, dayRate:48000, use:'Bulk clinker, coal, mining aggregates' },
   { id:'SKL', name:'Skeleton trailer (20ft or 40ft container)', group:'Container', capT:30, ratePerKm:290, minCharge:32000, dayRate:46000, use:'Container chassis with twist-locks: one 40ft, or one or two 20ft' },
+  { id:'SKL20', name:'Skeleton trailer (20ft container only)', group:'Container', capT:28, ratePerKm:255, minCharge:28000, dayRate:41000, use:'Short skeleton chassis for one 20ft box. Cannot carry a 40ft' },
   { id:'FLB', name:'Flatbed trailer (20ft or 40ft container)', group:'Container', capT:30, ratePerKm:295, minCharge:32000, dayRate:47000, use:'Flat deck with twist-locks: containers, or loose cargo like steel and machinery' },
   { id:'TNK36', name:'36,000L Fuel tanker', group:'Tanker', capT:30, ratePerKm:320, minCharge:35000, dayRate:55000, use:'Diesel, petrol, jet fuel, edible oil' },
   { id:'BOX40', name:'40ft Box body trailer (dry van)', group:'Box & cold', capT:30, ratePerKm:285, minCharge:31000, dayRate:46000, use:'Closed, lockable 40ft box: cartons, electronics, FMCG, furniture over long hauls' },
@@ -397,7 +398,7 @@ const CARGO_KINDS = [
   { id:'cold', name:'Chilled / frozen goods', rec:['REF3','REF30'] },
   { id:'build', name:'Building materials (cement, steel, timber)', rec:['FLT14','TW20','OPN30','PU15'] },
   { id:'bulk', name:'Sand, ballast & quarry', rec:['TIP15','TIP30'] },
-  { id:'container', name:'Shipping container', rec:['SKL','FLB'] },
+  { id:'container', name:'Shipping container', rec:['SKL','SKL20','FLB'] },
   { id:'fuel', name:'Fuel & liquids', rec:['TNK36'] },
   { id:'gas', name:'LPG (bulk gas)', rec:['LPG20'] },
   { id:'water', name:'Water', rec:['WAT20'] },
@@ -461,7 +462,7 @@ function seedBase() {
   let lb = 0;
   const allDocs = (n, extra) => Object.assign({ logbook: 'LB-' + (480213 + 37 * ++lb), ntsa: d(n), ins: d(n + 40), git: d(n + 90) }, extra || {});
   return {
-    version: 6,
+    version: 7,
     companies: [
       { id:'CO-RVH', name:'Rift Valley Hauliers Ltd', manager:'James Kariuki', phone:'+254 711 402 118', email:'fleet@riftvalleyhauliers.co.ke', base:'C-Nakuru', kra:'P051478236K', brs:'PVT-RJU7K2LQ', mgrId:'21550983', mgrRole:'Director (BRS)', payout: { method:'Bank (Equity)', acct:'A/C ••••4471' } },
       { id:'CO-MCL', name:'Mombasa Coastline Logistics', manager:'Amina Hassan', phone:'+254 722 650 341', email:'ops@coastline-logistics.co.ke', base:'C-Mombasa', kra:'P051893320M', brs:'PVT-MCL4D8QX', mgrId:'24409671', mgrRole:'Director (BRS)', payout: { method:'Bank (KCB)', acct:'A/C ••••7710' } },
@@ -480,6 +481,7 @@ function seedBase() {
       { id:'TK10', reg:'KDT 552C', type:'REF3', owner:'CO-RVH', licence:'LOCAL', loc:'C-Nairobi', status:'AVAILABLE', docs: allDocs(30) },
       { id:'TK11', axle:'DD', kpa:true, reg:'KDJ 330H', type:'SKL', owner:'CO-MCL', licence:'TRANSIT', loc:'T-Mombasa Port (Kilindini)', status:'ON_TRIP', docs: allDocs(110, { c28: d(180), comesa: d(160), tlogbook: 'ZG 4410', kpa: d(90) }) },
       { id:'TK12', reg:'KDU 118E', type:'BOX10', owner:'IND', ownerId:'OO2', ownerName:'Joseph Otieno', licence:'LOCAL', loc:'C-Nairobi', status:'AVAILABLE', docs: allDocs(95, { gc: d(240) }) },
+      { id:'TK14', axle:'SD', kpa:true, reg:'KDW 271F', type:'SKL20', owner:'CO-MCL', licence:'LOCAL', loc:'T-Mombasa Port (Kilindini)', status:'AVAILABLE', docs: allDocs(130, { tlogbook: 'ZE 5528', kpa: d(110) }) },
       { id:'TK13', reg:'KDV 640L', type:'TIP15', owner:'CO-RVH', licence:'LOCAL', loc:'C-Nakuru', status:'AVAILABLE', docs: { logbook: 'LB-482377', ntsa: d(-6), ins: d(150) } }
     ],
     drivers: [
@@ -490,6 +492,7 @@ function seedBase() {
       { id:'DR5', idNo:'31277460', name:'Brian Mutua', phone:'+254 708 990 115', company:'CO-SBT', truck:'TK8', licence:'CE', licExp: d(500), gcExp: d(330) },
       { id:'DR6', idNo:'29904115', name:'Ruth Achieng', phone:'+254 790 330 448', company:'CO-RVH', truck:'TK10', licence:'C', licExp: d(180), gcExp: d(20), idRec: { dl: '29940115', mpesa: 'Ruth Akinyi Achieng' } },
       { id:'DR7', idNo:'26651832', name:'Paul Njoroge', phone:'+254 711 870 332', company:'CO-MCL', truck:'TK11', licence:'CE', licExp: d(260), gcExp: d(280), kpaExp: d(-5) },
+      { id:'DR9', idNo:'29330587', name:'Fatuma Said', phone:'+254 718 446 902', company:'CO-MCL', truck:'TK14', licence:'CE', licExp: d(340), gcExp: d(260), kpaExp: d(140) },
       { id:'DR8', idNo:'33018456', name:'Kevin Odhiambo', phone:'+254 757 402 913', company:'CO-RVH', truck:null, licence:'CE', licExp: d(600), gcExp: null }
     ],
     shippers: [
@@ -567,10 +570,10 @@ function uid(p) { return p + '-' + Math.random().toString(36).slice(2, 7).toUppe
 function digits(s) { return String(s || '').replace(/\D/g, '').slice(-9); }
 
 // ================= STATE (saved in this browser) =================
-const STORE_KEY = 'mizigohub-demo-v6';
+const STORE_KEY = 'mizigohub-demo-v7';
 let S = null;
 function loadState() {
-  try { const raw = localStorage.getItem(STORE_KEY); if (raw) { const s = JSON.parse(raw); if (s && s.version === 6) return s; } } catch (e) {}
+  try { const raw = localStorage.getItem(STORE_KEY); if (raw) { const s = JSON.parse(raw); if (s && s.version === 7) return s; } } catch (e) {}
   return seedData();
 }
 function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) {} }
@@ -592,7 +595,7 @@ function km(aId, bId) { const a = place(aId), b = place(bId); const d = rawKm(a.
 
 // ================= COMPLIANCE ENGINE =================
 // Articulated rigs: the prime mover and the trailer each have their own registration and logbook.
-const TRAILER_TYPES = ['OPN30', 'TIP30', 'SKL', 'FLB', 'BOX40', 'TNK36', 'CUR28', 'REF30', 'LOW60', 'BLK30', 'LPG20', 'CAR8'];
+const TRAILER_TYPES = ['OPN30', 'TIP30', 'SKL', 'SKL20', 'FLB', 'BOX40', 'TNK36', 'CUR28', 'REF30', 'LOW60', 'BLK30', 'LPG20', 'CAR8'];
 const hasTrailer = (t) => TRAILER_TYPES.includes(t.type);
 // Prime mover drive setup for trucks that pull a trailer.
 const AXLES = { DD: 'Double diff (6x4)', SD: 'Single diff (6x2 / 4x2)', SS: 'Super single (wide single tyres)' };
@@ -877,8 +880,9 @@ function truckOwnerName(t) { return t.owner === 'IND' ? (t.ownerName || 'Owner-o
 function driverOf(t) { return S.drivers.find((d) => d.truck === t.id); }
 
 // Nearest bookable trucks of a type to a pickup point.
-function availableNear(typeId, pickupId, mode, kpa) {
-  return S.trucks.filter((t) => t.type === typeId && canCarry(t, mode) && (!kpa || kpaOk(t)))
+const bSize = () => { const b = bookState(); return isContainer(b.kind, b.type) && b.cont ? contFeet(b.cont) : 40; };
+function availableNear(typeId, pickupId, mode, kpa, size) {
+  return S.trucks.filter((t) => (t.type === typeId || (typeId === 'SKL' && size === 20 && t.type === 'SKL20')) && canCarry(t, mode) && (!kpa || kpaOk(t)))
     .map((t) => ({ t, dist: km(t.loc, pickupId) })).sort((a, b) => a.dist - b.dist);
 }
 
@@ -897,7 +901,7 @@ function quote(q) {
   let base;
   if (q.term === 'TRIP') {
     const loadFactor = 0.8 + 0.2 * fill; // fuller truck burns more fuel
-    const is20 = isContainer(q.kind, q.type) && q.cont && contFeet(q.cont) === 20;
+    const is20 = isContainer(q.kind, q.type) && q.cont && contFeet(q.cont) === 20 && q.type !== 'SKL20';
     const rpk = Math.round(type.ratePerKm * (is20 ? SIZE20_FACTOR : 1)), minC = Math.round(type.minCharge * (is20 ? SIZE20_FACTOR : 1));
     const run = dist * rpk * loadFactor;
     base = Math.max(minC, run);
@@ -929,7 +933,9 @@ function split(total, withDispatcher) {
 // Market practice (Dec 2026): the line gives ~14 free days, then charges detention per day until the empty is back
 // at its depot (e.g. ONE Kenya from 1 Apr 2026: 20ft USD 20.16/day, 40ft USD 35.02/day for days 1-7, rising after).
 // The depot issues an Equipment Interchange Receipt (EIR) when it takes the empty; that EIR is our proof of return.
-const CONT_TYPES = ['SKL', 'FLB'];
+const CONT_TYPES = ['SKL', 'SKL20', 'FLB'];
+// A 20ft-only skeleton can't take a 40ft box; for a 20ft box it can stand in for a full skeleton.
+const sizeOk = (t, p) => !(t.type === 'SKL20' && isContainer(p.kind, p.type) && contFeet(p.cont) === 40);
 const isContainer = (kind, type) => kind === 'container' || CONT_TYPES.includes(type);
 const KES_PER_USD = 130, RETURN_HOURS = 48;
 const DETENTION_USD = { 20: 20.16, 40: 35.02 };
@@ -940,10 +946,11 @@ function nearestDepot(placeId) { const p = place(placeId); let best = DEPOTS[0],
 // Cost of driving the empty from the drop-off to the depot: about 45% of the loaded per-km rate, at least KES 4,000.
 function emptyLeg(typeId, to, depot) { const ty = typeById(typeId), d = km(to, depot); return { km: d, cost: Math.round(Math.max(4000, d * ty.ratePerKm * 0.45) / 100) * 100 }; }
 function contHtml(pre, c, to, type) {
+  if (type === 'SKL20') c.size = 20;
   const ret = c.mode !== 'DROP';
   const leg = ret ? emptyLeg(type, to, c.depot || nearestDepot(to)) : null;
   return `<div class="stack-s"><b>Container size, and return the empty or drop it off?</b>
-    <div class="grid2"><div class="field"><label for="${pre}Csize">Container size</label><select id="${pre}Csize" data-ch="${pre}cont" data-f="size"><option value="40" ${contFeet(c) === 40 ? 'selected' : ''}>40ft (one box)</option><option value="20" ${contFeet(c) === 20 ? 'selected' : ''}>20ft</option></select></div><div class="field"><label for="${pre}Cmode">After delivery</label><select id="${pre}Cmode" data-ch="${pre}cont" data-f="mode"><option value="RETURN" ${ret ? 'selected' : ''}>Return the empty to a depot</option><option value="DROP" ${ret ? '' : 'selected'}>Drop-off: the container stays at the receiver</option></select></div>
+    <div class="grid2"><div class="field"><label for="${pre}Csize">Container size</label><select id="${pre}Csize" data-ch="${pre}cont" data-f="size">${type === 'SKL20' ? '' : `<option value="40" ${contFeet(c) === 40 ? 'selected' : ''}>40ft (one box)</option>`}<option value="20" ${contFeet(c) === 20 ? 'selected' : ''}>20ft</option></select></div><div class="field"><label for="${pre}Cmode">After delivery</label><select id="${pre}Cmode" data-ch="${pre}cont" data-f="mode"><option value="RETURN" ${ret ? 'selected' : ''}>Return the empty to a depot</option><option value="DROP" ${ret ? '' : 'selected'}>Drop-off: the container stays at the receiver</option></select></div>
     ${ret ? `<div class="field"><label for="${pre}Cdepot">Return to (from the delivery order)</label><select id="${pre}Cdepot" data-ch="${pre}cont" data-f="depot">${DEPOTS.map((d) => `<option value="${esc(d.id)}" ${(c.depot || nearestDepot(to)) === d.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></div>
     <div class="field"><label for="${pre}Cno">Container number</label><input id="${pre}Cno" data-ch="${pre}cont" data-f="no" placeholder="MSKU1234567" maxlength="11" style="text-transform:uppercase" value="${esc(c.no || '')}"></div>
     <div class="field"><label for="${pre}Cfree">Free days end (return by)</label><input id="${pre}Cfree" type="date" data-ch="${pre}cont" data-f="by" value="${esc(c.by || isoDate(addDays(new Date(), 14)))}"></div>` : ''}</div>
@@ -1069,7 +1076,7 @@ function returnLoadsFor(truckIds) {
     for (const p of S.posts) {
       if (p.status !== 'OPEN') continue;
       const d = km(at, p.from);
-      if (d <= 80 && typeById(t.type).capT >= p.tons) out.push({ t, p, d, at, inTrip: !!sp });
+      if (d <= 80 && typeById(t.type).capT >= p.tons && sizeOk(t, p)) out.push({ t, p, d, at, inTrip: !!sp });
     }
   }
   return out.sort((a, b) => b.p.offer - a.p.offer);
@@ -1269,7 +1276,7 @@ function updateBook() {
 
   const rec = (CARGO_KINDS.find((k) => k.id === b.kind) || CARGO_KINDS[0]).rec;
   const card = (ty) => {
-    const av = availableNear(ty.id, b.from, b.mode);
+    const av = availableNear(ty.id, b.from, b.mode, false, bSize());
     const near = av.filter((a) => a.dist <= 80).length;
     const avTxt = !av.length ? '<span class="a" style="color:var(--bad)">None free right now</span>' : near ? `<span class="a" style="color:var(--ok)">${near} ready near pickup</span>` : `<span class="a" style="color:var(--warn)">Nearest is ${av[0].dist} km away</span>`;
     const over = Number(b.tons) > ty.capT;
@@ -1292,7 +1299,7 @@ function updateBook() {
 }
 function updateQuoteCard() {
   const b = bookState();
-  const av = availableNear(b.type, b.from, b.mode, usesKpa(b.from, b.to))[0];
+  const av = availableNear(b.type, b.from, b.mode, usesKpa(b.from, b.to), bSize())[0];
   const q = quote({ ...b, positionKm: av ? av.dist : 0 });
   const s = me();
   const ok = av && !q.over && b.from !== b.to;
@@ -1304,13 +1311,13 @@ function updateQuoteCard() {
     <div class="lines">${q.lines.map(([l, v]) => `<div><span>${esc(l)}</span><span>${v < 0 ? '−' : ''}${kes(Math.abs(v))}</span></div>`).join('')}<div class="tot"><span>Total into escrow</span><span>${kes(q.total)}</span></div></div>
     <div class="lines small" style="color:#CBD5E1"><div><span>Truck gets at loading (70%)</span><span>${kes(q.advance)}</span></div><div><span>${retC ? 'Truck gets after empty is returned (30%)' : 'Truck gets on delivery (30%)'}</span><span>${kes(q.balance)}</span></div><div><span>MizigoHub fee (8%)</span><span>${kes(q.platform)}</span></div></div>
     ${q.over ? `<p class="note bad small">${esc(q.type.name)} carries up to ${q.type.capT} t. Choose a bigger truck or reduce the weight.</p>` : ''}
-    ${!av ? (usesKpa(b.from, b.to) && availableNear(b.type, b.from, b.mode)[0] ? '<p class="note warn small">This trip enters a KPA port or ICD, and no free truck of this type has a valid KPA truck and driver port pass right now. Post your cargo so pass-holding trucks can offer.</p>' : '<p class="note warn small">No verified truck of this type is free for this route. Try another truck type, or post your cargo so truck owners can offer.</p>') : av.dist > 80 ? `<p class="note warn small">Nearest free truck is ${av.dist} km from pickup; positioning is included above.</p>` : `<p class="small" style="color:#6EE7B7">Verified truck ready ${av.dist} km from pickup.</p>`}
+    ${!av ? (usesKpa(b.from, b.to) && availableNear(b.type, b.from, b.mode, false, bSize())[0] ? '<p class="note warn small">This trip enters a KPA port or ICD, and no free truck of this type has a valid KPA truck and driver port pass right now. Post your cargo so pass-holding trucks can offer.</p>' : '<p class="note warn small">No verified truck of this type is free for this route. Try another truck type, or post your cargo so truck owners can offer.</p>') : av.dist > 80 ? `<p class="note warn small">Nearest free truck is ${av.dist} km from pickup; positioning is included above.</p>` : `<p class="small" style="color:#6EE7B7">Verified truck ready ${av.dist} km from pickup.</p>`}
     <button class="btn pri block" type="button" data-act="bbook" ${ok ? '' : 'disabled'}>${s.role === 'SHIPPER' ? 'Book & pay into escrow' : 'Book'}</button>
     <p class="tiny" style="color:#94A3B8">Your money stays in escrow. The truck is paid 70% when your goods are loaded and 30% ${retC ? 'once the depot\'s EIR shows the empty container is back' : 'after you confirm delivery'}.</p>`;
 }
 function bookNow() {
   const b = bookState();
-  const av = availableNear(b.type, b.from, b.mode, usesKpa(b.from, b.to))[0];
+  const av = availableNear(b.type, b.from, b.mode, usesKpa(b.from, b.to), bSize())[0];
   if (!av) return;
   const q = quote({ ...b, positionKm: av.dist });
   const cont = isContainer(b.kind, b.type) && b.term === 'TRIP' ? contFrom('b', b.to) : null;
@@ -1378,7 +1385,7 @@ function acceptBid(postId, bidId) {
 }
 function bidModal(postId) {
   const p = S.posts.find((x) => x.id === postId), mode = postMode(p);
-  const ok = myTrucks().filter((t) => canCarry(t, mode) && typeById(t.type).capT >= p.tons && axleOk(t, p.axle) && (!usesKpa(p.from, p.to, p.cont && p.cont.depot) || kpaOk(t))).map((t) => ({ t, d: km(t.loc, p.from) })).sort((a, b) => a.d - b.d);
+  const ok = myTrucks().filter((t) => canCarry(t, mode) && typeById(t.type).capT >= p.tons && sizeOk(t, p) && axleOk(t, p.axle) && (!usesKpa(p.from, p.to, p.cont && p.cont.depot) || kpaOk(t))).map((t) => ({ t, d: km(t.loc, p.from) })).sort((a, b) => a.d - b.d);
   const mine = (p.bids || []).find((b) => b.by === me().id);
   const low = (p.bids || []).length ? Math.min(...p.bids.map((b) => b.amount)) : null;
   modal(`<form id="bidForm" data-id="${p.id}" class="stack-m"><div class="row between"><h2>Bid on ${esc(p.id)}</h2><button type="button" class="btn ghost sm" data-act="close">✕</button></div>
@@ -1524,7 +1531,7 @@ VIEWS.desk = function () {
   const sel = open.find((p) => p.id === ui.deskPost) || open[0];
   const dp = S.dispatchers.find((d) => d.id === me().id) || { clients: [] };
   let trucks = [];
-  if (sel) trucks = myTrucks().filter((t) => canCarry(t, postMode(sel)) && typeById(t.type).capT >= sel.tons && axleOk(t, sel.axle) && (!usesKpa(sel.from, sel.to, sel.cont && sel.cont.depot) || kpaOk(t))).map((t) => ({ t, d: km(t.loc, sel.from) })).sort((a, b) => a.d - b.d);
+  if (sel) trucks = myTrucks().filter((t) => canCarry(t, postMode(sel)) && typeById(t.type).capT >= sel.tons && sizeOk(t, sel) && axleOk(t, sel.axle) && (!usesKpa(sel.from, sel.to, sel.cont && sel.cont.depot) || kpaOk(t))).map((t) => ({ t, d: km(t.loc, sel.from) })).sort((a, b) => a.d - b.d);
   const fee = sel ? Math.round(sel.offer * FEES.dispatcher) : 0;
   if (!mine.length) return `<div class="stack-m"><h1 style="font-size:30px">Matching desk</h1><p class="note info">No trucks yet. Owner-operators hire you from their truck page, or MizigoHub assigns you to trucks near ${esc(pname(dp.base || 'C-Nairobi'))}. Their trucks and nearby cargo appear here.</p></div>`;
   return `<div class="stack-m"><div><h1 style="font-size:30px">Matching desk</h1><p class="mute">You see only the trucks that hired you and cargo within ${DESK_KM} km of them. You earn 3.5% of each job, paid in full as soon as the truck is loaded.</p></div>
@@ -1822,7 +1829,7 @@ function addDriverModal() {
 function bookPostModal(postId, truckId) {
   const p = S.posts.find((x) => x.id === postId);
   const mode = postMode(p);
-  const ok = myTrucks().filter((t) => canCarry(t, mode) && typeById(t.type).capT >= p.tons && axleOk(t, p.axle) && (!usesKpa(p.from, p.to, p.cont && p.cont.depot) || kpaOk(t))).map((t) => ({ t, d: km(t.loc, p.from) })).sort((a, b) => a.d - b.d);
+  const ok = myTrucks().filter((t) => canCarry(t, mode) && typeById(t.type).capT >= p.tons && sizeOk(t, p) && axleOk(t, p.axle) && (!usesKpa(p.from, p.to, p.cont && p.cont.depot) || kpaOk(t))).map((t) => ({ t, d: km(t.loc, p.from) })).sort((a, b) => a.d - b.d);
   const s = split(p.offer, me().role === 'DISPATCHER');
   modal(`<div class="stack-m"><div class="row between"><h2>Book cargo ${esc(p.id)}</h2><button class="btn ghost sm" data-act="close">✕</button></div>
     <p><b>${esc(p.title)}</b><br><span class="small">${esc(pname(p.from))} → ${esc(pname(p.to))} · ${esc(p.tons)} t · ${kes(p.offer)}</span></p>
