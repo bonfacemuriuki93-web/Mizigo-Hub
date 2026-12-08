@@ -244,7 +244,7 @@ main.app{padding:24px 0 60px}
         <div class="field"><label for="suName">Full name or company name</label><input id="suName" autocomplete="name" placeholder="e.g. Wanjiku Agro Supplies Ltd"></div>
         <div class="grid2">
           <div class="field"><label for="suPhone">Phone (M-Pesa / WhatsApp)</label><input id="suPhone" type="tel" inputmode="tel" placeholder="0712 345 678"></div>
-          <div class="field"><label for="suEmail">Email (optional)</label><input id="suEmail" type="email" placeholder="orders@company.co.ke"></div>
+          <div class="field"><label for="suEmail">Email</label><input id="suEmail" type="email" autocomplete="email" required placeholder="orders@company.co.ke"></div>
         </div>
         <div class="field hidden" id="suKraWrap"><label for="suKra">KRA PIN (company or owner)</label><input id="suKra" placeholder="P051234567X" maxlength="11" style="text-transform:uppercase"><p class="xs mute" style="margin-top:4px">Checked with the KRA PIN checker. Every truck and trailer you add must be registered to this PIN on NTSA records, or come with a lease.</p></div>
         <div class="field" id="suCompanyWrap"><label for="suCompany">Company you drive for</label><select id="suCompany"></select></div>
@@ -341,7 +341,13 @@ const TRANSIT = [
   ['Juba (South Sudan)',4.859,31.571,'hub','SS'],['Goma (DRC)',-1.679,29.222,'hub','CD']
 ].map(([n,lat,lng,kind,country]) => ({ id: 'T-' + n, name: n, lat, lng, kind, country }));
 
-const ALL_PLACES = [...COUNTIES, ...TRANSIT];
+// Empty container depots. The shipping line's delivery order names where the empty must go back and by when.
+const DEPOTS = [
+  ['Mombasa — Kilindini port empty yard',-4.064,39.655],['Mombasa — Changamwe empty depot',-4.030,39.630],['Mombasa — Miritini empty depot',-4.010,39.600],
+  ['Nairobi — ICD Embakasi empty yard',-1.322,36.892],['Athi River / Mlolongo empty depot',-1.390,36.940],['Naivasha ICD empty yard',-0.733,36.433],
+  ['Kisumu empty depot',-0.103,34.750],['Kampala — Namanve empty depot',0.354,32.700]
+].map(([n,lat,lng]) => ({ id: 'D-' + n, name: n, lat, lng, kind: 'depot', country: 'KE' }));
+const ALL_PLACES = [...COUNTIES, ...TRANSIT, ...DEPOTS];
 const placeById = (id) => ALL_PLACES.find((p) => p.id === id);
 
 // Truck types. Rates (KES) calibrated to market prices checked 8 Dec 2026: diesel KES 227.76/L Nairobi (EPRA, 14 Nov–15 Dec 2026),
@@ -427,6 +433,12 @@ const ROLES = {
 
 // ================= SAMPLE DATA (demo only) =================
 function seedBids(S0) {
+  const dd = (n) => isoDate(addDays(new Date(), n));
+  const setCont = (title, c) => { const p = S0.posts.find((x) => x.title === title); if (p) p.cont = c; };
+  setCont('20ft bonded electronics container', { mode: 'RETURN', depot: 'D-Nairobi — ICD Embakasi empty yard', no: 'MSKU4471209', by: dd(13) });
+  setCont('Tea for export (40ft)', { mode: 'DROP' });
+  setCont('Machinery spares (transit)', { mode: 'RETURN', depot: 'D-Kampala — Namanve empty depot', no: 'CMAU8810342', by: dd(16) });
+  const s0 = S0.shipments.find((x) => x.id === 'SP-4021'); if (s0) { s0.cont = { mode: 'RETURN', depot: 'D-Mombasa — Changamwe empty depot', no: 'MSCU7302215', by: dd(12) }; s0.log.unshift('Empty to be returned to Mombasa — Changamwe empty depot. Last 30% held until the depot EIR.'); }
   const mk = (post, truck, amt, by, byName, h) => { const p = S0.posts.find((x) => x.id === post); if (p) p.bids.push({ id: 'BD-' + post + truck, truck, amount: amt, by, byName, at: Date.now() - h * 36e5 }); };
   mk('CG-202', 'TK6', 118000, 'CO-SBT', 'Simba Bulk Transporters', 3);
   mk('CG-202', 'TK1', 112500, 'CO-MCL', 'Mombasa Coastline Logistics', 2);
@@ -781,6 +793,7 @@ function quote(q) {
   let total = base;
   if (q.mode === 'TRANSIT') { const x = base * FEES.transitExtra; total += x; lines.push(['Transit handling (seals, border time) +10%', x]); }
   if (q.positionKm > 80) { const x = (q.positionKm - 80) * type.ratePerKm * 0.5; total += x; lines.push(['Truck positioning (' + q.positionKm + ' km away)', x]); }
+  if (q.term === 'TRIP' && isContainer(q.kind, q.type) && q.cont && q.cont.mode !== 'DROP') { const leg = emptyLeg(q.type, q.to, q.cont.depot || nearestDepot(q.to)); total += leg.cost; lines.push(['Empty container back to depot (' + leg.km + ' km)', leg.cost]); }
   const dp = q.term === 'TRIP' ? 0 : discountFor(q.term, q.n);
   if (dp) { const x = -total * dp; total += x; lines.push(['Hire discount ' + Math.round(dp * 100) + '% (max 6%)', x]); }
   total = Math.round(total / 100) * 100;
@@ -794,6 +807,49 @@ function split(total, withDispatcher) {
   return { platform, dispatcher, truck, advance: Math.round(truck * FEES.advance), balance: truck - Math.round(truck * FEES.advance) };
 }
 
+// ================= CONTAINER RETURNS =================
+// Market practice (Dec 2026): the line gives ~14 free days, then charges detention per day until the empty is back
+// at its depot (e.g. ONE Kenya from 1 Apr 2026: 20ft USD 20.16/day, 40ft USD 35.02/day for days 1-7, rising after).
+// The depot issues an Equipment Interchange Receipt (EIR) when it takes the empty; that EIR is our proof of return.
+const CONT_TYPES = ['C20', 'C40', 'SKL40'];
+const isContainer = (kind, type) => kind === 'container' || CONT_TYPES.includes(type);
+const KES_PER_USD = 130, RETURN_HOURS = 48;
+const DETENTION_USD = { 20: 20.16, 40: 35.02 };
+const contFeet = (type) => (type === 'C20' ? 20 : 40);
+function nearestDepot(placeId) { const p = place(placeId); let best = DEPOTS[0], bd = 1e9; for (const d of DEPOTS) { const x = rawKm(p.lat, p.lng, d.lat, d.lng); if (x < bd) { bd = x; best = d; } } return best.id; }
+// Cost of driving the empty from the drop-off to the depot: about 45% of the loaded per-km rate, at least KES 4,000.
+function emptyLeg(typeId, to, depot) { const ty = typeById(typeId), d = km(to, depot); return { km: d, cost: Math.round(Math.max(4000, d * ty.ratePerKm * 0.45) / 100) * 100 }; }
+function contHtml(pre, c, to, type) {
+  const ret = c.mode !== 'DROP';
+  const leg = ret ? emptyLeg(type, to, c.depot || nearestDepot(to)) : null;
+  return `<div class="stack-s"><b>Container: return the empty, or drop it off?</b>
+    <div class="grid2"><div class="field"><label for="${pre}Cmode">After delivery</label><select id="${pre}Cmode" data-ch="${pre}cont" data-f="mode"><option value="RETURN" ${ret ? 'selected' : ''}>Return the empty to a depot</option><option value="DROP" ${ret ? '' : 'selected'}>Drop-off: the container stays at the receiver</option></select></div>
+    ${ret ? `<div class="field"><label for="${pre}Cdepot">Return to (from the delivery order)</label><select id="${pre}Cdepot" data-ch="${pre}cont" data-f="depot">${DEPOTS.map((d) => `<option value="${esc(d.id)}" ${(c.depot || nearestDepot(to)) === d.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></div>
+    <div class="field"><label for="${pre}Cno">Container number</label><input id="${pre}Cno" data-ch="${pre}cont" data-f="no" placeholder="MSKU1234567" maxlength="11" style="text-transform:uppercase" value="${esc(c.no || '')}"></div>
+    <div class="field"><label for="${pre}Cfree">Free days end (return by)</label><input id="${pre}Cfree" type="date" data-ch="${pre}cont" data-f="by" value="${esc(c.by || isoDate(addDays(new Date(), 14)))}"></div>` : ''}</div>
+    <p class="small mute">${ret ? `The truck takes the empty ${leg.km} km to the depot (about ${kes(leg.cost)}, added to the price). The last 30% stays in escrow until the depot's EIR (Equipment Interchange Receipt) shows the empty was returned. If the truck takes more than ${RETURN_HOURS} h after delivery and the free days run out, the line's detention (about ${kes(DETENTION_USD[contFeet(type)] * KES_PER_USD)}/day for a ${contFeet(type)}ft) comes out of that 30%.` : 'Choose this for a shipper-owned container, a one-way lease, or an export box staying at the receiver. The 30% is released on delivery as usual.'}</p></div>`;
+}
+function contFrom(pre, to) {
+  const g = (f) => (document.getElementById(pre + f) || {}).value || '';
+  if (g('Cmode') === 'DROP') return { mode: 'DROP' };
+  return { mode: 'RETURN', depot: g('Cdepot') || nearestDepot(to), no: g('Cno').trim().toUpperCase(), by: g('Cfree') || isoDate(addDays(new Date(), 14)) };
+}
+const isReturn = (sp) => !!(sp && sp.cont && sp.cont.mode === 'RETURN');
+const stagesOf = (sp) => (isReturn(sp) ? STAGES.concat('Empty returned (EIR)') : STAGES);
+const lastStage = (sp) => stagesOf(sp).length;
+const isActive = (sp) => sp.stage < lastStage(sp);
+// Detention owed when the empty is returned after the free days. The truck pays only for days it caused
+// (returned more than 48 h after delivery); otherwise it is the shipper's cost with the line.
+function detention(sp, at) {
+  if (!isReturn(sp)) return { days: 0, kes: 0, truck: 0 };
+  const t = S.trucks.find((x) => x.id === sp.truck) || {};
+  const free = parseLocal(sp.cont.by).getTime() + 864e5;
+  const days = Math.max(0, Math.ceil((at - free) / 864e5));
+  const rate = Math.round(DETENTION_USD[contFeet(t.type)] * KES_PER_USD);
+  const truckDays = sp.podAt ? Math.min(days, Math.max(0, Math.ceil((at - sp.podAt - RETURN_HOURS * 36e5) / 864e5))) : 0;
+  return { days, rate, kes: days * rate, truckDays, truck: truckDays * rate };
+}
+
 // ================= LIFECYCLE =================
 const STAGES = ['Truck assigned', 'Loaded & gate-out', 'Weighbridge / border', 'Arrived at drop-off', 'Delivered (ePOD)'];
 function createShipment(o) {
@@ -801,13 +857,14 @@ function createShipment(o) {
   const drv = driverOf(t);
   const sp = { id: uid('SP'), pass: 'MZH-' + Math.floor(1000 + Math.random() * 9000), shipper: o.shipper, truck: t.id, driver: drv ? drv.id : null,
     from: o.from, to: o.to, kind: o.kind, tons: o.tons, price: o.price, stage: 1, dispatcher: o.dispatcher || null, created: Date.now(),
-    term: o.term || 'TRIP', log: ['Escrow funded by M-Pesa (simulated) — ' + kes(o.price)] };
+    term: o.term || 'TRIP', cont: o.cont || null, log: ['Escrow funded by M-Pesa (simulated) — ' + kes(o.price)] };
+  if (isReturn(sp)) sp.log.push('Empty to be returned to ' + pname(sp.cont.depot) + ' by ' + niceDate(sp.cont.by) + '. Last 30% held until the depot EIR.');
   t.status = 'ON_TRIP';
   S.shipments.unshift(sp);
   return sp;
 }
 function advance(sp, label) {
-  if (sp.stage >= 5 || sp.hold) return;
+  if (sp.stage >= lastStage(sp) || sp.hold) return;
   sp.stage += 1;
   const s = split(sp.price, !!sp.dispatcher);
   if (sp.stage === 2) {
@@ -815,10 +872,19 @@ function advance(sp, label) {
     if (sp.dispatcher) { const dp = S.dispatchers.find((x) => x.id === sp.dispatcher); if (dp) dp.earned += s.dispatcher; sp.log.push('Dispatcher paid 3.5% in full: ' + kes(s.dispatcher)); }
   } else if (sp.stage === 3) sp.log.push(label || 'Checkpoint cleared');
   else if (sp.stage === 4) sp.log.push('Arrived at ' + pname(sp.to));
-  else if (sp.stage === 5) {
+  else if (sp.stage === 5 && isReturn(sp)) {
+    sp.podAt = Date.now();
+    sp.log.push('Delivered, ePOD signed. Final 30% (' + kes(s.balance) + ') stays in escrow until the empty is back at ' + pname(sp.cont.depot));
+  } else if (sp.stage === 5) {
     sp.log.push('Delivered, ePOD signed — final 30% released: ' + kes(s.balance));
     const t = S.trucks.find((x) => x.id === sp.truck);
     if (t) { t.status = 'AVAILABLE'; t.loc = sp.to; }
+  } else if (sp.stage === 6) {
+    const det = detention(sp, Date.now()), cut = Math.min(s.balance, det.truck);
+    sp.eir = 'EIR-' + Math.floor(100000 + Math.random() * 900000); sp.returnedAt = Date.now(); sp.detention = det; sp.balancePaid = s.balance - cut;
+    sp.log.push('Empty returned to ' + pname(sp.cont.depot) + ', ' + sp.eir + ' checked' + (det.days ? '. ' + det.days + ' day(s) past free time: detention ' + kes(det.kes) + (cut ? ', ' + kes(cut) + ' taken from the truck\'s 30% for ' + det.truckDays + ' late day(s) and paid toward the line\'s bill' : ', shipper\'s cost (truck returned on time)') : ', within free time') + '. Final 30% released: ' + kes(s.balance - cut));
+    const t = S.trucks.find((x) => x.id === sp.truck);
+    if (t) { t.status = 'AVAILABLE'; t.loc = sp.cont.depot; }
   }
 }
 function returnLoadsFor(truckIds) {
@@ -826,8 +892,8 @@ function returnLoadsFor(truckIds) {
   const out = [];
   for (const id of truckIds) {
     const t = S.trucks.find((x) => x.id === id); if (!t) continue;
-    const sp = S.shipments.find((x) => x.truck === id && x.stage < 5);
-    const at = sp ? sp.to : t.loc;
+    const sp = S.shipments.find((x) => x.truck === id && isActive(x));
+    const at = sp ? (sp.stage >= 5 && isReturn(sp) ? sp.cont.depot : sp.to) : t.loc;
     for (const p of S.posts) {
       if (p.status !== 'OPEN') continue;
       const d = km(at, p.from);
@@ -897,7 +963,7 @@ function statusPill(t) {
   if (t.suspended) return pill('bad', 'Suspended');
   if (c.blocked) return pill('bad', 'Blocked — documents');
   if (t.status === 'MAINTENANCE_HOLD') return pill('bad', 'Breakdown hold');
-  if (t.status === 'ON_TRIP') { const sp = S.shipments.find((x) => x.truck === t.id && x.stage < 5); return pill('warn', sp && sp.stage >= 2 ? 'Loaded · on trip' : 'Heading to pickup'); }
+  if (t.status === 'ON_TRIP') { const sp = S.shipments.find((x) => x.truck === t.id && isActive(x)); return pill('warn', sp && sp.stage >= 5 ? 'Returning the empty' : sp && sp.stage >= 2 ? 'Loaded · on trip' : 'Heading to pickup'); }
   if (needsDriver(t)) return pill('warn', 'Needs a driver');
   return pill('ok', 'Awaiting cargo');
 }
@@ -928,8 +994,8 @@ function ownLine(t) {
   const bad = shown.some((x) => !x.ok);
   return `<span class="small" style="color:${bad ? 'var(--bad)' : 'var(--ok)'}">${bad ? '\u2717' : '\u2713'} Owner check (NTSA records): ${shown.map((x) => esc(x.what + ' ' + x.reg + ': ' + x.text)).join(' \u00B7 ')}</span>`;
 }
-function stepsHtml(stage) {
-  return `<div class="steps">${STAGES.map((s, i) => `<div class="${i + 1 < stage ? 'done' : i + 1 === stage ? 'now' : ''}">${i + 1}. ${esc(s)}</div>`).join('')}</div>`;
+function stepsHtml(stage, sp) {
+  return `<div class="steps">${stagesOf(sp).map((s, i) => `<div class="${i + 1 < stage ? 'done' : i + 1 === stage ? 'now' : ''}">${i + 1}. ${esc(s)}</div>`).join('')}</div>`;
 }
 function kpi(v, l) { return `<div class="kpi"><b>${v}</b><span>${esc(l)}</span></div>`; }
 
@@ -1002,6 +1068,7 @@ VIEWS.book = function () {
       <div class="row between"><h2>3. Choose your truck</h2><span class="small mute">Recommended trucks are marked — you can pick any.</span></div>
       <div id="bTrucks" class="trucks"></div>
     </section>
+    <section class="card stack-m hidden" id="bContSec"></section>
     <section class="card stack-m">
       <h2>4. How long?</h2>
       <div class="seg">${[['TRIP', 'One trip'], ['DAYS', 'Hire by days'], ['MONTHS', 'Hire by months']].map(([k, l]) => `<button type="button" data-act="bterm" data-v="${k}" class="${b.term === k ? 'on' : ''}">${l}</button>`).join('')}</div>
@@ -1012,6 +1079,8 @@ VIEWS.book = function () {
 };
 function updateBook() {
   const b = bookState();
+  const cs = document.getElementById('bContSec');
+  if (cs) { const on = isContainer(b.kind, b.type) && b.term === 'TRIP'; b.cont = b.cont || { mode: 'RETURN' }; cs.classList.toggle('hidden', !on); cs.innerHTML = on ? contHtml('b', b.cont, b.to, b.type) : ''; }
   const custom = document.getElementById('bCustom');
   custom.innerHTML = b.customFor ? `<div class="card soft stack-s"><b>Type the ${b.customFor === 'from' ? 'pickup' : 'drop-off'} place</b>
       <div class="grid2"><div><label for="cName">Place name</label><input id="cName" placeholder="e.g. Kitengela, Namanga Rd warehouse"></div>
@@ -1054,23 +1123,26 @@ function updateQuoteCard() {
   const q = quote({ ...b, positionKm: av ? av.dist : 0 });
   const s = me();
   const ok = av && !q.over && b.from !== b.to;
+  const retC = isContainer(b.kind, b.type) && b.term === 'TRIP' && b.cont && b.cont.mode !== 'DROP';
   document.getElementById('bQuote').innerHTML = `
     <div class="kicker">Your price</div>
     <div class="price">${kes(q.total)}</div>
     <p class="small" style="color:#CBD5E1">${esc(q.type.name)} · ${esc(pname(b.from))} → ${esc(pname(b.to))}</p>
     <div class="lines">${q.lines.map(([l, v]) => `<div><span>${esc(l)}</span><span>${v < 0 ? '−' : ''}${kes(Math.abs(v))}</span></div>`).join('')}<div class="tot"><span>Total into escrow</span><span>${kes(q.total)}</span></div></div>
-    <div class="lines small" style="color:#CBD5E1"><div><span>Truck gets at loading (70%)</span><span>${kes(q.advance)}</span></div><div><span>Truck gets on delivery (30%)</span><span>${kes(q.balance)}</span></div><div><span>MizigoHub fee (8%)</span><span>${kes(q.platform)}</span></div></div>
+    <div class="lines small" style="color:#CBD5E1"><div><span>Truck gets at loading (70%)</span><span>${kes(q.advance)}</span></div><div><span>${retC ? 'Truck gets after empty is returned (30%)' : 'Truck gets on delivery (30%)'}</span><span>${kes(q.balance)}</span></div><div><span>MizigoHub fee (8%)</span><span>${kes(q.platform)}</span></div></div>
     ${q.over ? `<p class="note bad small">${esc(q.type.name)} carries up to ${q.type.capT} t. Choose a bigger truck or reduce the weight.</p>` : ''}
     ${!av ? '<p class="note warn small">No verified truck of this type is free for this route. Try another truck type, or post your cargo so truck owners can offer.</p>' : av.dist > 80 ? `<p class="note warn small">Nearest free truck is ${av.dist} km from pickup; positioning is included above.</p>` : `<p class="small" style="color:#6EE7B7">Verified truck ready ${av.dist} km from pickup.</p>`}
     <button class="btn pri block" type="button" data-act="bbook" ${ok ? '' : 'disabled'}>${s.role === 'SHIPPER' ? 'Book & pay into escrow' : 'Book'}</button>
-    <p class="tiny" style="color:#94A3B8">Your money stays in escrow. The truck is paid 70% when your goods are loaded and 30% after you confirm delivery.</p>`;
+    <p class="tiny" style="color:#94A3B8">Your money stays in escrow. The truck is paid 70% when your goods are loaded and 30% ${retC ? 'once the depot\'s EIR shows the empty container is back' : 'after you confirm delivery'}.</p>`;
 }
 function bookNow() {
   const b = bookState();
   const av = availableNear(b.type, b.from, b.mode)[0];
   if (!av) return;
   const q = quote({ ...b, positionKm: av.dist });
-  const sp = createShipment({ shipper: me().id, truck: av.t.id, from: b.from, to: b.to, kind: b.kind, tons: Number(b.tons), price: q.total, term: b.term });
+  const cont = isContainer(b.kind, b.type) && b.term === 'TRIP' ? contFrom('b', b.to) : null;
+  if (cont && cont.no && !/^[A-Z]{4}\d{7}$/.test(cont.no)) return toast('Container numbers are 4 letters and 7 digits, like MSKU1234567.');
+  const sp = createShipment({ shipper: me().id, truck: av.t.id, from: b.from, to: b.to, kind: b.kind, tons: Number(b.tons), price: q.total, term: b.term, cont });
   save();
   showPass(sp, 'Booked! Your gate pass is ready.');
 }
@@ -1091,6 +1163,7 @@ VIEWS.post = function () {
         <div><label for="pType">Truck needed</label><select id="pType" data-ch="phint">${TRUCK_TYPES.map((t) => `<option value="${t.id}" ${t.id === 'BOX10' ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></div>
         <div><label for="pOffer">Your price (KES)</label><input id="pOffer" type="number" min="1000" step="500" inputmode="numeric"></div>
       </div>
+      <div id="pCont" class="card soft hidden"></div>
       <p id="pHint" class="note info small"></p>
       <p id="pErr" class="note bad small hidden"></p>
       <button class="btn pri" type="submit">Publish to cargo board</button>
@@ -1103,8 +1176,13 @@ function updatePostHint() {
   const g = (id) => document.getElementById(id);
   if (!g('pHint')) return;
   if (g('pFrom').value === g('pTo').value) { g('pHint').textContent = 'Pickup and drop-off are the same place.'; return; }
-  const q = quote({ from: g('pFrom').value, to: g('pTo').value, type: g('pType').value, tons: g('pTons').value, term: 'TRIP', mode: isTransitPlace(g('pFrom').value) || isTransitPlace(g('pTo').value) ? 'TRANSIT' : 'LOCAL' });
-  g('pHint').innerHTML = `Fair price for this route is about <b>${kes(q.total)}</b> (${q.dist} km). Offers near this get booked faster.` + (q.over ? ` <b style="color:var(--bad)">This truck is too small for ${esc(g('pTons').value)} t.</b>` : '');
+  const isC = isContainer(g('pKind').value, g('pType').value);
+  ui.pcont = ui.pcont || { mode: 'RETURN' };
+  const key = [isC, ui.pcont.mode, ui.pcont.depot, g('pTo').value, g('pType').value].join('|');
+  if (g('pCont').dataset.key !== key) { g('pCont').dataset.key = key; g('pCont').classList.toggle('hidden', !isC); g('pCont').innerHTML = isC ? contHtml('p', ui.pcont, g('pTo').value, g('pType').value) : ''; }
+  const q = quote({ kind: g('pKind').value, cont: isC ? ui.pcont : null, from: g('pFrom').value, to: g('pTo').value, type: g('pType').value, tons: g('pTons').value, term: 'TRIP', mode: isTransitPlace(g('pFrom').value) || isTransitPlace(g('pTo').value) ? 'TRANSIT' : 'LOCAL' });
+  const legLine = q.lines.find((l) => /^Empty container/.test(l[0]));
+  g('pHint').innerHTML = `Fair price for this route is about <b>${kes(q.total)}</b> (${q.dist} km${legLine ? ', including ' + kes(legLine[1]) + ' to take the empty back' : ''}). Offers near this get booked faster.` + (q.over ? ` <b style="color:var(--bad)">This truck is too small for ${esc(g('pTons').value)} t.</b>` : '');
   if (!g('pOffer').dataset.touched) g('pOffer').value = q.total;
 }
 function myPostCard(p) {
@@ -1119,7 +1197,7 @@ function acceptBid(postId, bidId) {
   const p = S.posts.find((x) => x.id === postId); if (!p || p.status !== 'OPEN') return;
   const b = p.bids.find((x) => x.id === bidId); if (!b) return;
   const viaDisp = S.dispatchers.some((d) => d.id === b.by);
-  const sp = createShipment({ shipper: p.shipper, truck: b.truck, from: p.from, to: p.to, kind: p.kind, tons: p.tons, price: b.amount, dispatcher: viaDisp ? b.by : null });
+  const sp = createShipment({ shipper: p.shipper, truck: b.truck, from: p.from, to: p.to, kind: p.kind, tons: p.tons, price: b.amount, dispatcher: viaDisp ? b.by : null, cont: p.cont });
   p.status = 'BOOKED'; p.truck = b.truck; p.bookedBy = b.byName; p.won = b.amount;
   sp.log.push('Bid accepted from ' + b.byName + ' at ' + kes(b.amount) + ' (' + p.bids.length + ' bids)');
   return sp;
@@ -1131,6 +1209,7 @@ function bidModal(postId) {
   const low = (p.bids || []).length ? Math.min(...p.bids.map((b) => b.amount)) : null;
   modal(`<form id="bidForm" data-id="${p.id}" class="stack-m"><div class="row between"><h2>Bid on ${esc(p.id)}</h2><button type="button" class="btn ghost sm" data-act="close">✕</button></div>
     <p><b>${esc(p.title)}</b><br><span class="small">${esc(pname(p.from))} → ${esc(pname(p.to))} · ${km(p.from, p.to)} km · ${esc(p.tons)} t · needs ${esc(typeById(p.type).name)}</span></p>
+    ${contNote(p) ? `<p class="small">${contNote(p)}</p>` : ''}
     <p class="small note info">Shipper's guide price ${kes(p.offer)} · ${p.bids.length} bid(s)${low ? ', lowest ' + kes(low) : ''}. Bids are all-in: MizigoHub takes 8% and pays you 70% at loading, 30% on delivery.</p>
     ${ok.length ? `<div class="grid2"><div class="field"><label for="bdTruck">Truck</label><select id="bdTruck">${ok.map(({ t, d }) => `<option value="${t.id}" ${mine && mine.truck === t.id ? 'selected' : ''}>${esc(t.reg)} · ${d} km from pickup</option>`).join('')}</select></div>
       <div class="field"><label for="bdAmt">Your bid (KES)</label><input id="bdAmt" type="number" min="1000" step="500" inputmode="numeric" value="${mine ? mine.amount : p.offer}"></div></div>
@@ -1146,12 +1225,15 @@ function shipmentCard(sp, shipperView) {
   const t = S.trucks.find((x) => x.id === sp.truck) || {}, d = S.drivers.find((x) => x.id === sp.driver);
   const sh = S.shippers.find((x) => x.id === sp.shipper);
   const live = sp.stage >= 2 || !shipperView;
-  return `<section class="card ${sp.stage < 5 && live ? 'dark' : ''} stack-m">
+  const act = isActive(sp), det = isReturn(sp) ? (sp.detention || detention(sp, Date.now())) : null;
+  const cline = isReturn(sp) ? `<p class="small" style="opacity:.9">\uD83D\uDCE6 Container ${esc(sp.cont.no || '')} · return empty to <b>${esc(pname(sp.cont.depot))}</b> by ${esc(niceDate(sp.cont.by))}${sp.eir ? ' · returned, ' + esc(sp.eir) : (() => { const n = daysUntil(sp.cont.by); return n >= 0 ? ' · ' + n + ' free day(s) left' : ' · <b style="color:#FCA5A5">' + (-n) + ' day(s) past free time, detention about ' + kes(det.kes) + ' so far</b>'; })()}</p>` : sp.cont && sp.cont.mode === 'DROP' ? '<p class="small" style="opacity:.9">\uD83D\uDCE6 Container stays at the receiver (drop-off)</p>' : '';
+  return `<section class="card ${act && live ? 'dark' : ''} stack-m">
     <div class="row between"><div><div class="kicker">Gate pass ${esc(sp.pass)}</div><h3>${esc(pname(sp.from))} → ${esc(pname(sp.to))}</h3>
       <p class="small" style="opacity:.8">${esc((CARGO_KINDS.find((k) => k.id === sp.kind) || {}).name || 'Cargo')} · ${esc(sp.tons)} t · <span class="plate" style="color:var(--ink)">${esc(t.reg || '')}</span> ${d ? '· Driver ' + esc(d.name) : ''} ${!shipperView && sh ? '· ' + esc(sh.name) : ''}</p></div>
-      <div class="row">${sp.hold ? pill('bad', 'Breakdown — being handled') : sp.stage === 5 ? pill('ok', 'Delivered') : pill(live ? 'or' : 'info', live ? 'Stage ' + sp.stage + ' of 5' : 'Waiting for loading')}<span class="money">${kes(sp.price)}</span></div></div>
-    ${live ? stepsHtml(sp.stage) + `<ul class="small" style="margin:0;padding-left:18px;opacity:.85">${sp.log.slice(-4).map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : '<p class="small mute">Your truck is on its way to the pickup. Live tracking starts once your goods are loaded.</p>'}
-    <div class="row"><button class="btn ${sp.stage < 5 && live ? 'pri' : 'ghost'} sm" type="button" data-act="pass" data-id="${sp.id}">Show gate pass</button></div></section>`;
+      <div class="row">${sp.hold ? pill('bad', 'Breakdown — being handled') : !act ? pill('ok', isReturn(sp) ? 'Delivered · empty returned' : 'Delivered') : sp.stage === 5 ? pill('warn', 'Delivered · 30% held until empty returned') : pill(live ? 'or' : 'info', live ? 'Stage ' + sp.stage + ' of ' + lastStage(sp) : 'Waiting for loading')}<span class="money">${kes(sp.price)}</span></div></div>
+    ${cline}
+    ${live ? stepsHtml(sp.stage, sp) + `<ul class="small" style="margin:0;padding-left:18px;opacity:.85">${sp.log.slice(-4).map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : '<p class="small mute">Your truck is on its way to the pickup. Live tracking starts once your goods are loaded.</p>'}
+    <div class="row"><button class="btn ${act && live ? 'pri' : 'ghost'} sm" type="button" data-act="pass" data-id="${sp.id}">Show gate pass</button></div></section>`;
 }
 
 // ================= FLEET =================
@@ -1186,12 +1268,12 @@ function phone(driverId, truckId) {
   let body;
   if (!t) body = '<p class="note info">Your company has not paired you with a truck yet. You will see your trip here once they do.</p>';
   else {
-    const sp = S.shipments.find((x) => x.truck === t.id && x.stage < 5);
+    const sp = S.shipments.find((x) => x.truck === t.id && isActive(x));
     const c = compliance(t);
-    const next = sp ? ['Confirm cargo loaded & gate-out', 'Log weighbridge / border passed', 'I have arrived at drop-off', 'Delivered — receiver signed (ePOD)'][sp.stage - 1] : null;
+    const next = sp ? ['Confirm cargo loaded & gate-out', 'Log weighbridge / border passed', 'I have arrived at drop-off', 'Delivered — receiver signed (ePOD)', 'Empty returned — photo of the depot EIR'][sp.stage - 1] : null;
     body = `<div class="card dark stack-s" style="padding:14px"><span class="plate" style="color:var(--ink);justify-self:start">${esc(t.reg)}</span><b>${esc(typeById(t.type).name)}</b>${statusPill(t)}</div>
       ${c.blocked ? `<p class="note bad small">Truck blocked: ${esc(c.reasons.join(', '))}. Tell your manager.</p>` : ''}
-      ${sp ? `<div class="stack-s"><b>${esc(pname(sp.from))} → ${esc(pname(sp.to))}</b><span class="small mute">Gate pass <b class="mono">${esc(sp.pass)}</b> · ${esc(sp.tons)} t</span>${stepsHtml(sp.stage)}</div>
+      ${sp ? `<div class="stack-s"><b>${esc(pname(sp.from))} → ${esc(pname(sp.to))}</b><span class="small mute">Gate pass <b class="mono">${esc(sp.pass)}</b> · ${esc(sp.tons)} t</span>${isReturn(sp) ? `<span class="small">Return the empty ${esc(sp.cont.no || '')} to <b>${esc(pname(sp.cont.depot))}</b> by ${esc(niceDate(sp.cont.by))}</span>` : ''}${stepsHtml(sp.stage, sp)}</div>
         ${sp.hold ? '<p class="note bad small">Breakdown reported. Help is on the way — stay with the truck.</p>' : `<button class="btn pri block" style="min-height:58px;font-size:17px" data-act="next" data-id="${sp.id}">${esc(next)}</button>`}
         ${!sp.hold && sp.stage >= 2 ? `<button class="btn danger block" data-act="sos" data-id="${t.id}">Breakdown — send help</button>` : ''}`
       : `<p class="note info">No trip right now. Your truck is waiting for cargo at <b>${esc(pname(t.loc))}</b>.</p>`}`;
@@ -1220,12 +1302,16 @@ VIEWS.board = function () {
     <div class="seg">${[['ALL', 'All'], ['LOCAL', 'Within Kenya'], ['TRANSIT', 'Transit']].map(([k, l]) => `<button data-act="boardmode" data-v="${k}" class="${f === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
     <div class="list">${posts.map((p) => postRow(p)).join('') || '<p class="empty">No cargo here.</p>'}</div></div>`;
 };
+function contNote(p) {
+  if (!p.cont) return '';
+  return p.cont.mode === 'DROP' ? '<span class="small">\uD83D\uDCE6 Container stays at the receiver (drop-off)</span>' : `<span class="small">\uD83D\uDCE6 Return the empty to <b>${esc(pname(p.cont.depot))}</b> by ${esc(niceDate(p.cont.by))} (${km(p.to, p.cont.depot)} km). Last 30% paid on the depot EIR.</span>`;
+}
 function postRow(p, truckId) {
   const sh = S.shippers.find((x) => x.id === p.shipper);
   const t = p.truck && S.trucks.find((x) => x.id === p.truck);
   return `<div class="item"><div class="main"><div class="row"><span class="mono small mute">${esc(p.id)}</span><b>${esc(p.title)}</b>${pill(postMode(p) === 'TRANSIT' ? 'warn' : 'info', postMode(p) === 'TRANSIT' ? 'Transit' : 'Local')}</div>
     <span class="route">${esc(pname(p.from))} → ${esc(pname(p.to))} <span class="mute small">· ${km(p.from, p.to)} km</span></span>
-    <span class="small mute">${esc(p.tons)} t · needs ${esc(typeById(p.type).name)} · ${esc(sh ? sh.name : 'Shipper')} · posted ${ago(p.posted)}</span></div>
+    <span class="small mute">${esc(p.tons)} t · needs ${esc(typeById(p.type).name)} · ${esc(sh ? sh.name : 'Shipper')} · posted ${ago(p.posted)}</span>${contNote(p)}</div>
     <div class="side">${p.pricing === 'RFQ' ? `<span class="small mute">Guide</span>` : ''}<span class="money">${kes(p.offer)}</span>${p.pricing === 'RFQ' && p.status === 'OPEN' ? pill('or', (p.bids || []).length + ' bid' + ((p.bids || []).length === 1 ? '' : 's')) : ''}${p.status === 'OPEN' && me().role !== 'SHIPPER' && me().role !== 'SUPER_ADMIN' ? (p.pricing === 'RFQ' ? `<button class="btn pri sm" data-act="bid" data-id="${p.id}">${(p.bids || []).some((b) => b.by === me().id) ? 'Update bid' : 'Place bid'}</button>` : `<button class="btn dk sm" data-act="bookpost" data-id="${p.id}" ${truckId ? `data-truck="${truckId}"` : ''}>Book this cargo</button>`) : p.status !== 'OPEN' ? pill('ok', 'Booked' + (t ? ' · ' + t.reg : '')) : ''}</div></div>`;
 }
 VIEWS.returns = function () {
@@ -1272,15 +1358,15 @@ VIEWS.overview = function () {
   const sh = S.shipments;
   const gmv = sh.reduce((a, x) => a + x.price, 0);
   const fees = sh.reduce((a, x) => a + split(x.price, !!x.dispatcher).platform, 0);
-  const held = sh.reduce((a, x) => { const s = split(x.price, !!x.dispatcher); return a + (x.stage < 2 ? x.price - s.platform : x.stage < 5 ? s.balance : 0); }, 0);
+  const held = sh.reduce((a, x) => { const s = split(x.price, !!x.dispatcher); return a + (x.stage < 2 ? x.price - s.platform : isActive(x) ? s.balance : 0); }, 0);
   const blocked = S.trucks.filter((t) => compliance(t).blocked);
   const exp = S.trucks.filter((t) => compliance(t).expiring.length);
   return `<div class="stack-l"><div><h1 style="font-size:30px">Platform overview</h1><p class="mute">Everything on MizigoHub in one place. Figures come from the sample data plus anything done in this demo.</p></div>
-    <div class="kpis">${kpi(kes(gmv), 'Booked freight value')}${kpi(kes(fees), 'MizigoHub fees (8%)')}${kpi(kes(held), 'Money held in escrow')}${kpi(sh.filter((x) => x.stage < 5).length, 'Active trips')}</div>
+    <div class="kpis">${kpi(kes(gmv), 'Booked freight value')}${kpi(kes(fees), 'MizigoHub fees (8%)')}${kpi(kes(held), 'Money held in escrow')}${kpi(sh.filter(isActive).length, 'Active trips')}</div>
     <div class="grid2"><section class="card stack-s"><h3>Trucks blocked (${blocked.length})</h3>${blocked.map((t) => `<div class="small"><span class="plate">${esc(t.reg)}</span> ${esc(compliance(t).reasons.join(', '))}</div>`).join('') || '<p class="small mute">None.</p>'}<button class="btn ghost sm" data-act="tab" data-tab="trucks">Review documents</button></section>
     <section class="card stack-s"><h3>Documents expiring in 30 days (${exp.length})</h3>${exp.map((t) => `<div class="small"><span class="plate">${esc(t.reg)}</span> ${esc(compliance(t).expiring.map((d) => DOCS[d.key].name + ' (' + d.label.toLowerCase() + ')').join(', '))}</div>`).join('') || '<p class="small mute">None.</p>'}</section></div>
     <section class="card stack-s"><h3>Escrow ledger</h3><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr style="text-align:left;border-bottom:1px solid var(--line)"><th style="padding:8px">Gate pass</th><th>Route</th><th class="right">Total</th><th class="right">Fee 8%</th><th class="right">Dispatcher</th><th class="right">Truck 70%</th><th class="right">Truck 30%</th></tr></thead><tbody>
-      ${sh.map((x) => { const s = split(x.price, !!x.dispatcher); return `<tr style="border-bottom:1px solid var(--line)"><td style="padding:8px" class="mono">${esc(x.pass)}</td><td>${esc(pname(x.from))} → ${esc(pname(x.to))}</td><td class="right money">${kes(x.price)}</td><td class="right money">${kes(s.platform)}</td><td class="right money">${s.dispatcher ? kes(s.dispatcher) : '—'}</td><td class="right money">${kes(s.advance)} ${x.stage >= 2 ? '✓' : '(held)'}</td><td class="right money">${kes(s.balance)} ${x.stage >= 5 ? '✓' : '(held)'}</td></tr>`; }).join('')}</tbody></table></div><p class="tiny mute">✓ = released to the truck owner · (held) = still in escrow</p></section></div>`;
+      ${sh.map((x) => { const s = split(x.price, !!x.dispatcher); return `<tr style="border-bottom:1px solid var(--line)"><td style="padding:8px" class="mono">${esc(x.pass)}</td><td>${esc(pname(x.from))} → ${esc(pname(x.to))}</td><td class="right money">${kes(x.price)}</td><td class="right money">${kes(s.platform)}</td><td class="right money">${s.dispatcher ? kes(s.dispatcher) : '—'}</td><td class="right money">${kes(s.advance)} ${x.stage >= 2 ? '✓' : '(held)'}</td><td class="right money">${kes(x.balancePaid ?? s.balance)} ${!isActive(x) ? '✓' : x.stage === 5 ? '(held: empty return)' : '(held)'}</td></tr>`; }).join('')}</tbody></table></div><p class="tiny mute">✓ = released to the truck owner · (held) = still in escrow</p></section></div>`;
 };
 VIEWS.trucks = function () {
   const f = ui.truckFilter;
@@ -1492,7 +1578,7 @@ function bookPostModal(postId, truckId) {
 function bookPost(postId, truckId, viaDispatcher) {
   const p = S.posts.find((x) => x.id === postId);
   if (!p || p.status !== 'OPEN') return;
-  const sp = createShipment({ shipper: p.shipper, truck: truckId, from: p.from, to: p.to, kind: p.kind, tons: p.tons, price: p.offer, dispatcher: viaDispatcher ? me().id : null });
+  const sp = createShipment({ shipper: p.shipper, truck: truckId, from: p.from, to: p.to, kind: p.kind, tons: p.tons, price: p.offer, dispatcher: viaDispatcher ? me().id : null, cont: p.cont });
   p.status = 'BOOKED'; p.truck = truckId; p.bookedBy = me().name;
   save();
   return sp;
@@ -1530,6 +1616,8 @@ function signup(e) {
   let msg = '';
   if (name.length < 2) msg = 'Please enter your name.';
   else if (digits(phone).length < 9) msg = 'Please enter a valid phone number, e.g. 0712 345 678.';
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) msg = 'Please enter a valid email address. We send receipts and document alerts there.';
+  else if (accountsFor(role).some((a) => a.email && a.email.toLowerCase() === email.toLowerCase())) msg = 'That email already has an account. Please log in.';
   else if ((role === 'FLEET' || role === 'OWNER_OPERATOR') && !/^[AP]\d{9}[A-Z]$/.test(v('suKra').toUpperCase())) msg = 'Enter your KRA PIN: a letter, 9 digits and a letter, like P051234567X.';
   else if (pin.length < 4) msg = 'Your PIN or password needs at least 4 characters.';
   else if (!document.getElementById('suTerms').checked) msg = 'Please accept the Terms to continue.';
@@ -1630,8 +1718,8 @@ document.addEventListener('click', (e) => {
     case 'waremind': { const r = S.docReqs.find((x) => x.id === id); r.chat.push({ from: 'bot', text: 'Reminder: we still need ' + REQ_DOCS[r.key].look + '. Reply here with a photo or PDF.', at: Date.now() }); refresh(); waModal(id); return toast('Reminder sent on WhatsApp.'); }
     case 'addtruck': return addTruckModal();
     case 'adddriver': return addDriverModal();
-    case 'next': { const sp = S.shipments.find((x) => x.id === id); advance(sp); refresh(); return toast(sp.stage === 2 ? 'Loaded. 70% released to the truck; shipper can now follow the cargo.' : sp.stage === 5 ? 'Delivered! Final 30% released. Check Return loads for a trip back.' : 'Updated: ' + STAGES[sp.stage - 1]); }
-    case 'sos': { const t = S.trucks.find((x) => x.id === id); const sp = S.shipments.find((x) => x.truck === id && x.stage < 5); const bd = sos(sp, t); refresh(); return toast(bd.route === 'FLEET' ? 'Help requested. Your fleet manager has been alerted.' : 'Help requested. Nearest verified roadside partner is on the way.'); }
+    case 'next': { const sp = S.shipments.find((x) => x.id === id); advance(sp); refresh(); return toast(sp.stage === 2 ? 'Loaded. 70% released to the truck; shipper can now follow the cargo.' : sp.stage === 5 && isReturn(sp) ? 'Delivered! The last 30% is held until the empty is returned to ' + pname(sp.cont.depot) + '.' : sp.stage === 6 ? 'EIR checked. Empty returned, final ' + kes(sp.balancePaid) + ' released.' : sp.stage === 5 ? 'Delivered! Final 30% released. Check Return loads for a trip back.' : 'Updated: ' + STAGES[sp.stage - 1]); }
+    case 'sos': { const t = S.trucks.find((x) => x.id === id); const sp = S.shipments.find((x) => x.truck === id && isActive(x)); const bd = sos(sp, t); refresh(); return toast(bd.route === 'FLEET' ? 'Help requested. Your fleet manager has been alerted.' : 'Help requested. Nearest verified roadside partner is on the way.'); }
     case 'fix': { const bd = S.breakdowns.find((x) => x.id === id); const m = resolveBreakdown(bd, el.dataset.how); refresh(); return toast(m); }
     case 'hire': { const dp = S.dispatchers.find((x) => x.id === id); const ids = myTrucks().map((t) => t.id); const on = ids.some((t) => dp.clients.includes(t)); dp.clients = on ? dp.clients.filter((t) => !ids.includes(t)) : dp.clients.concat(ids); refresh(); return toast(on ? 'Dispatcher stopped.' : dp.name + ' now finds loads for your truck.'); }
     case 'boardmode': ui.boardMode = el.dataset.v; return render();
@@ -1676,6 +1764,12 @@ document.addEventListener('change', (e) => {
     if (el.value) S.drivers.forEach((x) => { if (x.truck === el.value) x.truck = null; });
     d.truck = el.value || null; refresh(); return toast(el.value ? d.name + ' paired with ' + S.trucks.find((t) => t.id === el.value).reg : d.name + ' unpaired.');
   }
+  if (k === 'bcont' || k === 'pcont') {
+    const c = k === 'bcont' ? (b.cont = b.cont || { mode: 'RETURN' }) : (ui.pcont = ui.pcont || { mode: 'RETURN' });
+    c[el.dataset.f] = el.dataset.f === 'no' ? el.value.trim().toUpperCase() : el.value;
+    if (el.dataset.f === 'mode' || el.dataset.f === 'depot') return k === 'bcont' ? updateBook() : updatePostHint();
+    return;
+  }
   if (k === 'wafile') { const f = el.files && el.files[0]; if (f) waReply(el.dataset.id, 'good', f); return; }
   if (k === 'phonedrv') { ui.phoneDriver = el.value; return render(); }
   if (k === 'phint') return updatePostHint();
@@ -1708,7 +1802,10 @@ document.addEventListener('submit', (e) => {
     const title = v('pTitle').trim(), tons = Number(v('pTons')), offer = Number(v('pOffer'));
     const msg = title.length < 3 ? 'Describe the cargo (at least 3 letters).' : !(tons > 0) ? 'Enter the weight in tons.' : v('pFrom') === v('pTo') ? 'Pickup and drop-off must be different.' : tons > typeById(v('pType')).capT ? 'That truck is too small for this weight.' : !(offer >= 1000) ? 'Enter your offer in KES.' : '';
     err.textContent = msg; err.classList.toggle('hidden', !msg); if (msg) return;
-    S.posts.unshift({ id: 'CG-' + Math.floor(300 + Math.random() * 699), title, kind: v('pKind'), tons, from: v('pFrom'), to: v('pTo'), offer, type: v('pType'), shipper: me().id, pricing: tons >= 7 ? 'RFQ' : 'FIXED', bids: [], status: 'OPEN', truck: null, bookedBy: null, posted: Date.now() });
+    const cont = isContainer(v('pKind'), v('pType')) ? contFrom('p', v('pTo')) : null;
+    if (cont && cont.no && !/^[A-Z]{4}\d{7}$/.test(cont.no)) { err.textContent = 'Container numbers are 4 letters and 7 digits, like MSKU1234567.'; err.classList.remove('hidden'); return; }
+    S.posts.unshift({ id: 'CG-' + Math.floor(300 + Math.random() * 699), title, kind: v('pKind'), tons, from: v('pFrom'), to: v('pTo'), offer, type: v('pType'), cont, shipper: me().id, pricing: tons >= 7 ? 'RFQ' : 'FIXED', bids: [], status: 'OPEN', truck: null, bookedBy: null, posted: Date.now() });
+    ui.pcont = null;
     refresh(); return toast(tons >= 7 ? 'Posted for bids. Verified fleets near the pickup were notified.' : 'Posted at a fixed price. Truck owners can book it now.');
   }
   if (f.id === 'docsForm') {
