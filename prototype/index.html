@@ -1035,7 +1035,7 @@ const PAY_METHODS = { MPESA: 'M-Pesa', BANK: 'Bank transfer (PesaLink / RTGS)' }
 const payHtml = (id, cur) => `<div class="field"><label for="${id}">Escrow paid by</label><select id="${id}" ${id === 'bPay' ? 'data-ch="bpay"' : ''}>${Object.entries(PAY_METHODS).map(([k, l]) => `<option value="${k}" ${cur === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>`;
 function payLine(method, price, payer) {
   if (method === 'BANK') return 'Escrow funded by ' + (payer ? payer + ' by ' : '') + (price <= 999999 ? 'PesaLink bank transfer' : 'RTGS bank transfer') + ' to the booking\u2019s own reference MZB-' + Math.floor(100000 + Math.random() * 900000) + ' (simulated) \u2014 ' + kes(price);
-  return 'Escrow funded by ' + (payer ? payer + ' from their own M-Pesa' : 'M-Pesa') + ' (simulated) \u2014 ' + kes(price);
+  return 'Escrow funded by ' + (payer ? payer + ' by M-Pesa' : 'M-Pesa') + ' (simulated) \u2014 ' + kes(price);
 }
 function createShipment(o) {
   const t = S.trucks.find((x) => x.id === o.truck);
@@ -1043,7 +1043,8 @@ function createShipment(o) {
   const sp = { id: uid('SP'), pass: 'MZH-' + Math.floor(1000 + Math.random() * 9000), shipper: o.shipper, truck: t.id, driver: drv ? drv.id : null,
     from: o.from, to: o.to, kind: o.kind, tons: o.tons, price: o.price, stage: 1, dispatcher: o.dispatcher || null, created: Date.now(),
     term: o.term || 'TRIP', cont: o.cont || null, agent: o.agent || null, agentFee: o.agent ? Math.round(o.price * FEES.agent) : 0, pay: o.pay || 'MPESA', log: [payLine(o.pay, o.price)] };
-  if (sp.agent) { const ag = S.dispatchers.find((d) => d.id === sp.agent); const shp = S.shippers.find((x) => x.id === sp.shipper); sp.log[0] = payLine(o.pay, o.price + sp.agentFee, shp ? shp.name : 'the cargo owner') + ' (job ' + kes(o.price) + ' + 2% agent fee ' + kes(sp.agentFee) + ')'; sp.log.push('Cargo posted by freight agent ' + (ag ? ag.name : '') + ' for ' + (shp ? shp.name : 'the owner')); }
+  if (sp.agent) { const ag = S.dispatchers.find((d) => d.id === sp.agent); const shp = S.shippers.find((x) => x.id === sp.shipper); const byAgent = o.fund === 'AGENT'; sp.funder = byAgent ? 'AGENT' : 'OWNER';
+    sp.log[0] = payLine(o.pay, o.price + sp.agentFee, byAgent ? 'freight agent ' + (ag ? ag.name : '') + ' on behalf of ' + (shp ? shp.name : 'the cargo owner') : (shp ? shp.name : 'the cargo owner')) + ' (job ' + kes(o.price) + ' + 2% agent fee ' + kes(sp.agentFee) + ')'; sp.log.push('Cargo posted by freight agent ' + (ag ? ag.name : '') + ' for ' + (shp ? shp.name : 'the owner')); }
   if (isReturn(sp)) sp.log.push('Empty to be returned to ' + pname(sp.cont.depot) + ' by ' + niceDate(sp.cont.by) + '. Last 30% held until the depot EIR.');
   t.status = 'ON_TRIP';
   S.shipments.unshift(sp);
@@ -1463,7 +1464,7 @@ VIEWS.post = function () {
   const mine = S.posts.filter((p) => (agent ? p.agent === me().id : p.shipper === me().id));
   const all = COUNTIES.concat(TRANSIT, S.custom || []);
   return `<div class="layout"><div class="stack-m">
-    <div><h1 style="font-size:30px">${agent ? 'Post cargo for a client' : 'Post your cargo'}</h1><p class="mute" style="margin-top:6px">${agent ? 'Post a load for a cargo owner you act for. Attach their documents; they confirm on WhatsApp or email before it goes live, and pay the escrow from their own M-Pesa or bank account. Your agent fee is 2% of the job, added on top of what the owner pays for the truck as a separate line they agree to. It is released to you when the truck is loaded.' : 'Loads under 7 t are booked at your fixed price. From 7 t up, verified fleets bid and you pick the best bid.'}</p></div>
+    <div><h1 style="font-size:30px">${agent ? 'Post cargo for a client' : 'Post your cargo'}</h1><p class="mute" style="margin-top:6px">${agent ? 'Post a load for a cargo owner you act for. Attach their documents; they confirm on WhatsApp or email before it goes live. The owner pays the escrow from their own M-Pesa or bank account, or you fund it for them if their letter authorises you to. Your agent fee is 2% of the job, added on top of what the owner pays for the truck as a separate line they agree to. It is released to you when the truck is loaded.' : 'Loads under 7 t are booked at your fixed price. From 7 t up, verified fleets bid and you pick the best bid.'}</p></div>
     <form class="card stack-m" id="postForm" novalidate>
       <div class="field"><label for="pTitle">What is it?</label><input id="pTitle" placeholder="e.g. Maize in 90kg bags" maxlength="80"></div>
       <div class="grid2">
@@ -1512,7 +1513,7 @@ function acceptBid(postId, bidId) {
   const p = S.posts.find((x) => x.id === postId); if (!p || p.status !== 'OPEN') return;
   const b = p.bids.find((x) => x.id === bidId); if (!b) return;
   const viaDisp = S.dispatchers.some((d) => d.id === b.by);
-  const sp = createShipment({ shipper: p.shipper, truck: b.truck, from: p.from, to: p.to, kind: p.kind, tons: p.tons, price: b.amount, dispatcher: viaDisp ? b.by : null, cont: p.cont, agent: p.agent, pay: p.pay });
+  const sp = createShipment({ shipper: p.shipper, truck: b.truck, from: p.from, to: p.to, kind: p.kind, tons: p.tons, price: b.amount, dispatcher: viaDisp ? b.by : null, cont: p.cont, agent: p.agent, pay: p.pay, fund: p.onBehalf ? p.onBehalf.fund : null });
   p.status = 'BOOKED'; p.truck = b.truck; p.bookedBy = b.byName; p.won = b.amount;
   sp.log.push('Bid accepted from ' + b.byName + ' at ' + kes(b.amount) + ' (' + p.bids.length + ' bids)');
   return sp;
@@ -1675,7 +1676,9 @@ function agentFormHtml() {
     <div class="grid2"><div class="field"><label for="aoName">Company or person</label><input id="aoName" placeholder="e.g. Nyali Cement Traders Ltd"></div>
       <div class="field"><label for="aoKra">Their KRA PIN</label><input id="aoKra" placeholder="P051234567X" maxlength="11" style="text-transform:uppercase"></div>
       <div class="field"><label for="aoPhone">Their phone (M-Pesa / WhatsApp)</label><input id="aoPhone" type="tel" placeholder="0712 345 678"></div>
-      <div class="field"><label for="aoEmail">Their email</label><input id="aoEmail" type="email" placeholder="logistics@client.co.ke"></div></div>
+      <div class="field"><label for="aoEmail">Their email</label><input id="aoEmail" type="email" placeholder="logistics@client.co.ke"></div>
+      <div class="field"><label for="aoFund">Who funds the escrow</label><select id="aoFund"><option value="OWNER">The cargo owner pays</option><option value="AGENT">I pay on the owner\u2019s behalf</option></select></div></div>
+    <p class="xs mute">If you pay, the owner\u2019s letter of authority must say you fund the freight for them, and they approve it when they confirm the post. Any refund (a cancelled trip, or a lower final price) goes back to whoever paid.</p>
     <b>Documents to attach</b><p class="xs mute">Each is checked automatically: the right document, the owner\u2019s name and KRA PIN match, and still valid. Only the ones this load needs are required.</p>
     <div class="list" id="aDocs">${AGENT_DOCS.map((d) => `<div class="item" style="padding:8px 10px" data-adoc="${d.key}"><div class="main"><b class="small">${esc(d.name)}</b><span class="xs mute">${esc(d.why)}</span></div><div class="side"><span class="xs" id="adSt-${d.key}">${ui.agentDocs[d.key] ? '\u2713 ' + esc(ui.agentDocs[d.key]) : 'Not attached'}</span><label class="btn ghost sm" style="margin:0;cursor:pointer;position:relative">Attach<input type="file" accept="image/*,application/pdf" data-ch="adoc" data-k="${d.key}" class="sr" style="position:absolute;width:1px;height:1px;opacity:0"></label></div></div>`).join('')}</div>
     <button type="button" class="btn ghost sm" data-act="adsample" style="justify-self:start">Demo: attach sample files</button></div>`;
@@ -1690,7 +1693,7 @@ function agentPostCard(p) {
   const o = p.onBehalf || {};
   if (p.status === 'CONFIRM') return `<div class="item" style="display:grid;gap:6px"><div class="row between"><b>${esc(p.title)}</b>${pill('warn', 'Waiting for the owner to confirm')}</div>
     <span class="small">${esc(pname(p.from))} \u2192 ${esc(pname(p.to))} \u00b7 ${p.tons} t \u00b7 ${kes(p.offer)} \u00b7 for <b>${esc(o.name)}</b></span>
-    <span class="xs mute">We sent ${esc(o.name)} a WhatsApp to ${esc(o.phone)} and an email to ${esc(o.email)} to confirm you posted this for them and to accept your 2% agent fee (about ${kes(Math.round(p.offer * FEES.agent))} on top of ${kes(p.offer)}${p.pricing === 'RFQ' ? ', worked out on the winning bid' : ''}). It goes on the board once they confirm.</span>
+    <span class="xs mute">We sent ${esc(o.name)} a WhatsApp to ${esc(o.phone)} and an email to ${esc(o.email)} to confirm you posted this for them${o.fund === 'AGENT' ? ', that you fund the escrow for them,' : ''} and to accept your 2% agent fee (about ${kes(Math.round(p.offer * FEES.agent))} on top of ${kes(p.offer)}${p.pricing === 'RFQ' ? ', worked out on the winning bid' : ''}). It goes on the board once they confirm.</span>
     <div class="row"><button class="btn ok sm" type="button" data-act="aoconfirm" data-id="${p.id}">Demo: owner confirms</button><button class="btn ghost sm" type="button" data-act="aodecline" data-id="${p.id}">Demo: owner says no</button></div></div>`;
   if (p.status === 'DECLINED') return `<div class="item" style="display:grid;gap:6px"><div class="row between"><b>${esc(p.title)}</b>${pill('bad', 'Owner said no')}</div><span class="xs mute">${esc(o.name)} said they didn\u2019t ask you to post this. It was not published and MizigoHub will review it.</span></div>`;
   return myPostCard(p).replace('<div class="item" style="display:grid', '<div class="item" data-for="' + esc(o.name) + '" style="display:grid');
@@ -2015,7 +2018,7 @@ function bookPostModal(postId, truckId) {
 function bookPost(postId, truckId, viaDispatcher) {
   const p = S.posts.find((x) => x.id === postId);
   if (!p || p.status !== 'OPEN') return;
-  const sp = createShipment({ shipper: p.shipper, truck: truckId, from: p.from, to: p.to, kind: p.kind, tons: p.tons, price: p.offer, dispatcher: viaDispatcher ? me().id : null, cont: p.cont, agent: p.agent, pay: p.pay });
+  const sp = createShipment({ shipper: p.shipper, truck: truckId, from: p.from, to: p.to, kind: p.kind, tons: p.tons, price: p.offer, dispatcher: viaDispatcher ? me().id : null, cont: p.cont, agent: p.agent, pay: p.pay, fund: p.onBehalf ? p.onBehalf.fund : null });
   p.status = 'BOOKED'; p.truck = truckId; p.bookedBy = me().name;
   save();
   return sp;
@@ -2279,7 +2282,7 @@ document.addEventListener('submit', (e) => {
     if (cont && cont.no && !/^[A-Z]{4}\d{7}$/.test(cont.no)) { err.textContent = 'Container numbers are 4 letters and 7 digits, like MSKU1234567.'; err.classList.remove('hidden'); return; }
     let onBehalf = null, shipperId = me().id;
     if (me().role === 'DISPATCHER') {
-      const ao = { name: v('aoName').trim(), kra: v('aoKra').trim().toUpperCase(), phone: v('aoPhone').trim(), email: v('aoEmail').trim() };
+      const ao = { name: v('aoName').trim(), kra: v('aoKra').trim().toUpperCase(), phone: v('aoPhone').trim(), email: v('aoEmail').trim(), fund: v('aoFund') || 'OWNER' };
       const missing = agentNeeds({ kind: v('pKind'), type: v('pType'), from: v('pFrom'), to: v('pTo') }).filter((d) => !(ui.agentDocs || {})[d.key]);
       const am = ao.name.length < 3 ? 'Enter the cargo owner\u2019s name.' : !/^[AP]\d{9}[A-Z]$/.test(ao.kra) ? 'Enter the owner\u2019s KRA PIN, like P051234567X.' : digits(ao.phone).length < 9 ? 'Enter the owner\u2019s M-Pesa phone.' : !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(ao.email) ? 'Enter the owner\u2019s email.' : missing.length ? 'Attach: ' + missing.map((d) => d.name).join(', ') + '.' : '';
       if (am) { err.textContent = am; err.classList.remove('hidden'); return; }
