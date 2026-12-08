@@ -219,7 +219,7 @@ input[type=range]{padding:0;min-height:30px;border:0;background:transparent;acce
     <div class="now" id="railNow"></div>
     <div class="foot small mute stack-s">
       <p><b style="color:var(--ink)">Keys:</b> → next, ← back, A auto-play.</p>
-      <p>All names, plates and prices are sample data. Rates are market-style estimates to be confirmed in the pilot.</p>
+      <p>Names and plates are sample data. Prices follow the Kenyan market as checked on 8 Dec 2026.</p>
     </div>
   </aside>
   <main class="stage" id="stage"></main>
@@ -246,17 +246,17 @@ const LOAD = {
   ref: 'LD-7314', shipper: 'Kilindini Bonded Importers', contact: 'Amina Yusuf, Logistics lead',
   title: '40ft container: TVs, fridges & cartoned FMCG', type: '40ft container trailer', tons: 26, value: 6800000,
   from: 'Mombasa Port (Kilindini), Berth 19 CFS', to: 'Nairobi, Industrial Area (Lunga Lunga Rd warehouse)',
-  km: 485, pickup: 'Tomorrow, 06:00', guideLo: 98000, guideHi: 120000
+  km: 485, pickup: 'Tomorrow, 06:00', guideLo: 125000, guideHi: 165000
 };
 
 const BIDS = [
-  { id: 'B1', co: 'Pwani Freight Movers', plate: 'KDK 260T', rating: 4.7, ontime: 96, trips: 148, price: 112000, eta: '2 km away · ready 05:30', delay: 900, driver: 'Juma Mwinyi', manager: 'Said Mwakio', base: 'Mombasa', fleet: 11 },
-  { id: 'B2', co: 'Tsavo Express Haulage', plate: 'KCY 518Q', rating: 4.2, ontime: 88, trips: 61, price: 98500, eta: '14 km away · ready 06:30', delay: 1900, driver: 'Peter Kilonzo', manager: 'John Mutua', base: 'Voi', fleet: 4,
+  { id: 'B1', co: 'Pwani Freight Movers', plate: 'KDK 260T', rating: 4.7, ontime: 96, trips: 148, price: 152000, eta: '2 km away · ready 05:30', delay: 900, driver: 'Juma Mwinyi', manager: 'Said Mwakio', base: 'Mombasa', fleet: 11 },
+  { id: 'B2', co: 'Tsavo Express Haulage', plate: 'KCY 518Q', rating: 4.2, ontime: 88, trips: 61, price: 129500, eta: '14 km away · ready 06:30', delay: 1900, driver: 'Peter Kilonzo', manager: 'John Mutua', base: 'Voi', fleet: 4,
     blocked: 'Goods-in-transit cover expires in 3 days. This truck cannot be booked until it is renewed.' },
-  { id: 'B3', co: 'Mombasa Coastline Logistics', plate: 'KDN 305X', rating: 4.8, ontime: 97, trips: 212, price: 104000, eta: 'At Kilindini · ready 05:45', delay: 3000, best: true,
+  { id: 'B3', co: 'Mombasa Coastline Logistics', plate: 'KDN 305X', rating: 4.8, ontime: 97, trips: 212, price: 138000, eta: 'At Kilindini · ready 05:45', delay: 3000, best: true,
     driver: 'David Kamau', manager: 'Amina Hassan', base: 'Mombasa', fleet: 8 },
-  { id: 'B4', co: 'Simba Bulk Transporters', plate: 'KDH 772L', rating: 4.6, ontime: 94, trips: 97, price: 109500, eta: '9 km away · ready 06:00', delay: 4100, driver: 'Brian Mutua', manager: 'Peter Mwangi', base: 'Machakos', fleet: 14 },
-  { id: 'B5', co: 'Rift Valley Hauliers', plate: 'KDG 044R', rating: 4.5, ontime: 91, trips: 133, price: 116500, eta: 'Miritini yard · ready 06:15', delay: 5100, driver: 'Samuel Kiprono', manager: 'James Kariuki', base: 'Nakuru', fleet: 22 }
+  { id: 'B4', co: 'Simba Bulk Transporters', plate: 'KDH 772L', rating: 4.6, ontime: 94, trips: 97, price: 146500, eta: '9 km away · ready 06:00', delay: 4100, driver: 'Brian Mutua', manager: 'Peter Mwangi', base: 'Machakos', fleet: 14 },
+  { id: 'B5', co: 'Rift Valley Hauliers', plate: 'KDG 044R', rating: 4.5, ontime: 91, trips: 133, price: 158000, eta: 'Miritini yard · ready 06:15', delay: 5100, driver: 'Samuel Kiprono', manager: 'James Kariuki', base: 'Nakuru', fleet: 22 }
 ];
 
 // Northern Corridor checkpoints, Mombasa to Nairobi. Times assume a 06:10 gate-out.
@@ -271,48 +271,60 @@ const CPS = [
 ];
 
 const RETURNS = [
-  { id: 'R1', title: 'Export tea, 40ft container', from: 'Nairobi ICD (Embakasi)', to: 'Mombasa Port (Kilindini)', tons: 24, price: 86000, near: 9, when: 'Tomorrow 07:00', who: 'Kericho Highlands Tea Brokers' },
-  { id: 'R2', title: 'Steel coils, 40ft container', from: 'Athi River EPZ', to: 'Miritini CFS, Mombasa', tons: 26, price: 79000, near: 22, when: 'Tomorrow 10:00', who: 'Athi River Steel & Cement Co.' },
-  { id: 'R3', title: 'Empty container return (shipping line)', from: 'Nairobi ICD (Embakasi)', to: 'Mombasa Port (Kilindini)', tons: 4, price: 38000, near: 9, when: 'Any time in 48 h', who: 'Shipping line depot' }
+  { id: 'R1', title: 'Export tea, 40ft container', from: 'Nairobi ICD (Embakasi)', to: 'Mombasa Port (Kilindini)', tons: 24, price: 95000, near: 9, when: 'Tomorrow 07:00', who: 'Kericho Highlands Tea Brokers' },
+  { id: 'R2', title: 'Steel coils, 40ft container', from: 'Athi River EPZ', to: 'Miritini CFS, Mombasa', tons: 26, price: 88000, near: 22, when: 'Tomorrow 10:00', who: 'Athi River Steel & Cement Co.' },
+  { id: 'R3', title: 'Empty container return (shipping line)', from: 'Nairobi ICD (Embakasi)', to: 'Mombasa Port (Kilindini)', tons: 4, price: 45000, near: 9, when: 'Any time in 48 h', who: 'Shipping line depot' }
 ];
 
-// Sample rate card: fixed rates for 1 to 3 t, RFQ bidding from 7 t up. Market-style estimates, to be tested in the pilot.
+// Market prices checked 8 Dec 2026 (sources listed in MARKET below). Fixed rates for small trucks, RFQ bidding from 7 t up.
+const DIESEL = 227.76; // KES per litre, Nairobi, EPRA 14 Nov – 15 Dec 2026
+const USD = 130; // KES per USD, approx., Nov 2026
 const RATECARD = [
-  { cls: '1.5 t pickup', mode: 'Fixed rate', lane: 'Nairobi CBD → Kiambu (20 km)', fare: 4000, basis: 'Minimum KES 3,500 or KES 55/km' },
-  { cls: '3 t canter', mode: 'Fixed rate', lane: 'Nairobi → Nakuru (160 km)', fare: 13500, basis: 'KES 80/km + loading' },
-  { cls: '10 t box truck', mode: 'RFQ bidding', lane: 'Nakuru → Nairobi (160 km)', fare: 22000, basis: 'Typical winning bid' },
-  { cls: '14 t flatbed', mode: 'RFQ bidding', lane: 'Nairobi → Eldoret (310 km)', fare: 47000, basis: 'Typical winning bid' },
-  { cls: '30 t trailer / 40ft', mode: 'RFQ bidding', lane: 'Mombasa → Nairobi (485 km)', fare: 104000, basis: 'This demo trip' },
-  { cls: '30 t trailer / 40ft', mode: 'RFQ, cross-border', lane: 'Mombasa → Kampala (1,150 km)', fare: 285000, basis: 'Includes Malaba/Busia transit' }
+  { cls: '1.5 t pickup', mode: 'Fixed rate', lane: 'Within Nairobi (0–25 km)', fare: 2000, basis: 'Market flat rate (Afib, Nairobi zone 1)' },
+  { cls: '5 t canter', mode: 'Fixed rate', lane: 'Within Nairobi (0–25 km)', fare: 5000, basis: 'Market flat rate (Afib, Nairobi zone 1)' },
+  { cls: '7 t FRR', mode: 'Fixed rate', lane: 'Nairobi → Nakuru (160 km)', fare: 30000, basis: 'Market: from KES 30,000 (Bamm Tours)' },
+  { cls: '10 t box truck', mode: 'RFQ bidding', lane: 'Nakuru → Nairobi (160 km)', fare: 32000, basis: 'Estimate at KES 200/km' },
+  { cls: '14 t flatbed', mode: 'RFQ bidding', lane: 'Nairobi → Eldoret (310 km)', fare: 68000, basis: 'Estimate at KES 220/km' },
+  { cls: '40ft container', mode: 'RFQ bidding', lane: 'Mombasa → Nairobi (485 km)', fare: 138000, basis: 'World Bank: USD 850–1,250 (≈KES 110k–162k), Nov 2026' },
+  { cls: '40ft container', mode: 'RFQ, cross-border', lane: 'Mombasa → Kampala (1,150 km)', fare: 161000, basis: 'KTA proposed minimum (market now ≈KES 116k)' }
+];
+const MARKET = [
+  ['Diesel KES 227.76/L Nairobi, 224.61/L Mombasa (EPRA, 14 Nov – 15 Dec 2026)', 'https://standardmedia.co.ke/business/article/2001562270/no-relief-for-motorists-as-fuel-prices-remain-unchanged'],
+  ['Mombasa–Nairobi container trucking USD 850–1,250, about USD 2.20/km (World Bank via Ecofin, 10 Nov 2026)', 'https://www.ecofinagency.com/news-infrastructures/1011-60684-high-logistics-costs-on-mombasa-malaba-corridor-weaken-kenya-s-trade-competitiveness'],
+  ['Mombasa–Kampala about KES 116,000 per container; KTA proposes KES 161,000–258,000 minimums (Business Daily, 2026)', 'https://www.businessdailyafrica.com/bd/corporate/shipping-logistics/anxiety-as-transporters-seek-122pc-jump-in-shipment-fee-5370396'],
+  ['Transport costs up 13–14% after diesel rose; fuel is about 55% of road freight costs (KTA via The Star, Apr 2026)', 'https://www.the-star.co.ke/news/2026-04-15-transporters-cost-of-moving-goods-to-rise-by-14'],
+  ['Heavy truck driver minimum wage KES 40,724 + 15% housing = KES 46,833/month in major towns (from 1 May 2026)', 'https://www.kenyans.co.ke/news/126951-kta-orders-transporters-review-truck-drivers-salaries-may'],
+  ['Nairobi flat rates: pickup KES 2,000, 5 t canter KES 5,000 within 25 km (Afib)', 'https://afib.co.ke/light-transport-services-in-nairobi-kenya/'],
+  ['Day hire: 2 t pickup KES 9,280, canter/FRR/reefer KES 17,400; Nairobi–Nakuru from KES 30,000 (Bamm Tours, Nov 2026)', 'https://bammtours.co.ke/lorry-for-hire-in-kenya/']
 ];
 
 // Same truck list as prototype/index.html (sample KES rates).
 const TRUCK_TYPES = [
-  { id:'TUK', name:'0.5T Cargo tuk-tuk', group:'Pickup & van', capT:0.5, ratePerKm:30, minCharge:1200, dayRate:3500, use:'Small parcels, last-mile in towns' },
-  { id:'VAN1', name:'1T Cargo van', group:'Pickup & van', capT:1, ratePerKm:45, minCharge:2500, dayRate:5500, use:'Parcels, e-commerce, documents, small stock' },
-  { id:'PU15', name:'1.5T Pickup (open)', group:'Pickup & van', capT:1.5, ratePerKm:55, minCharge:3500, dayRate:7000, use:'Hardware, cement bags, crates' },
-  { id:'PUC', name:'1.5T Canopy pickup', group:'Pickup & van', capT:1.5, ratePerKm:60, minCharge:4000, dayRate:7500, use:'Cartons, electronics, weather-sensitive goods' },
-  { id:'CAN3', name:'3T Canter (box)', group:'Box & cold', capT:3, ratePerKm:80, minCharge:6000, dayRate:11000, use:'Shop deliveries, furniture, FMCG' },
-  { id:'REF3', name:'3T Refrigerated truck', group:'Box & cold', capT:3, ratePerKm:105, minCharge:8000, dayRate:15000, use:'Dairy, meat, flowers, medicine' },
-  { id:'NQR5', name:'5T Isuzu NQR (box)', group:'Box & cold', capT:5, ratePerKm:95, minCharge:8000, dayRate:14000, use:'Distributor runs, FMCG, furniture' },
-  { id:'FRR7', name:'7T FRR / FSR truck', group:'Box & cold', capT:7, ratePerKm:115, minCharge:10000, dayRate:18000, use:'Bagged produce, beverages, wholesale stock' },
-  { id:'BOX10', name:'10T Box truck', group:'Box & cold', capT:10, ratePerKm:130, minCharge:12000, dayRate:22000, use:'Wholesale stock, bagged grain, cartons' },
-  { id:'FLT14', name:'14T Flatbed / high-side', group:'Open & flatbed', capT:14, ratePerKm:150, minCharge:15000, dayRate:26000, use:'Steel, timber, machinery, building stuff' },
-  { id:'TIP15', name:'15T Tipper', group:'Tipper', capT:15, ratePerKm:160, minCharge:9000, dayRate:28000, use:'Sand, ballast, murram, quarry stones' },
-  { id:'OPN30', name:'30T Open-body trailer', group:'Open & flatbed', capT:30, ratePerKm:200, minCharge:25000, dayRate:38000, use:'Cement, clinker, bagged produce, steel' },
-  { id:'TIP30', name:'30T Tipper trailer', group:'Tipper', capT:30, ratePerKm:210, minCharge:25000, dayRate:40000, use:'Bulk clinker, coal, mining aggregates' },
-  { id:'C20', name:'20ft Container trailer', group:'Container', capT:24, ratePerKm:190, minCharge:25000, dayRate:36000, use:'One 20ft container (up to ~24T)' },
-  { id:'C40', name:'40ft Container trailer', group:'Container', capT:30, ratePerKm:215, minCharge:28000, dayRate:40000, use:'One 40ft or two 20ft containers' },
-  { id:'TNK36', name:'36,000L Fuel tanker', group:'Tanker', capT:30, ratePerKm:235, minCharge:30000, dayRate:45000, use:'Diesel, petrol, jet fuel, edible oil' },
-  { id:'CUR28', name:'28T Curtain-sider (tautliner)', group:'Box & cold', capT:28, ratePerKm:205, minCharge:25000, dayRate:39000, use:'Palletised FMCG, beverages, paper' },
-  { id:'REF30', name:'30T Refrigerated trailer', group:'Box & cold', capT:30, ratePerKm:260, minCharge:32000, dayRate:50000, use:'Export produce, frozen goods, supermarket stock' },
-  { id:'SKL40', name:'40ft Skeleton trailer', group:'Container', capT:30, ratePerKm:205, minCharge:26000, dayRate:38000, use:'Containers only (20ft or 40ft), no deck' },
-  { id:'LOW60', name:'60T Lowbed / lowloader', group:'Specialised', capT:60, ratePerKm:350, minCharge:45000, dayRate:70000, use:'Excavators, transformers, abnormal loads' },
-  { id:'BLK30', name:'30T Cement / bulk powder tanker', group:'Tanker', capT:30, ratePerKm:225, minCharge:28000, dayRate:42000, use:'Bulk cement, fly ash, lime, flour' },
-  { id:'WAT20', name:'20,000L Water bowser', group:'Tanker', capT:20, ratePerKm:150, minCharge:8000, dayRate:25000, use:'Water supply, construction sites, events' },
-  { id:'LPG20', name:'20T LPG tanker', group:'Tanker', capT:20, ratePerKm:250, minCharge:32000, dayRate:48000, use:'Bulk LPG to filling plants' },
-  { id:'CAR8', name:'Car carrier (6–8 cars)', group:'Specialised', capT:15, ratePerKm:220, minCharge:25000, dayRate:40000, use:'New and used vehicles from the port or yards' },
-  { id:'LIV10', name:'10T Livestock truck', group:'Specialised', capT:10, ratePerKm:140, minCharge:12000, dayRate:22000, use:'Cattle, goats, sheep to markets and abattoirs' }
+  { id:'TUK', name:'0.5T Cargo tuk-tuk', group:'Pickup & van', capT:0.5, ratePerKm:35, minCharge:1500, dayRate:4000, use:'Small parcels, last-mile in towns' },
+  { id:'VAN1', name:'1T Cargo van', group:'Pickup & van', capT:1, ratePerKm:55, minCharge:2500, dayRate:7000, use:'Parcels, e-commerce, documents, small stock' },
+  { id:'PU15', name:'1.5T Pickup (open)', group:'Pickup & van', capT:1.5, ratePerKm:70, minCharge:2000, dayRate:9300, use:'Hardware, cement bags, crates' },
+  { id:'PUC', name:'1.5T Canopy pickup', group:'Pickup & van', capT:1.5, ratePerKm:75, minCharge:2500, dayRate:9500, use:'Cartons, electronics, weather-sensitive goods' },
+  { id:'CAN3', name:'3T Canter (box)', group:'Box & cold', capT:3, ratePerKm:110, minCharge:5000, dayRate:16000, use:'Shop deliveries, furniture, FMCG' },
+  { id:'REF3', name:'3T Refrigerated truck', group:'Box & cold', capT:3, ratePerKm:140, minCharge:8000, dayRate:18000, use:'Dairy, meat, flowers, medicine' },
+  { id:'NQR5', name:'5T Isuzu NQR (box)', group:'Box & cold', capT:5, ratePerKm:125, minCharge:6000, dayRate:17400, use:'Distributor runs, FMCG, furniture' },
+  { id:'FRR7', name:'7T FRR / FSR truck', group:'Box & cold', capT:7, ratePerKm:185, minCharge:10000, dayRate:18000, use:'Bagged produce, beverages, wholesale stock' },
+  { id:'BOX10', name:'10T Box truck', group:'Box & cold', capT:10, ratePerKm:200, minCharge:12000, dayRate:24000, use:'Wholesale stock, bagged grain, cartons' },
+  { id:'FLT14', name:'14T Flatbed / high-side', group:'Open & flatbed', capT:14, ratePerKm:220, minCharge:15000, dayRate:28000, use:'Steel, timber, machinery, building stuff' },
+  { id:'TIP15', name:'15T Tipper', group:'Tipper', capT:15, ratePerKm:220, minCharge:10000, dayRate:30000, use:'Sand, ballast, murram, quarry stones' },
+  { id:'OPN30', name:'30T Open-body trailer', group:'Open & flatbed', capT:30, ratePerKm:280, minCharge:30000, dayRate:45000, use:'Cement, clinker, bagged produce, steel' },
+  { id:'TIP30', name:'30T Tipper trailer', group:'Tipper', capT:30, ratePerKm:290, minCharge:30000, dayRate:48000, use:'Bulk clinker, coal, mining aggregates' },
+  { id:'C20', name:'20ft Container trailer', group:'Container', capT:24, ratePerKm:255, minCharge:28000, dayRate:42000, use:'One 20ft container (up to ~24T)' },
+  { id:'C40', name:'40ft Container trailer', group:'Container', capT:30, ratePerKm:290, minCharge:32000, dayRate:46000, use:'One 40ft or two 20ft containers' },
+  { id:'TNK36', name:'36,000L Fuel tanker', group:'Tanker', capT:30, ratePerKm:320, minCharge:35000, dayRate:55000, use:'Diesel, petrol, jet fuel, edible oil' },
+  { id:'CUR28', name:'28T Curtain-sider (tautliner)', group:'Box & cold', capT:28, ratePerKm:280, minCharge:30000, dayRate:45000, use:'Palletised FMCG, beverages, paper' },
+  { id:'REF30', name:'30T Refrigerated trailer', group:'Box & cold', capT:30, ratePerKm:350, minCharge:38000, dayRate:60000, use:'Export produce, frozen goods, supermarket stock' },
+  { id:'SKL40', name:'40ft Skeleton trailer', group:'Container', capT:30, ratePerKm:280, minCharge:30000, dayRate:44000, use:'Containers only (20ft or 40ft), no deck' },
+  { id:'LOW60', name:'60T Lowbed / lowloader', group:'Specialised', capT:60, ratePerKm:480, minCharge:60000, dayRate:90000, use:'Excavators, transformers, abnormal loads' },
+  { id:'BLK30', name:'30T Cement / bulk powder tanker', group:'Tanker', capT:30, ratePerKm:300, minCharge:32000, dayRate:50000, use:'Bulk cement, fly ash, lime, flour' },
+  { id:'WAT20', name:'20,000L Water bowser', group:'Tanker', capT:20, ratePerKm:190, minCharge:9000, dayRate:30000, use:'Water supply, construction sites, events' },
+  { id:'LPG20', name:'20T LPG tanker', group:'Tanker', capT:20, ratePerKm:340, minCharge:38000, dayRate:58000, use:'Bulk LPG to filling plants' },
+  { id:'CAR8', name:'Car carrier (6–8 cars)', group:'Specialised', capT:15, ratePerKm:300, minCharge:30000, dayRate:48000, use:'New and used vehicles from the port or yards' },
+  { id:'LIV10', name:'10T Livestock truck', group:'Specialised', capT:10, ratePerKm:190, minCharge:12000, dayRate:25000, use:'Cattle, goats, sheep to markets and abattoirs' }
 ];
 
 const SCENES = [
@@ -334,7 +346,7 @@ const fresh = () => ({
   loadChecks: { container: false, seal: false, waybill: false }, photo: false, loaded: false,
   km: 0, tracking: false, arrived: false,
   podChecks: { seal: false, count: false, damage: false }, signed: false, otp: '', delivered: false,
-  backhaul: null, calc: { trucks: 300, trips: 4, fare: 85000 }, feed: []
+  backhaul: null, calc: { trucks: 300, trips: 4, fare: 95000 }, feed: []
 });
 let D = fresh();
 let timers = [], trackTimer = null, trackStart = null, autoOn = false, autoTimer = null;
@@ -504,8 +516,8 @@ VIEWS.post = () => {
   </form>
   <aside class="card dark stack-m"><h3>Guide price</h3><p class="small mute">Based on recent 40ft moves, Mombasa → Nairobi (${LOAD.km} km)</p>
     <div class="big">${kes(LOAD.guideLo)} – ${(LOAD.guideHi / 1000)}k</div>
-    <div class="lines"><div><span>Typical rate</span><span>KES 200–245 / km</span></div><div><span>Goods-in-transit cover</span><span>0.15% of value · ${kes(m.git)}</span></div><div><span>Platform fee</span><span>8%, included in bids</span></div><div><span>Payment</span><span>Escrow · 70% / 30%</span></div></div>
-    <p class="xs mute">Sample market-style rates for the demo, to be confirmed in the pilot.</p></aside></div>`;
+    <div class="lines"><div><span>Market rate (World Bank)</span><span>≈ KES 260–335 / km</span></div><div><span>Diesel today</span><span>KES ${DIESEL} / litre</span></div><div><span>Goods-in-transit cover</span><span>0.15% of value · ${kes(m.git)}</span></div><div><span>Platform fee</span><span>8%, included in bids</span></div><div><span>Payment</span><span>Escrow · 70% / 30%</span></div></div>
+    <p class="xs mute">Based on market prices checked 8 Dec 2026. See sources on the last step.</p></aside></div>`;
 };
 
 function bidCard(b) {
@@ -528,7 +540,7 @@ VIEWS.bids = () => {
   </section>
   <aside class="stack-m"><div class="card stack-s"><h3>What the fleet owner saw</h3><p class="xs mute">Phone notification, Mombasa Coastline Logistics</p>
     <div class="note or small"><b>New load near your truck KDN 305X</b><br>40ft · 26 t · Kilindini → Nairobi IA · pickup tomorrow 06:00 · guide ${kes(LOAD.guideLo)}–${LOAD.guideHi / 1000}k</div>
-    <p class="small">Amina Hassan bid <b>${kes(104000)}</b> in 40 seconds, with driver David Kamau assigned.</p></div>
+    <p class="small">Amina Hassan bid <b>${kes(BIDS.find((x) => x.best).price)}</b> in 40 seconds, with driver David Kamau assigned.</p></div>
     <div class="card stack-s"><h3>Bid comparison</h3><div class="lines">
       <div><span>Bids received</span><span>${shown.length}</span></div>
       <div><span>Range</span><span>${shown.length ? kes(Math.min(...shown.map((b) => b.price))) + ' – ' + kes(Math.max(...shown.map((b) => b.price))) : '—'}</span></div>
@@ -654,7 +666,7 @@ VIEWS.epod = () => {
   return `<div class="split"><div>${phone(D.delivered ? `
     <div class="note ok" style="text-align:center"><div style="font-size:40px">✓</div><b>Delivered at 16:58</b><br><span class="small">ePOD signed by Wanjiru Muthoni</span></div>
     <div class="card stack-s" style="padding:12px"><div class="lines"><div><span>Final 30% paid</span><span><b>${kes(m.balance)}</b></span></div><div><span>Trip total to fleet</span><span>${kes(m.truck)}</span></div></div></div>
-    <div class="note or small"><b>Return load found!</b> Export tea, Nairobi ICD → Kilindini, ${kes(86000)}. Your manager is reviewing it.</div>`
+    <div class="note or small"><b>Return load found!</b> Export tea, Nairobi ICD → Kilindini, ${kes(RETURNS[0].price)}. Your manager is reviewing it.</div>`
     : `<div class="card stack-s" style="padding:12px"><span class="xs mute">Deliver to</span><b class="small">Kilindini Bonded Importers, Lunga Lunga Rd</b><span class="xs mute">Receiver: Wanjiru Muthoni (stores)</span></div>
     <label class="check"><input type="checkbox" data-act="pc" data-k="seal" ${c.seal ? 'checked' : ''}> Seal KE-448210 intact at arrival</label>
     <label class="check"><input type="checkbox" data-act="pc" data-k="count" ${c.count ? 'checked' : ''}> 1 × 40ft container, count matches</label>
@@ -702,12 +714,12 @@ VIEWS.fleet = () => {
       <div><span>Mombasa → Nairobi (after 8% fee)</span><span>${kes(m.truck)}</span></div>
       <div><span>Nairobi → Mombasa return load (after 8% fee)</span><span>${kes(retNet)}</span></div>
       <div class="tot"><span>Round trip income</span><span>${kes(m.truck + retNet)}</span></div></div>
-      <p class="note ok small">Without the return load this truck would have driven ${LOAD.km} km home empty, burning about ${kes(32000)} of diesel for nothing. Income for the round trip is up <b>${Math.round(retNet / m.truck * 100)}%</b>.</p></section>
+      <p class="note ok small">Without the return load this truck would have driven ${LOAD.km} km home empty, burning about ${kes(Math.round(LOAD.km / 3.2 * DIESEL / 100) * 100)} of diesel for nothing (${LOAD.km} km at about 3.2 km/L and KES ${DIESEL}/L). Income for the round trip is up <b>${Math.round(retNet / m.truck * 100)}%</b>.</p></section>
       <section class="card stack-s"><h3>Payout ledger</h3><table class="t"><thead><tr><th>Date</th><th>Trip</th><th class="r">KES</th></tr></thead><tbody>
       <tr><td>Today 06:04</td><td>MZH-7314 · 70% at loading</td><td class="r">${m.advance.toLocaleString('en-KE')}</td></tr>
       <tr><td>Today 16:58</td><td>MZH-7314 · 30% on ePOD</td><td class="r">${m.balance.toLocaleString('en-KE')}</td></tr>
       <tr><td>Tomorrow</td><td>${esc(r.title)} · 70% at loading</td><td class="r mute">${Math.round(retNet * 0.7).toLocaleString('en-KE')}</td></tr>
-      <tr><td>3 Dec</td><td>MZH-7266 · Kilindini → Malaba</td><td class="r">166,520</td></tr></tbody></table>
+      <tr><td>3 Dec</td><td>MZH-7266 · Kilindini → Malaba</td><td class="r">243,800</td></tr></tbody></table>
       <button class="btn pri" type="button" data-act="next">See the economics →</button></section></div>` : ''}</div>`;
 };
 
@@ -718,6 +730,24 @@ function calcOut() { const c = D.calc, gmv = c.trucks * c.trips * c.fare, rev = 
 function updateCalc() {
   const c = D.calc, { gmv, rev } = calcOut(), set = (id, v) => { const n = document.getElementById(id); if (n) n.textContent = v; };
   set('oT', c.trucks.toLocaleString('en-KE')); set('oR', c.trips); set('oF', kes(c.fare)); set('oG', M(gmv)); set('oV', M(rev)); set('oY', M(rev * 12));
+}
+function stakeholders() {
+  const m = money(), b = won(), fuel = Math.round(LOAD.km / 2.5 * DIESEL / 100) * 100;
+  const rows = [
+    ['Shipper (Kilindini Bonded Importers)', 'Pays the freight plus insurance', kes(m.total), 'World Bank market range KES 110k–162k for this lane'],
+    ['Fleet owner (' + b.co + ')', 'Gets 92% of the freight: 70% at loading, 30% on ePOD', kes(m.truck), 'Pays for diesel, driver, tolls and upkeep'],
+    ['Diesel for the trip', 'About 2.5 km per litre loaded, at KES ' + DIESEL + '/L', kes(fuel), 'Fuel is about 55% of road freight costs (KTA)'],
+    ['Driver (' + b.driver + ')', 'Legal minimum monthly pay, Mombasa/Nairobi', kes(46833), 'KES 40,724 basic + 15% housing, from 1 May 2026'],
+    ['Dispatcher (only if one matched the load)', '3.5% of the freight, paid at loading', kes(Math.round(m.fare * 0.035)), 'Not on this trip: the fleet bid directly'],
+    ['Insurer (goods in transit)', '0.15% of cargo value', kes(m.git), 'No public tariff found; confirm with the underwriter'],
+    ['MizigoHub', '8% platform fee + 15% insurance commission', kes(m.platform + m.gitComm), 'Revenue on this trip']
+  ];
+  return `<section class="card stack-s"><div class="row between"><h3>What each stakeholder pays or earns on this trip</h3><span class="xs mute">Market prices, 8 Dec 2026</span></div>
+    <div style="overflow-x:auto"><table class="t"><thead><tr><th>Who</th><th>What</th><th class="r">KES</th><th>Basis</th></tr></thead><tbody>
+    ${rows.map((r) => `<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td class="r">${esc(r[2].replace('KES ', ''))}</td><td class="xs mute">${esc(r[3])}</td></tr>`).join('')}</tbody></table></div>
+    <details class="more"><summary>Sources for these prices</summary><ul class="small" style="margin:6px 0 0;padding-left:18px;display:grid;gap:6px">
+    ${MARKET.map(([t, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join('')}</ul>
+    <p class="xs mute" style="margin-top:8px">Small-truck and specialised rates not listed above are estimates scaled from these figures. Exchange rate about KES ${USD} per USD.</p></details></section>`;
 }
 VIEWS.econ = () => {
   const m = money(), c = D.calc;
@@ -739,7 +769,7 @@ VIEWS.econ = () => {
       <div><label for="cF">Average fare: <b class="num" id="oF">${kes(c.fare)}</b></label><input id="cF" type="range" min="10000" max="250000" step="5000" value="${c.fare}" data-act="calc" data-k="fare"></div>
       <div class="grid2"><div class="kpi"><b id="oG">${M(gmv)}</b><span>Freight per month (GMV)</span></div><div class="kpi"><b id="oV">${M(rev)}</b><span>MizigoHub revenue per month</span></div></div>
       <p class="small"><b id="oY">${M(rev * 12)}</b> revenue a year at this size. Illustrative only, using an 8% fee plus insurance commission on long-haul loads.</p></section></div>
-    <section class="card stack-s"><div class="row between"><h3>Sample rate card, cargo tuk-tuk to 60-ton lowbed</h3><span class="xs mute">Market-style estimates, to be confirmed in the pilot</span></div>
+    <section class="card stack-s"><div class="row between"><h3>Rate card at today's market prices</h3><span class="xs mute">Checked 8 Dec 2026</span></div>
       <div style="overflow-x:auto"><table class="t"><thead><tr><th>Truck</th><th>Pricing</th><th>Example lane</th><th class="r">Fare</th><th class="r">Fee 8%</th><th>Basis</th></tr></thead><tbody>
       ${RATECARD.map((r) => `<tr><td><b>${esc(r.cls)}</b></td><td><span class="pill ${r.mode.startsWith('Fixed') ? 'info' : 'or'}">${esc(r.mode)}</span></td><td>${esc(r.lane)}</td><td class="r">${r.fare.toLocaleString('en-KE')}</td><td class="r">${Math.round(r.fare * FEES.platform).toLocaleString('en-KE')}</td><td class="xs mute">${esc(r.basis)}</td></tr>`).join('')}
       </tbody></table></div>
@@ -747,6 +777,7 @@ VIEWS.econ = () => {
         <div style="overflow-x:auto"><table class="t"><thead><tr><th>Truck</th><th>Group</th><th class="r">Carries</th><th class="r">KES / km</th><th class="r">Min. trip</th><th class="r">Day hire</th><th>Typical use</th></tr></thead><tbody>
         ${TRUCK_TYPES.map((t) => `<tr><td><b>${esc(t.name)}</b></td><td>${esc(t.group)}</td><td class="r">${t.capT} t</td><td class="r">${t.ratePerKm}</td><td class="r">${t.minCharge.toLocaleString('en-KE')}</td><td class="r">${t.dayRate.toLocaleString('en-KE')}</td><td class="xs mute">${esc(t.use)}</td></tr>`).join('')}
         </tbody></table></div></details></section>
+    ${stakeholders()}
     <div class="grid3">
       <div class="card stack-s"><span class="pill or">Next 4 weeks</span><h3>Manual pilot</h3><p class="small mute">Onboard 30 to 50 truck owners and match first loads by WhatsApp to prove margins and payment times.</p></div>
       <div class="card stack-s"><span class="pill info">Weeks 5 to 14</span><h3>MVP</h3><p class="small mute">Web portal and driver app on Nairobi–Mombasa and Nairobi–Nakuru–Eldoret–Kisumu, with M-Pesa escrow, GPS and ePOD.</p></div>

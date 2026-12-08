@@ -243,9 +243,9 @@ main.app{padding:24px 0 60px}
 
       <form id="loginForm" class="hidden" novalidate>
         <div id="loginStep1">
-          <div class="field"><label for="liId">Phone, Telegram @handle or email</label><input id="liId" placeholder="0712 345 678"></div>
+          <div class="field"><label for="liId">Phone or email</label><input id="liId" placeholder="0712 345 678"></div>
           <div class="field"><label for="liPin">PIN or password</label><input id="liPin" type="password"></div>
-          <div class="field"><label for="liCh">Send my security code by</label><select id="liCh"><option>WhatsApp</option><option>Telegram</option><option>Email</option></select></div>
+          <div class="field"><label for="liCh">Send my security code by</label><select id="liCh"><option>WhatsApp</option><option>SMS</option><option>Email</option></select></div>
           <p id="liErr" class="note bad hidden"></p>
           <button class="btn dk block" type="submit">Send security code</button>
         </div>
@@ -269,7 +269,7 @@ main.app{padding:24px 0 60px}
     </div>
   </div>
 
-  <footer><div class="wrap row between"><span>mizigohub.africa · demo build with sample data</span><span>Platform fee 8% · Dispatcher 3.5% (only when a dispatcher matched the load)</span></div></footer>
+  <footer><div class="wrap row between"><span>mizigohub.africa · demo build with sample data</span><span>Platform fee 8% · Dispatcher 3.5% (only when a dispatcher matched the load) · Rates at Dec 2026 market prices</span></div></footer>
 </div>
 
 <!-- ============ APP SHELL ============ -->
@@ -330,33 +330,35 @@ const TRANSIT = [
 const ALL_PLACES = [...COUNTIES, ...TRANSIT];
 const placeById = (id) => ALL_PLACES.find((p) => p.id === id);
 
-// Truck types. ratePerKm and dayRate are sample market-style figures (KES) for the demo.
+// Truck types. Rates (KES) calibrated to market prices checked 8 Dec 2026: diesel KES 227.76/L Nairobi (EPRA, 14 Nov–15 Dec 2026),
+// World Bank Mombasa–Nairobi container haulage USD 850–1,250 (~KES 110k–162k), Nairobi zone-1 flat rates (pickup 2,000, 5T canter 5,000),
+// day hire (pickup ~9,300, canter/FRR ~17,400) and Nairobi–Nakuru FRR from KES 30,000. Other types are estimates scaled from these.
 const TRUCK_TYPES = [
-  { id:'TUK', name:'0.5T Cargo tuk-tuk', group:'Pickup & van', capT:0.5, ratePerKm:30, minCharge:1200, dayRate:3500, use:'Small parcels, last-mile in towns' },
-  { id:'VAN1', name:'1T Cargo van', group:'Pickup & van', capT:1, ratePerKm:45, minCharge:2500, dayRate:5500, use:'Parcels, e-commerce, documents, small stock' },
-  { id:'PU15', name:'1.5T Pickup (open)', group:'Pickup & van', capT:1.5, ratePerKm:55, minCharge:3500, dayRate:7000, use:'Hardware, cement bags, crates' },
-  { id:'PUC', name:'1.5T Canopy pickup', group:'Pickup & van', capT:1.5, ratePerKm:60, minCharge:4000, dayRate:7500, use:'Cartons, electronics, weather-sensitive goods' },
-  { id:'CAN3', name:'3T Canter (box)', group:'Box & cold', capT:3, ratePerKm:80, minCharge:6000, dayRate:11000, use:'Shop deliveries, furniture, FMCG' },
-  { id:'REF3', name:'3T Refrigerated truck', group:'Box & cold', capT:3, ratePerKm:105, minCharge:8000, dayRate:15000, use:'Dairy, meat, flowers, medicine' },
-  { id:'NQR5', name:'5T Isuzu NQR (box)', group:'Box & cold', capT:5, ratePerKm:95, minCharge:8000, dayRate:14000, use:'Distributor runs, FMCG, furniture' },
-  { id:'FRR7', name:'7T FRR / FSR truck', group:'Box & cold', capT:7, ratePerKm:115, minCharge:10000, dayRate:18000, use:'Bagged produce, beverages, wholesale stock' },
-  { id:'BOX10', name:'10T Box truck', group:'Box & cold', capT:10, ratePerKm:130, minCharge:12000, dayRate:22000, use:'Wholesale stock, bagged grain, cartons' },
-  { id:'FLT14', name:'14T Flatbed / high-side', group:'Open & flatbed', capT:14, ratePerKm:150, minCharge:15000, dayRate:26000, use:'Steel, timber, machinery, building stuff' },
-  { id:'TIP15', name:'15T Tipper', group:'Tipper', capT:15, ratePerKm:160, minCharge:9000, dayRate:28000, use:'Sand, ballast, murram, quarry stones' },
-  { id:'OPN30', name:'30T Open-body trailer', group:'Open & flatbed', capT:30, ratePerKm:200, minCharge:25000, dayRate:38000, use:'Cement, clinker, bagged produce, steel' },
-  { id:'TIP30', name:'30T Tipper trailer', group:'Tipper', capT:30, ratePerKm:210, minCharge:25000, dayRate:40000, use:'Bulk clinker, coal, mining aggregates' },
-  { id:'C20', name:'20ft Container trailer', group:'Container', capT:24, ratePerKm:190, minCharge:25000, dayRate:36000, use:'One 20ft container (up to ~24T)' },
-  { id:'C40', name:'40ft Container trailer', group:'Container', capT:30, ratePerKm:215, minCharge:28000, dayRate:40000, use:'One 40ft or two 20ft containers' },
-  { id:'TNK36', name:'36,000L Fuel tanker', group:'Tanker', capT:30, ratePerKm:235, minCharge:30000, dayRate:45000, use:'Diesel, petrol, jet fuel, edible oil' },
-  { id:'CUR28', name:'28T Curtain-sider (tautliner)', group:'Box & cold', capT:28, ratePerKm:205, minCharge:25000, dayRate:39000, use:'Palletised FMCG, beverages, paper' },
-  { id:'REF30', name:'30T Refrigerated trailer', group:'Box & cold', capT:30, ratePerKm:260, minCharge:32000, dayRate:50000, use:'Export produce, frozen goods, supermarket stock' },
-  { id:'SKL40', name:'40ft Skeleton trailer', group:'Container', capT:30, ratePerKm:205, minCharge:26000, dayRate:38000, use:'Containers only (20ft or 40ft), no deck' },
-  { id:'LOW60', name:'60T Lowbed / lowloader', group:'Specialised', capT:60, ratePerKm:350, minCharge:45000, dayRate:70000, use:'Excavators, transformers, abnormal loads' },
-  { id:'BLK30', name:'30T Cement / bulk powder tanker', group:'Tanker', capT:30, ratePerKm:225, minCharge:28000, dayRate:42000, use:'Bulk cement, fly ash, lime, flour' },
-  { id:'WAT20', name:'20,000L Water bowser', group:'Tanker', capT:20, ratePerKm:150, minCharge:8000, dayRate:25000, use:'Water supply, construction sites, events' },
-  { id:'LPG20', name:'20T LPG tanker', group:'Tanker', capT:20, ratePerKm:250, minCharge:32000, dayRate:48000, use:'Bulk LPG to filling plants' },
-  { id:'CAR8', name:'Car carrier (6–8 cars)', group:'Specialised', capT:15, ratePerKm:220, minCharge:25000, dayRate:40000, use:'New and used vehicles from the port or yards' },
-  { id:'LIV10', name:'10T Livestock truck', group:'Specialised', capT:10, ratePerKm:140, minCharge:12000, dayRate:22000, use:'Cattle, goats, sheep to markets and abattoirs' }
+  { id:'TUK', name:'0.5T Cargo tuk-tuk', group:'Pickup & van', capT:0.5, ratePerKm:35, minCharge:1500, dayRate:4000, use:'Small parcels, last-mile in towns' },
+  { id:'VAN1', name:'1T Cargo van', group:'Pickup & van', capT:1, ratePerKm:55, minCharge:2500, dayRate:7000, use:'Parcels, e-commerce, documents, small stock' },
+  { id:'PU15', name:'1.5T Pickup (open)', group:'Pickup & van', capT:1.5, ratePerKm:70, minCharge:2000, dayRate:9300, use:'Hardware, cement bags, crates' },
+  { id:'PUC', name:'1.5T Canopy pickup', group:'Pickup & van', capT:1.5, ratePerKm:75, minCharge:2500, dayRate:9500, use:'Cartons, electronics, weather-sensitive goods' },
+  { id:'CAN3', name:'3T Canter (box)', group:'Box & cold', capT:3, ratePerKm:110, minCharge:5000, dayRate:16000, use:'Shop deliveries, furniture, FMCG' },
+  { id:'REF3', name:'3T Refrigerated truck', group:'Box & cold', capT:3, ratePerKm:140, minCharge:8000, dayRate:18000, use:'Dairy, meat, flowers, medicine' },
+  { id:'NQR5', name:'5T Isuzu NQR (box)', group:'Box & cold', capT:5, ratePerKm:125, minCharge:6000, dayRate:17400, use:'Distributor runs, FMCG, furniture' },
+  { id:'FRR7', name:'7T FRR / FSR truck', group:'Box & cold', capT:7, ratePerKm:185, minCharge:10000, dayRate:18000, use:'Bagged produce, beverages, wholesale stock' },
+  { id:'BOX10', name:'10T Box truck', group:'Box & cold', capT:10, ratePerKm:200, minCharge:12000, dayRate:24000, use:'Wholesale stock, bagged grain, cartons' },
+  { id:'FLT14', name:'14T Flatbed / high-side', group:'Open & flatbed', capT:14, ratePerKm:220, minCharge:15000, dayRate:28000, use:'Steel, timber, machinery, building stuff' },
+  { id:'TIP15', name:'15T Tipper', group:'Tipper', capT:15, ratePerKm:220, minCharge:10000, dayRate:30000, use:'Sand, ballast, murram, quarry stones' },
+  { id:'OPN30', name:'30T Open-body trailer', group:'Open & flatbed', capT:30, ratePerKm:280, minCharge:30000, dayRate:45000, use:'Cement, clinker, bagged produce, steel' },
+  { id:'TIP30', name:'30T Tipper trailer', group:'Tipper', capT:30, ratePerKm:290, minCharge:30000, dayRate:48000, use:'Bulk clinker, coal, mining aggregates' },
+  { id:'C20', name:'20ft Container trailer', group:'Container', capT:24, ratePerKm:255, minCharge:28000, dayRate:42000, use:'One 20ft container (up to ~24T)' },
+  { id:'C40', name:'40ft Container trailer', group:'Container', capT:30, ratePerKm:290, minCharge:32000, dayRate:46000, use:'One 40ft or two 20ft containers' },
+  { id:'TNK36', name:'36,000L Fuel tanker', group:'Tanker', capT:30, ratePerKm:320, minCharge:35000, dayRate:55000, use:'Diesel, petrol, jet fuel, edible oil' },
+  { id:'CUR28', name:'28T Curtain-sider (tautliner)', group:'Box & cold', capT:28, ratePerKm:280, minCharge:30000, dayRate:45000, use:'Palletised FMCG, beverages, paper' },
+  { id:'REF30', name:'30T Refrigerated trailer', group:'Box & cold', capT:30, ratePerKm:350, minCharge:38000, dayRate:60000, use:'Export produce, frozen goods, supermarket stock' },
+  { id:'SKL40', name:'40ft Skeleton trailer', group:'Container', capT:30, ratePerKm:280, minCharge:30000, dayRate:44000, use:'Containers only (20ft or 40ft), no deck' },
+  { id:'LOW60', name:'60T Lowbed / lowloader', group:'Specialised', capT:60, ratePerKm:480, minCharge:60000, dayRate:90000, use:'Excavators, transformers, abnormal loads' },
+  { id:'BLK30', name:'30T Cement / bulk powder tanker', group:'Tanker', capT:30, ratePerKm:300, minCharge:32000, dayRate:50000, use:'Bulk cement, fly ash, lime, flour' },
+  { id:'WAT20', name:'20,000L Water bowser', group:'Tanker', capT:20, ratePerKm:190, minCharge:9000, dayRate:30000, use:'Water supply, construction sites, events' },
+  { id:'LPG20', name:'20T LPG tanker', group:'Tanker', capT:20, ratePerKm:340, minCharge:38000, dayRate:58000, use:'Bulk LPG to filling plants' },
+  { id:'CAR8', name:'Car carrier (6–8 cars)', group:'Specialised', capT:15, ratePerKm:300, minCharge:30000, dayRate:48000, use:'New and used vehicles from the port or yards' },
+  { id:'LIV10', name:'10T Livestock truck', group:'Specialised', capT:10, ratePerKm:190, minCharge:12000, dayRate:25000, use:'Cattle, goats, sheep to markets and abattoirs' }
 ];
 const typeById = (id) => TRUCK_TYPES.find((t) => t.id === id);
 
@@ -460,25 +462,25 @@ function seedData() {
       { id:'RS4', name:'Athi River Mobile Workshop', corridor:'Nairobi–Namanga', lat:-1.45, lng:36.98, phone:'+254 799 410 227', tech:'John Mutiso' }
     ],
     posts: [
-      ['Fresh Hass avocados (crates)','food',8,"C-Murang'a",'C-Mombasa',54000,'BOX10','SH1'],
-      ['20ft bonded electronics container','container',22,'T-Mombasa Port (Kilindini)','T-Nairobi ICD (Embakasi)',88000,'C20','SH2'],
-      ['Steel bars & wire coils','build',28,'C-Machakos','C-Kisumu',96000,'OPN30','SH3'],
-      ['White maize & beans (bags)','food',24,'C-Uasin Gishu','C-Nairobi',74000,'OPN30','SH4'],
-      ['Diesel (AGO) bulk','fuel',30,'C-Mombasa','T-Malaba One-Stop Border',148000,'TNK36','SH2'],
-      ['UHT milk cartons','cold',3,'C-Nakuru','C-Kisii',26000,'REF3','SH1'],
-      ['Hardware parcels','general',1,'C-Nairobi','C-Kiambu',6500,'PU15','SH3'],
-      ['Export cut roses (cold boxes)','cold',3,'C-Nakuru','T-Nairobi ICD (Embakasi)',21000,'REF3','SH1'],
-      ['Cement (palletised bags)','build',30,'C-Machakos','C-Bungoma',108000,'OPN30','SH3'],
-      ['Tea for export (40ft)','container',26,'C-Kericho','T-Mombasa Port (Kilindini)',142000,'C40','SH4'],
-      ['Solar panels & inverters','general',5,'C-Nairobi','C-Meru',35000,'BOX10','SH2'],
-      ['Sorghum & millet (bags)','food',16,'C-Busia','C-Nairobi',79000,'OPN30','SH4'],
-      ['Ballast for road works','bulk',15,'C-Machakos','C-Kajiado',24000,'TIP15','SH3'],
-      ['Machinery spares (transit)','machinery',18,'T-Nairobi ICD (Embakasi)','T-Kampala ICD (Namanve)',132000,'C40','SH2'],
-      ['Sugar (bags) return trip','food',20,'C-Kisumu','C-Nakuru',52000,'OPN30','SH4'],
-      ['Furniture move','furniture',2,'C-Nairobi','C-Nyeri',18000,'CAN3','SH1']
+      ['Fresh Hass avocados (crates)','food',8,"C-Murang'a",'C-Mombasa',70000,'BOX10','SH1'],
+      ['20ft bonded electronics container','container',22,'T-Mombasa Port (Kilindini)','T-Nairobi ICD (Embakasi)',114500,'C20','SH2'],
+      ['Steel bars & wire coils','build',28,'C-Machakos','C-Kisumu',125000,'OPN30','SH3'],
+      ['White maize & beans (bags)','food',24,'C-Uasin Gishu','C-Nairobi',96000,'OPN30','SH4'],
+      ['Diesel (AGO) bulk','fuel',30,'C-Mombasa','T-Malaba One-Stop Border',192500,'TNK36','SH2'],
+      ['UHT milk cartons','cold',3,'C-Nakuru','C-Kisii',34000,'REF3','SH1'],
+      ['Hardware parcels','general',1,'C-Nairobi','C-Kiambu',3000,'PU15','SH3'],
+      ['Export cut roses (cold boxes)','cold',3,'C-Nakuru','T-Nairobi ICD (Embakasi)',27500,'REF3','SH1'],
+      ['Cement (palletised bags)','build',30,'C-Machakos','C-Bungoma',140500,'OPN30','SH3'],
+      ['Tea for export (40ft)','container',26,'C-Kericho','T-Mombasa Port (Kilindini)',184500,'C40','SH4'],
+      ['Solar panels & inverters','general',5,'C-Nairobi','C-Meru',45500,'BOX10','SH2'],
+      ['Sorghum & millet (bags)','food',16,'C-Busia','C-Nairobi',102500,'OPN30','SH4'],
+      ['Ballast for road works','bulk',15,'C-Machakos','C-Kajiado',31000,'TIP15','SH3'],
+      ['Machinery spares (transit)','machinery',18,'T-Nairobi ICD (Embakasi)','T-Kampala ICD (Namanve)',171500,'C40','SH2'],
+      ['Sugar (bags) return trip','food',20,'C-Kisumu','C-Nakuru',67500,'OPN30','SH4'],
+      ['Furniture move','furniture',2,'C-Nairobi','C-Nyeri',23500,'CAN3','SH1']
     ].map(([title,kind,tons,from,to,offer,type,shipper],i) => ({ id:'CG-' + (201 + i), title, kind, tons, from, to, offer, type, shipper, status:'OPEN', truck:null, bookedBy:null, posted: Date.now() - i * 3600e3 })),
     shipments: [
-      { id:'SP-4021', pass:'MZH-4021', shipper:'SH2', truck:'TK11', driver:'DR7', from:'T-Mombasa Port (Kilindini)', to:'T-Malaba One-Stop Border', kind:'container', tons:26, price:181000, stage:3, dispatcher:null, created: Date.now() - 26 * 3600e3, log:['Loaded at Kilindini, seal armed','Mariakani weighbridge cleared'] }
+      { id:'SP-4021', pass:'MZH-4021', shipper:'SH2', truck:'TK11', driver:'DR7', from:'T-Mombasa Port (Kilindini)', to:'T-Malaba One-Stop Border', kind:'container', tons:26, price:265000, stage:3, dispatcher:null, created: Date.now() - 26 * 3600e3, log:['Loaded at Kilindini, seal armed','Mariakani weighbridge cleared'] }
     ],
     breakdowns: [],
     custom: []
