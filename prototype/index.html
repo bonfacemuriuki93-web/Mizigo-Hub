@@ -248,7 +248,7 @@ main.app{padding:24px 0 60px}
         </div>
         <div class="field hidden" id="suIdWrap"><label for="suIdNo">National ID number (yours, or the fleet manager's)</label><input id="suIdNo" inputmode="numeric" maxlength="8" placeholder="12345678"><p class="xs mute" style="margin-top:4px">Checked with IPRS. The name above must match your ID, M-Pesa line and, for owners, the KRA PIN.</p></div>
         <div class="field hidden" id="suKraWrap"><label for="suKra">KRA PIN (company or owner)</label><input id="suKra" placeholder="P051234567X" maxlength="11" style="text-transform:uppercase"><p class="xs mute" style="margin-top:4px">Checked with the KRA PIN checker. Every truck and trailer you add must be registered to this PIN on NTSA records, or come with a lease.</p></div>
-        <div class="field" id="suCompanyWrap"><label for="suCompany">Company you drive for</label><select id="suCompany"></select></div>
+        <div class="field" id="suCompanyWrap"><label for="suCompany">Your company</label><select id="suCompany"></select></div>
         <div class="field"><label for="suPin">Create a PIN or password</label><input id="suPin" type="password" placeholder="At least 4 characters"></div>
         <label style="display:flex;gap:10px;align-items:flex-start;font-weight:500"><input id="suTerms" type="checkbox" style="width:22px;min-height:22px;margin-top:2px"> <span class="small">I agree to the MizigoHub Terms, including confidentiality and the 24-month non-circumvention clause.</span></label>
         <p id="suErr" class="note bad hidden" style="margin-top:10px"></p>
@@ -429,6 +429,7 @@ const ROLES = {
   OWNER_OPERATOR: { label:'Owner-operator (drive my own truck)', desc:'Find cargo and return loads for your own truck. You can hire a remote dispatcher.' },
   DRIVER:         { label:'Truck device (in-cab)', desc:'The phone or tablet fixed in the truck, owned by the fleet or owner. The vetted driver signs in with a code; their personal phone is never used.' },
   DISPATCHER:     { label:'Remote dispatcher', desc:'Connect trucks to cargo and cargo to trucks. Paid 3.5% once the truck is loaded.' },
+  ACCOUNTANT:     { label:'Fleet company accountant', desc:'Check each trip payout against the evidence and approve payment to your company account.' },
   SUPER_ADMIN:    { label:'Super admin (platform owner)', desc:'See everything: accounts, fleets, document checks, escrow and fees.' }
 };
 
@@ -439,7 +440,7 @@ function seedBids(S0) {
   setCont('20ft bonded electronics container', { mode: 'RETURN', depot: 'D-Nairobi — ICD Embakasi empty yard', no: 'MSKU4471209', by: dd(13) });
   setCont('Tea for export (40ft)', { mode: 'DROP' });
   setCont('Machinery spares (transit)', { mode: 'RETURN', depot: 'D-Kampala — Namanve empty depot', no: 'CMAU8810342', by: dd(16) });
-  const s0 = S0.shipments.find((x) => x.id === 'SP-4021'); if (s0) { s0.cont = { mode: 'RETURN', depot: 'D-Mombasa — Changamwe empty depot', no: 'MSCU7302215', by: dd(12) }; s0.log.unshift('Empty to be returned to Mombasa — Changamwe empty depot. Last 30% held until the depot EIR.'); }
+  const s0 = S0.shipments.find((x) => x.id === 'SP-4021'); if (s0) { S0.payouts.unshift({ id:'PO-SEED1', sp:'SP-4021', pass:'MZH-4021', route:'Mombasa Port (Kilindini) → Malaba One-Stop Border', reg:'KDJ 330H', company:'CO-MCL', owner:null, part:'ADV', amount:170660, evidence:'Loading and gate-out confirmed on the truck device', status:'AWAITING', at: Date.now() - 20 * 36e5, paidAt:null, ref:null, by:null }); s0.cont = { mode: 'RETURN', depot: 'D-Mombasa — Changamwe empty depot', no: 'MSCU7302215', by: dd(12) }; s0.log.unshift('Empty to be returned to Mombasa — Changamwe empty depot. Last 30% held until the depot EIR.'); }
   const mk = (post, truck, amt, by, byName, h) => { const p = S0.posts.find((x) => x.id === post); if (p) p.bids.push({ id: 'BD-' + post + truck, truck, amount: amt, by, byName, at: Date.now() - h * 36e5 }); };
   mk('CG-202', 'TK6', 118000, 'CO-SBT', 'Simba Bulk Transporters', 3);
   mk('CG-202', 'TK1', 112500, 'CO-MCL', 'Mombasa Coastline Logistics', 2);
@@ -452,11 +453,11 @@ function seedBase() {
   let lb = 0;
   const allDocs = (n, extra) => Object.assign({ logbook: 'LB-' + (480213 + 37 * ++lb), ntsa: d(n), ins: d(n + 40), git: d(n + 90) }, extra || {});
   return {
-    version: 4,
+    version: 5,
     companies: [
-      { id:'CO-RVH', name:'Rift Valley Hauliers Ltd', manager:'James Kariuki', phone:'+254 711 402 118', base:'C-Nakuru', kra:'P051478236K', brs:'PVT-RJU7K2LQ', mgrId:'21550983', mgrRole:'Director (BRS)' },
-      { id:'CO-MCL', name:'Mombasa Coastline Logistics', manager:'Amina Hassan', phone:'+254 722 650 341', base:'C-Mombasa', kra:'P051893320M', brs:'PVT-MCL4D8QX', mgrId:'24409671', mgrRole:'Director (BRS)' },
-      { id:'CO-SBT', name:'Simba Bulk Transporters', manager:'Peter Mwangi', phone:'+254 733 219 870', base:'C-Machakos', kra:'P052116497R', brs:'PVT-SBT9X3AA', mgrId:'27718302', mgrRole:'Operations manager (director\'s authority letter on file)' }
+      { id:'CO-RVH', name:'Rift Valley Hauliers Ltd', manager:'James Kariuki', phone:'+254 711 402 118', base:'C-Nakuru', kra:'P051478236K', brs:'PVT-RJU7K2LQ', mgrId:'21550983', mgrRole:'Director (BRS)', payout: { method:'Bank (Equity)', acct:'A/C ••••4471' } },
+      { id:'CO-MCL', name:'Mombasa Coastline Logistics', manager:'Amina Hassan', phone:'+254 722 650 341', base:'C-Mombasa', kra:'P051893320M', brs:'PVT-MCL4D8QX', mgrId:'24409671', mgrRole:'Director (BRS)', payout: { method:'Bank (KCB)', acct:'A/C ••••7710' } },
+      { id:'CO-SBT', name:'Simba Bulk Transporters', manager:'Peter Mwangi', phone:'+254 733 219 870', base:'C-Machakos', kra:'P052116497R', brs:'PVT-SBT9X3AA', mgrId:'27718302', mgrRole:'Operations manager (director\'s authority letter on file)', payout: { method:'M-Pesa Paybill 247247', acct:'Acc ••••0912' } }
     ],
     trucks: [
       { id:'TK1', reg:'KDN 305X', type:'C40', owner:'CO-MCL', licence:'DUAL', loc:'T-Mombasa Port (Kilindini)', status:'AVAILABLE', docs: allDocs(120, { c28: d(200), comesa: d(150), tlogbook: 'ZF 2231' }) },
@@ -492,6 +493,14 @@ function seedBase() {
     operators: [
       { id:'OO1', name:'Mary Wambui', phone:'+254 715 662 090', kra:'A009845521Z', idNo:'22983140' },
       { id:'OO2', name:'Joseph Otieno', phone:'+254 726 118 543', kra:'A010334872F', idNo:'27301954' }
+    ],
+    accountants: [
+      { id:'AC1', name:'Lucy Wairimu', phone:'+254 722 115 908', email:'accounts@coastline-logistics.co.ke', idNo:'26118450', company:'CO-MCL', approved:true },
+      { id:'AC2', name:'Dennis Kiplagat', phone:'+254 711 640 227', email:'finance@riftvalleyhauliers.co.ke', idNo:'24470913', company:'CO-RVH', approved:true },
+      { id:'AC3', name:'Esther Mumbua', phone:'+254 733 802 561', email:'accounts@simbabulk.co.ke', idNo:'28835174', company:'CO-SBT', approved:true }
+    ],
+    payouts: [
+      { id:'PO-SEED2', sp:'SP-3988', pass:'MZH-3988', route:'Mombasa Port (Kilindini) → Nairobi ICD (Embakasi)', reg:'KDN 305X', company:'CO-MCL', owner:null, part:'BAL', amount:39100, evidence:'ePOD signed by the receiver', status:'PAID', at: Date.now() - 4 * 864e5, paidAt: Date.now() - 3.8 * 864e5, ref:'MZP-418270', by:'Lucy Wairimu' }
     ],
     dispatchers: [
       { id:'DP1', name:'Faith Wanjiru', phone:'+254 768 120 455', clients:['TK7','TK12'], earned:0 },
@@ -548,10 +557,10 @@ function uid(p) { return p + '-' + Math.random().toString(36).slice(2, 7).toUppe
 function digits(s) { return String(s || '').replace(/\D/g, '').slice(-9); }
 
 // ================= STATE (saved in this browser) =================
-const STORE_KEY = 'mizigohub-demo-v4';
+const STORE_KEY = 'mizigohub-demo-v5';
 let S = null;
 function loadState() {
-  try { const raw = localStorage.getItem(STORE_KEY); if (raw) { const s = JSON.parse(raw); if (s && s.version === 4) return s; } } catch (e) {}
+  try { const raw = localStorage.getItem(STORE_KEY); if (raw) { const s = JSON.parse(raw); if (s && s.version === 5) return s; } } catch (e) {}
   return seedData();
 }
 function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) {} }
@@ -908,6 +917,7 @@ function advance(sp, label) {
   const s = split(sp.price, !!sp.dispatcher);
   if (sp.stage === 2) {
     sp.log.push('Loaded & gate-out — 70% of truck share released: ' + kes(s.advance));
+    addPayout(sp, 'ADV', s.advance);
     if (sp.dispatcher) { const dp = S.dispatchers.find((x) => x.id === sp.dispatcher); if (dp) dp.earned += s.dispatcher; sp.log.push('Dispatcher paid 3.5% in full: ' + kes(s.dispatcher)); }
   } else if (sp.stage === 3) sp.log.push(label || 'Checkpoint cleared');
   else if (sp.stage === 4) sp.log.push('Arrived at ' + pname(sp.to));
@@ -916,12 +926,14 @@ function advance(sp, label) {
     sp.log.push('Delivered, ePOD signed. Final 30% (' + kes(s.balance) + ') stays in escrow until the empty is back at ' + pname(sp.cont.depot));
   } else if (sp.stage === 5) {
     sp.log.push('Delivered, ePOD signed — final 30% released: ' + kes(s.balance));
+    addPayout(sp, 'BAL', s.balance);
     const t = S.trucks.find((x) => x.id === sp.truck);
     if (t) { t.status = 'AVAILABLE'; t.loc = sp.to; }
   } else if (sp.stage === 6) {
     const det = detention(sp, Date.now()), cut = Math.min(s.balance, det.truck);
     sp.eir = 'EIR-' + Math.floor(100000 + Math.random() * 900000); sp.returnedAt = Date.now(); sp.detention = det; sp.balancePaid = s.balance - cut;
     sp.log.push('Empty returned to ' + pname(sp.cont.depot) + ', ' + sp.eir + ' checked' + (det.days ? '. ' + det.days + ' day(s) past free time: detention ' + kes(det.kes) + (cut ? ', ' + kes(cut) + ' taken from the truck\'s 30% for ' + det.truckDays + ' late day(s) and paid toward the line\'s bill' : ', shipper\'s cost (truck returned on time)') : ', within free time') + '. Final 30% released: ' + kes(s.balance - cut));
+    addPayout(sp, 'RET', s.balance - cut);
     const t = S.trucks.find((x) => x.id === sp.truck);
     if (t) { t.status = 'AVAILABLE'; t.loc = sp.cont.depot; }
   }
@@ -977,11 +989,12 @@ function resolveBreakdown(bd, how) {
 const VIEWS = {};
 const TABS = {
   SHIPPER: [['book', 'Book a truck'], ['post', 'Post cargo'], ['track', 'My shipments']],
-  FLEET: [['fleet', 'Trucks & drivers'], ['board', 'Cargo board'], ['returns', 'Return loads'], ['alerts', 'Breakdowns']],
+  FLEET: [['fleet', 'Trucks & drivers'], ['payouts', 'Payouts'], ['board', 'Cargo board'], ['returns', 'Return loads'], ['alerts', 'Breakdowns']],
   OWNER_OPERATOR: [['mytruck', 'My truck'], ['board', 'Cargo board'], ['returns', 'Return loads']],
   DRIVER: [['driver', 'My trip']],
   DISPATCHER: [['desk', 'Matching desk'], ['earnings', 'My earnings']],
-  SUPER_ADMIN: [['overview', 'Overview'], ['leads', 'Pilot sign-ups'], ['trucks', 'Trucks & documents'], ['docreqs', 'WhatsApp documents'], ['shipments', 'Shipments'], ['accounts', 'Accounts'], ['board', 'Cargo board'], ['alerts', 'Breakdowns']]
+  ACCOUNTANT: [['payouts', 'Payouts']],
+  SUPER_ADMIN: [['overview', 'Overview'], ['leads', 'Pilot sign-ups'], ['trucks', 'Trucks & documents'], ['docreqs', 'WhatsApp documents'], ['shipments', 'Shipments'], ['payouts', 'Fleet payouts'], ['accounts', 'Accounts'], ['board', 'Cargo board'], ['alerts', 'Breakdowns']]
 };
 const ui = { tab: null, book: null, boardMode: 'ALL', truckFilter: 'ALL', deskPost: null, phoneDriver: null, otp: null, authMode: 'SIGNUP' };
 const me = () => S.session || {};
@@ -1070,7 +1083,7 @@ function render() {
   if (ui.tab === 'book') updateBook();
   if (ui.tab === 'post') updatePostHint();
 }
-function refresh() { syncDocRequests(); save(); renderTabs(); render(); }
+function refresh() { syncDocRequests(); syncPayouts(); save(); renderTabs(); render(); }
 
 // ================= SHIPPER: BOOK A TRUCK =================
 function bookState() {
@@ -1481,6 +1494,54 @@ VIEWS.docreqs = function () {
     <div class="kpis">${kpi(n('SENT') + n('REJECTED'), 'Waiting for a reply')}${kpi(n('REVIEW'), 'Need a person to check')}${kpi(n('VERIFIED'), 'Verified')}${kpi(R.length, 'Requests sent')}</div>
     <div class="list">${R.filter((r) => r.status === 'REVIEW').concat(R.filter((r) => r.status !== 'REVIEW')).map(reqRow).join('') || '<p class="empty">No requests yet.</p>'}</div></div>`;
 };
+// ================= COMPANY PAYOUTS (accountant approval) =================
+// Fleet trucks: money released from escrow waits for the company's accountant, who checks the trip evidence and
+// approves payment to the company's bank or Paybill on file. Owner-operators are paid to M-Pesa straight away.
+const PAYOUT_AUTO_HOURS = 72;
+const PART_LABEL = { ADV: '70% at loading', BAL: '30% on delivery', RET: '30% after empty return' };
+function addPayout(sp, part, amount) {
+  const t = S.trucks.find((x) => x.id === sp.truck); if (!t || !amount) return;
+  S.payouts = S.payouts || [];
+  const fleet = t.owner !== 'IND';
+  S.payouts.unshift({ id: uid('PO'), sp: sp.id, pass: sp.pass, route: pname(sp.from) + ' → ' + pname(sp.to), reg: t.reg, company: fleet ? t.owner : null, owner: fleet ? null : t.ownerId,
+    part, amount, evidence: part === 'ADV' ? 'Loading and gate-out confirmed on the truck device' : part === 'BAL' ? 'ePOD signed by the receiver' : 'Depot EIR ' + (sp.eir || ''),
+    status: fleet ? 'AWAITING' : 'PAID', at: Date.now(), paidAt: fleet ? null : Date.now(), ref: fleet ? null : 'MPESA-' + Math.random().toString(36).slice(2, 10).toUpperCase(), by: fleet ? null : 'Automatic (owner-operator)' });
+}
+function payAcct(co) { const p = co.payout || {}; return p.method ? p.method + ' · ' + p.acct : 'No payout account on file'; }
+function syncPayouts() {
+  (S.payouts || []).forEach((p) => { if (p.status === 'AWAITING' && Date.now() - p.at > PAYOUT_AUTO_HOURS * 36e5) { p.status = 'PAID'; p.paidAt = Date.now(); p.ref = 'MZP-' + Math.floor(100000 + Math.random() * 900000); p.by = 'Automatic after ' + PAYOUT_AUTO_HOURS + ' h with no answer'; } });
+}
+function myCompanyId() { const s = me(); if (s.role === 'FLEET') return s.id; if (s.role === 'ACCOUNTANT') return (S.accountants.find((a) => a.id === s.id) || {}).company; return null; }
+function payoutsCsv() {
+  const co = myCompanyId(), L = (S.payouts || []).filter((p) => !co || p.company === co);
+  const rows = [['Payout', 'Gate pass', 'Route', 'Truck', 'Part', 'Amount (KES)', 'Status', 'Released', 'Paid', 'Reference', 'Approved by', 'Query']].concat(L.map((p) => [p.id, p.pass, p.route, p.reg, PART_LABEL[p.part], p.amount, p.status, new Date(p.at).toLocaleString('en-KE'), p.paidAt ? new Date(p.paidAt).toLocaleString('en-KE') : '', p.ref || '', p.by || '', p.query || '']));
+  const csv = rows.map((r) => r.map((c) => { const t = String(c ?? ''); return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; }).join(',')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' })); a.download = 'mizigohub-payouts-' + isoDate(new Date()) + '.csv';
+  document.body.appendChild(a); a.click(); a.remove(); toast('Downloading the payout statement (CSV).');
+}
+VIEWS.payouts = function () {
+  const s = me(), coId = myCompanyId(), admin = s.role === 'SUPER_ADMIN', acct = s.role === 'ACCOUNTANT';
+  const ac = acct ? S.accountants.find((a) => a.id === s.id) : null;
+  if (acct && !ac.approved) return `<div class="card stack-s"><h2>Waiting for approval</h2><p>Your fleet manager must approve you before you can see or approve payouts. We've told them.</p></div>`;
+  const co = S.companies.find((c) => c.id === coId) || null;
+  const L = (S.payouts || []).filter((p) => (admin ? !!p.company : p.company === coId));
+  const sum = (st) => L.filter((p) => p.status === st).reduce((a, p) => a + p.amount, 0);
+  const left = (p) => Math.max(0, Math.ceil((p.at + PAYOUT_AUTO_HOURS * 36e5 - Date.now()) / 36e5));
+  const chg = co && co.payoutChange;
+  const accts = co ? S.accountants.filter((a) => a.company === co.id) : [];
+  return `<div class="stack-m"><div class="row between"><div><h1 style="font-size:30px">${admin ? 'Fleet payouts' : 'Payouts'}</h1><p class="mute">${admin ? 'Money released from escrow to fleet companies, waiting for or approved by each company’s accountant.' : 'Money for your trucks’ trips. Your accountant checks each one against the trip evidence and approves payment to the company account.'}</p></div>
+    <button class="btn dk sm" data-act="paycsv">Download statement (CSV)</button></div>
+    ${co ? `<section class="card stack-s"><div class="row between"><div><b>Paid to:</b> ${esc(payAcct(co))}<br><span class="small mute">Accountant${accts.length === 1 ? '' : 's'}: ${accts.map((a) => esc(a.name) + (a.approved ? '' : ' (waiting for approval)')).join(', ') || 'none yet'}</span></div><button class="btn ghost sm" data-act="paychg">Change payout account</button></div>
+      ${chg ? `<p class="note warn small">Change requested by ${esc(chg.byName)}: ${esc(chg.method + ' · ' + chg.acct)}. It takes effect only when the ${chg.byRole === 'FLEET' ? 'accountant' : 'fleet manager'} confirms. ${(chg.byRole === 'FLEET' && acct) || (chg.byRole === 'ACCOUNTANT' && s.role === 'FLEET') ? '<button class="btn ok sm" data-act="paychgok">Confirm change</button> <button class="btn ghost sm" data-act="paychgno">Reject</button>' : ''}</p>` : ''}
+      ${s.role === 'FLEET' ? accts.filter((a) => !a.approved).map((a) => `<p class="note info small">${esc(a.name)} (${esc(a.phone)}, ID ${esc(a.idNo || '?')}) wants to join as your accountant. <button class="btn ok sm" data-act="acctok" data-id="${a.id}">Approve</button></p>`).join('') : ''}</section>` : ''}
+    <div class="kpis">${kpi(kes(sum('AWAITING')), 'Waiting for the accountant')}${kpi(kes(sum('QUERIED')), 'Queried')}${kpi(kes(sum('PAID')), 'Paid')}${kpi(L.length, 'Payouts')}</div>
+    <div class="list">${L.map((p) => `<div class="item"><div class="main"><div class="row"><span class="mono small mute">${esc(p.pass)}</span><b>${esc(p.route)}</b>${pill(p.status === 'PAID' ? 'ok' : p.status === 'QUERIED' ? 'bad' : 'warn', p.status === 'PAID' ? 'Paid' : p.status === 'QUERIED' ? 'Queried' : 'Waiting for approval')}</div>
+      <span class="small"><span class="plate">${esc(p.reg)}</span> ${esc(PART_LABEL[p.part])} · <b class="money">${kes(p.amount)}</b>${admin ? ' · ' + esc((S.companies.find((c) => c.id === p.company) || {}).name || '') : ''}</span>
+      <span class="small mute">Evidence: ${esc(p.evidence)} · released ${ago(p.at)}${p.status === 'PAID' ? ' · paid ' + ago(p.paidAt) + ', ref ' + esc(p.ref) + ' · ' + esc(p.by) : p.status === 'AWAITING' ? ' · pays automatically in ' + left(p) + ' h if nobody answers' : ''}</span>
+      ${p.query ? `<span class="small" style="color:var(--bad)">Query: ${esc(p.query)}</span>` : ''}</div>
+      <div class="side">${acct && p.status !== 'PAID' ? `<button class="btn ok sm" data-act="payok" data-id="${p.id}">Approve &amp; pay</button>${p.status === 'AWAITING' ? `<button class="btn ghost sm" data-act="payq" data-id="${p.id}">Query</button>` : ''}` : ''}</div></div>`).join('') || '<p class="empty">No payouts yet. They appear when a truck is loaded and when it delivers.</p>'}</div>
+    <p class="small mute">Rules: only the accountant can approve. Money goes only to the account on file, and changing it needs both the fleet manager and the accountant. A query pauses the payout and alerts MizigoHub. Anything not answered in ${PAYOUT_AUTO_HOURS} h is paid automatically, so trucks are never left waiting.</p></div>`;
+};
 // ================= PILOT SIGN-UPS (Phase 1 concierge) =================
 const PAPERS = [['logbook', 'Logbook'], ['ntsa', 'NTSA inspection'], ['ins', 'Commercial insurance'], ['git', 'Goods-in-transit cover'], ['c28', 'KRA transit licence (C28, cross-border only)'], ['gc', 'Driver Good Conduct']];
 function pilotModal() {
@@ -1548,6 +1609,7 @@ VIEWS.accounts = function () {
     ${sec('Fleet companies', S.companies.map((x) => row(esc(x.name), idLine(x, 'manager') + '<br>' + esc(x.manager) + ' · ' + esc(x.phone) + ' · KRA PIN ' + esc(x.kra || 'missing') + (x.brs ? ' · BRS ' + esc(x.brs) : '') + ' · ' + S.trucks.filter((t) => t.owner === x.id).length + ' trucks')))}
     ${sec('Owner-operators', S.operators.map((x) => row(esc(x.name), idLine(x, 'owner') + '<br>' + esc(x.phone) + ' · KRA PIN ' + esc(x.kra || 'missing') + ' · ' + S.trucks.filter((t) => t.ownerId === x.id).length + ' truck(s)')))}
     ${sec('Drivers', S.drivers.map((x) => row(esc(x.name), idLine(x, 'driver') + '<br>' + esc((S.companies.find((c) => c.id === x.company) || {}).name || '') + ' · ' + esc((S.trucks.find((t) => t.id === x.truck) || {}).reg || 'not paired'))))}
+    ${sec('Company accountants', (S.accountants || []).map((x) => row(esc(x.name), esc((S.companies.find((c) => c.id === x.company) || {}).name || '') + ' · ' + esc(x.phone) + ' · ' + esc(x.email || '') + (x.approved ? '' : ' · waiting for the manager'))))}
     ${sec('Remote dispatchers', S.dispatchers.map((x) => row(esc(x.name), esc(x.phone) + ' · earned ' + kes(x.earned))))}
     ${sec('Verified roadside partners', S.roadside.map((x) => row(esc(x.name), esc(x.corridor) + ' · ' + esc(x.phone))))}
   </div><button class="btn danger sm" data-act="reset">Reset all demo data</button></div>`;
@@ -1643,16 +1705,16 @@ function syncAuth() {
   const sa = role === 'SUPER_ADMIN';
   document.getElementById('signupForm').classList.toggle('hidden', ui.authMode !== 'SIGNUP' || sa);
   document.getElementById('loginForm').classList.toggle('hidden', ui.authMode !== 'LOGIN' || sa);
-  document.getElementById('suCompanyWrap').classList.toggle('hidden', role !== 'DRIVER');
+  document.getElementById('suCompanyWrap').classList.toggle('hidden', role !== 'DRIVER' && role !== 'ACCOUNTANT');
   document.getElementById('suKraWrap').classList.toggle('hidden', role !== 'FLEET' && role !== 'OWNER_OPERATOR');
-  document.getElementById('suIdWrap').classList.toggle('hidden', !['FLEET', 'OWNER_OPERATOR', 'DRIVER'].includes(role));
+  document.getElementById('suIdWrap').classList.toggle('hidden', !['FLEET', 'OWNER_OPERATOR', 'DRIVER', 'ACCOUNTANT'].includes(role));
   document.getElementById('suCompany').innerHTML = S.companies.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
   let box = document.getElementById('saBox');
   if (sa && !box) { box = document.createElement('div'); box.id = 'saBox'; box.className = 'note warn stack-s'; box.innerHTML = '<b>Demo mode:</b> the platform owner enters without a password.<br><button class="btn pri" type="button" data-act="demo" data-role="SUPER_ADMIN">Enter Super Admin</button><br><span class="tiny">In the live system this account needs a password, 2FA and an approved device.</span>'; document.getElementById('loginForm').after(box); }
   if (box) box.classList.toggle('hidden', !sa);
 }
 function accountsFor(role) {
-  return { SHIPPER: S.shippers, FLEET: S.companies, OWNER_OPERATOR: S.operators, DRIVER: S.drivers, DISPATCHER: S.dispatchers }[role] || [];
+  return { SHIPPER: S.shippers, FLEET: S.companies, OWNER_OPERATOR: S.operators, DRIVER: S.drivers, DISPATCHER: S.dispatchers, ACCOUNTANT: S.accountants }[role] || [];
 }
 function signup(e) {
   e.preventDefault();
@@ -1665,7 +1727,7 @@ function signup(e) {
   else if (digits(phone).length < 9) msg = 'Please enter a valid phone number, e.g. 0712 345 678.';
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) msg = 'Please enter a valid email address. We send receipts and document alerts there.';
   else if (accountsFor(role).some((a) => a.email && a.email.toLowerCase() === email.toLowerCase())) msg = 'That email already has an account. Please log in.';
-  else if (['FLEET', 'OWNER_OPERATOR', 'DRIVER'].includes(role) && !/^\d{7,8}$/.test(v('suIdNo'))) msg = 'Enter the national ID number (7 or 8 digits).';
+  else if (['FLEET', 'OWNER_OPERATOR', 'DRIVER', 'ACCOUNTANT'].includes(role) && !/^\d{7,8}$/.test(v('suIdNo'))) msg = 'Enter the national ID number (7 or 8 digits).';
   else if ((role === 'FLEET' || role === 'OWNER_OPERATOR') && !/^[AP]\d{9}[A-Z]$/.test(v('suKra').toUpperCase())) msg = 'Enter your KRA PIN: a letter, 9 digits and a letter, like P051234567X.';
   else if (pin.length < 4) msg = 'Your PIN or password needs at least 4 characters.';
   else if (!document.getElementById('suTerms').checked) msg = 'Please accept the Terms to continue.';
@@ -1678,6 +1740,7 @@ function signup(e) {
   if (role === 'FLEET') S.companies.push({ ...base, manager: name, mgrId: v('suIdNo'), mgrRole: 'Director (to confirm on BRS)', base: 'C-Nairobi' });
   if (role === 'OWNER_OPERATOR') S.operators.push({ ...base, idNo: v('suIdNo') });
   if (role === 'DISPATCHER') S.dispatchers.push({ ...base, clients: [], earned: 0 });
+  if (role === 'ACCOUNTANT') S.accountants.push({ ...base, idNo: v('suIdNo'), company: v('suCompany'), approved: false });
   if (role === 'DRIVER') S.drivers.push({ ...base, idNo: v('suIdNo'), company: v('suCompany'), truck: null, licence: 'CE', licExp: isoDate(addDays(new Date(), 365)), gcExp: null });
   save();
   enter({ role, id, name });
@@ -1721,7 +1784,7 @@ function resetLogin() {
   ['loginStep2', 'liOtpErr', 'liErr'].forEach((id) => document.getElementById(id).classList.add('hidden'));
   document.getElementById('loginStep1').classList.remove('hidden');
 }
-const DEMO = { SHIPPER: ['SH2', 'shippers'], FLEET: ['CO-RVH', 'companies'], OWNER_OPERATOR: ['OO1', 'operators'], DRIVER: ['DR1', 'drivers'], DISPATCHER: ['DP1', 'dispatchers'] };
+const DEMO = { SHIPPER: ['SH2', 'shippers'], FLEET: ['CO-RVH', 'companies'], OWNER_OPERATOR: ['OO1', 'operators'], DRIVER: ['DR1', 'drivers'], DISPATCHER: ['DP1', 'dispatchers'], ACCOUNTANT: ['AC1', 'accountants'] };
 function demo(role) {
   if (role === 'SUPER_ADMIN') return enter({ role, id: 'ADMIN', name: 'Platform owner' });
   const [id, col] = DEMO[role];
@@ -1762,6 +1825,13 @@ document.addEventListener('click', (e) => {
     case 'pass': return showPass(S.shipments.find((x) => x.id === id));
     case 'docs': return docsModal(id);
     case 'wachat': return waModal(id);
+    case 'paycsv': return payoutsCsv();
+    case 'payok': { const p = S.payouts.find((x) => x.id === id); p.status = 'PAID'; p.paidAt = Date.now(); p.ref = 'MZP-' + Math.floor(100000 + Math.random() * 900000); p.by = me().name; refresh(); return toast(kes(p.amount) + ' approved and sent to ' + payAcct(S.companies.find((c) => c.id === p.company)) + '.'); }
+    case 'payq': return modal(`<form id="payqForm" data-id="${id}" class="stack-m"><div class="row between"><h2>Query this payout</h2><button type="button" class="btn ghost sm" data-act="close">\u2715</button></div><div class="field"><label for="pqWhy">What is wrong?</label><textarea id="pqWhy" rows="3" placeholder="e.g. Wrong truck, or the receiver says 2 bags were short"></textarea></div><p id="pqErr" class="note bad small hidden"></p><button class="btn danger" type="submit">Pause and send query</button></form>`);
+    case 'paychg': { const co = S.companies.find((c) => c.id === myCompanyId()); return modal(`<form id="paychgForm" class="stack-m"><div class="row between"><h2>Change payout account</h2><button type="button" class="btn ghost sm" data-act="close">\u2715</button></div><p class="small mute">Now: ${esc(payAcct(co))}. The change takes effect only after the ${me().role === 'FLEET' ? 'accountant' : 'fleet manager'} confirms it.</p><div class="field"><label for="pcM">Pay to</label><select id="pcM"><option>Bank (Equity)</option><option>Bank (KCB)</option><option>Bank (NCBA)</option><option>Bank (Co-op)</option><option>M-Pesa Paybill</option></select></div><div class="field"><label for="pcA">Account or Paybill number</label><input id="pcA" inputmode="numeric"></div><p class="xs mute">The account must be in the company's name (checked against the KRA PIN). A bank letter or Paybill certificate is asked for on WhatsApp.</p><button class="btn pri" type="submit">Request change</button></form>`); }
+    case 'paychgok': { const co = S.companies.find((c) => c.id === myCompanyId()); co.payout = { method: co.payoutChange.method, acct: co.payoutChange.acct }; delete co.payoutChange; refresh(); return toast('Payout account changed. Both the manager and the accountant confirmed.'); }
+    case 'paychgno': { const co = S.companies.find((c) => c.id === myCompanyId()); delete co.payoutChange; refresh(); return toast('Change rejected. Payouts still go to ' + payAcct(co) + '.'); }
+    case 'acctok': { const a = S.accountants.find((x) => x.id === id); a.approved = true; refresh(); return toast(a.name + ' can now approve your payouts.'); }
     case 'devsign': { const v = (document.getElementById('devCode-' + id) || {}).value || ''; if (v.trim() !== el.dataset.code) return toast('Wrong code. Ask your fleet manager.'); ui.devSign = ui.devSign || {}; ui.devSign[id] = el.dataset.drv; render(); return toast('Signed in. This truck\'s trips, ePOD and SOS are now recorded under you.'); }
     case 'wareply': return waReply(id, el.dataset.kind);
     case 'waremind': { const r = S.docReqs.find((x) => x.id === id); r.chat.push({ from: 'bot', text: 'Reminder: we still need ' + REQ_DOCS[r.key].look + '. Reply here with a photo or PDF.', at: Date.now() }); refresh(); waModal(id); return toast('Reminder sent on WhatsApp.'); }
@@ -1847,6 +1917,8 @@ document.addEventListener('submit', (e) => {
     closeModal(); refresh(); return toast('Bid sent: ' + kes(amt) + '. The shipper sees it now.');
   }
   if (f.id === 'pilotForm') return savePilot(f);
+  if (f.id === 'payqForm') { const why = v('pqWhy').trim(), er = document.getElementById('pqErr'); if (why.length < 5) { er.textContent = 'Say briefly what is wrong.'; er.classList.remove('hidden'); return; } const p = S.payouts.find((x) => x.id === f.dataset.id); p.status = 'QUERIED'; p.query = why + ' (' + me().name + ')'; closeModal(); refresh(); return toast('Payout paused. MizigoHub support and the fleet manager have been alerted.'); }
+  if (f.id === 'paychgForm') { const a = v('pcA').replace(/\s/g, ''); if (!/^\d{5,16}$/.test(a)) { toast('Enter the account or Paybill number (digits only).'); return; } const co = S.companies.find((c) => c.id === myCompanyId()); co.payoutChange = { method: v('pcM'), acct: (v('pcM').startsWith('M-Pesa') ? 'Paybill ' : 'A/C ') + '\u2022\u2022\u2022\u2022' + a.slice(-4), by: me().id, byName: me().name, byRole: me().role }; closeModal(); refresh(); return toast('Change requested. It needs the ' + (me().role === 'FLEET' ? 'accountant' : 'fleet manager') + ' to confirm.'); }
   if (f.id === 'postForm') {
     const err = document.getElementById('pErr');
     const title = v('pTitle').trim(), tons = Number(v('pTons')), offer = Number(v('pOffer'));
