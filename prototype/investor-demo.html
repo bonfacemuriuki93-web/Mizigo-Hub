@@ -494,7 +494,7 @@ VIEWS.intro = () => `<div class="stack-l">
     </div></section>
   <div class="grid3">
     <div class="card stack-s"><span class="pill or">Shipper</span><h3>Post, compare, pay into escrow</h3><p class="small mute">Manufacturers, importers, clearing agents and distributors, working from a desktop browser.</p></div>
-    <div class="card stack-s"><span class="pill info">Fleet owner</span><h3>Bid, assign trucks, take return loads</h3><p class="small mute">Transport companies with 2 to 50+ trucks, plus owner-operators.</p></div>
+    <div class="card stack-s"><span class="pill info">Fleet owner</span><h3>Bid, assign trucks, take return loads</h3><p class="small mute">Logistics companies with 2 to 50+ trucks, plus owner-operators.</p></div>
     <div class="card stack-s"><span class="pill ok">Truck device</span><h3>In-cab phone or tablet</h3><p class="small mute">Loading checks, photo and signature ePOD, SOS. Works offline.</p></div>
   </div></div>`;
 
@@ -583,7 +583,7 @@ function escrowCard() {
       <div class="bucket"><span class="dot" style="background:#FB923C"></span><span>MizigoHub fee 8%</span><b class="num">${D.delivered ? kes(m.platform) : '—'}</b></div>
       <div class="bucket"><span class="dot" style="background:#64748B"></span><span>Still held</span><b class="num">${D.paid ? kes(held) : '—'}</b></div>
     </div>
-    <p class="xs mute">GIT premium (${kes(m.git)}) goes straight to the underwriter. Fleet payouts go to the transport company's own bank or Paybill account, never to a person.</p></aside>`;
+    <p class="xs mute">GIT premium (${kes(m.git)}) goes straight to the underwriter. Fleet payouts go to the logistics company's own bank or Paybill account, never to a person.</p></aside>`;
 }
 
 function phone(inner, title) {
@@ -604,7 +604,7 @@ VIEWS.load = () => {
   <div class="stack-m">${escrowCard()}
     <div class="card stack-s"><h3>What just happened</h3><ul class="small" style="margin:0;padding-left:18px;display:grid;gap:4px">
       <li>Loading proof is stored with a time and GPS stamp.</li>
-      <li>${D.loaded ? `<b>${kes(m.advance)}</b> (70% of the fleet's ${kes(m.truck)}) paid into the transport company's account after its accountant approves.` : '70% of the fleet\'s share is released once all four items are done.'}</li>
+      <li>${D.loaded ? `<b>${kes(m.advance)}</b> (70% of the fleet's ${kes(m.truck)}) paid into the logistics company's account after its accountant approves.` : '70% of the fleet\'s share is released once all four items are done.'}</li>
       <li>The shipper got a WhatsApp message: "Your cargo is loaded."</li></ul>
       ${D.loaded ? '<button class="btn pri" type="button" data-act="next">Track the trip →</button>' : ''}</div></div></div>`;
 };

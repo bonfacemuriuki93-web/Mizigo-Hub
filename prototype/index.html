@@ -434,11 +434,11 @@ const FEES = { credit30: 0.025, platform: 0.08, dispatcher: 0.035, agent: 0.02, 
 
 const ROLES = {
   SHIPPER:        { label:'Shipper / cargo owner', desc:'Book a verified truck, post cargo, and follow your goods once loaded.' },
-  FLEET:          { label:'Transport company admin', desc:'Onboard trucks and drivers, pair them, track documents and breakdown alerts.' },
+  FLEET:          { label:'Logistics company admin', desc:'Onboard trucks and drivers, pair them, track documents and breakdown alerts.' },
   OWNER_OPERATOR: { label:'Owner-operator (drive my own truck)', desc:'Find cargo and return loads for your own truck. You can hire a remote dispatcher.' },
   DRIVER:         { label:'Truck device (in-cab)', desc:'The phone or tablet fixed in the truck, owned by the fleet or owner. The vetted driver signs in with a code; their personal phone is never used.' },
   DISPATCHER:     { label:'Freight agent (dispatcher)', desc:'Find cargo for the trucks that hire you (3.5% of the job), and post cargo for shippers as their agent with their documents attached (a 2% agent fee the shipper pays on top of the job price). Paid once the truck is loaded.' },
-  ACCOUNTANT:     { label:'Transport company accountant', desc:'Check each trip payout against the evidence and approve payment to your company account.' },
+  ACCOUNTANT:     { label:'Logistics company accountant', desc:'Check each trip payout against the evidence and approve payment to your company account.' },
   SUPER_ADMIN:    { label:'Super admin (platform owner)', desc:'See everything: accounts, fleets, document checks, escrow and fees.' }
 };
 
@@ -610,7 +610,7 @@ function kpaOk(t) {
   if (t.owner === 'IND') return ok(docs.kpadrv);
   const d = S.drivers.find((x) => x.truck === t.id); return !!(d && ok(d.kpaExp));
 }
-// The account that claims the truck: the transport company or the owner-operator, with its KRA PIN.
+// The account that claims the truck: the logistics company or the owner-operator, with its KRA PIN.
 function truckAccount(t) {
   if (t.owner === 'IND') { const o = S.operators.find((x) => x.id === t.ownerId) || {}; return { name: o.name || t.ownerName || 'Owner', kra: o.kra || '' }; }
   const c = S.companies.find((x) => x.id === t.owner) || {}; return { name: c.name || 'Fleet', kra: c.kra || '' };
@@ -2018,7 +2018,7 @@ VIEWS.payouts = function () {
   const left = (p) => Math.max(0, Math.ceil((p.at + PAYOUT_AUTO_HOURS * 36e5 - Date.now()) / 36e5));
   const chg = co && co.payoutChange;
   const accts = co ? S.accountants.filter((a) => a.company === co.id) : [];
-  return `<div class="stack-m"><div class="row between"><div><h1 style="font-size:30px">${admin ? 'Fleet payouts' : 'Payouts'}</h1><p class="mute">${admin ? 'Money released from escrow to transport companies, waiting for or approved by each company’s accountant.' : 'Money for your trucks’ trips. Your accountant checks each one against the trip evidence and approves payment to the company account.'}</p></div>
+  return `<div class="stack-m"><div class="row between"><div><h1 style="font-size:30px">${admin ? 'Fleet payouts' : 'Payouts'}</h1><p class="mute">${admin ? 'Money released from escrow to logistics companies, waiting for or approved by each company’s accountant.' : 'Money for your trucks’ trips. Your accountant checks each one against the trip evidence and approves payment to the company account.'}</p></div>
     <button class="btn dk sm" data-act="paycsv">Download statement (CSV)</button></div>
     ${co ? `<section class="card stack-s"><div class="row between"><div><b>Paid to:</b> ${esc(payAcct(co))}<br><span class="small mute">Accountant${accts.length === 1 ? '' : 's'}: ${accts.map((a) => esc(a.name) + (a.approved ? '' : ' (waiting for approval)')).join(', ') || 'none yet'}</span></div><button class="btn ghost sm" data-act="paychg">Change payout account</button></div>
       ${chg ? `<p class="note warn small">Change requested by ${esc(chg.byName)}: ${esc(chg.method + ' · ' + chg.acct)}. It takes effect only when the ${chg.byRole === 'FLEET' ? 'accountant' : 'fleet manager'} confirms. ${(chg.byRole === 'FLEET' && acct) || (chg.byRole === 'ACCOUNTANT' && s.role === 'FLEET') ? '<button class="btn ok sm" data-act="paychgok">Confirm change</button> <button class="btn ghost sm" data-act="paychgno">Reject</button>' : ''}</p>` : ''}
@@ -2103,7 +2103,7 @@ VIEWS.accounts = function () {
   const row = (a, b) => `<div class="item" style="padding:10px 12px"><div class="main"><b>${a}</b><span class="small mute">${b}</span></div></div>`;
   return `<div class="stack-m"><h1 style="font-size:30px">Accounts</h1><div class="grid2" style="align-items:start">
     ${sec('Shippers', S.shippers.map((x) => row(esc(x.name), esc(x.phone) + ' · ' + esc(x.email || '—') + ' · ' + S.shipments.filter((s) => s.shipper === x.id).length + ' booking(s) · ' + esc(x.source))))}
-    ${sec('Transport companies', S.companies.map((x) => row(esc(x.name), idLine(x, 'manager') + '<br>' + esc(x.manager) + ' · ' + esc(x.phone) + ' · KRA PIN ' + esc(x.kra || 'missing') + (x.brs ? ' · BRS ' + esc(x.brs) : '') + ' · ' + S.trucks.filter((t) => t.owner === x.id).length + ' trucks')))}
+    ${sec('Logistics companies', S.companies.map((x) => row(esc(x.name), idLine(x, 'manager') + '<br>' + esc(x.manager) + ' · ' + esc(x.phone) + ' · KRA PIN ' + esc(x.kra || 'missing') + (x.brs ? ' · BRS ' + esc(x.brs) : '') + ' · ' + S.trucks.filter((t) => t.owner === x.id).length + ' trucks')))}
     ${sec('Owner-operators', S.operators.map((x) => row(esc(x.name), idLine(x, 'owner') + '<br>' + esc(x.phone) + ' · KRA PIN ' + esc(x.kra || 'missing') + ' · ' + S.trucks.filter((t) => t.ownerId === x.id).length + ' truck(s)')))}
     ${sec('Drivers', S.drivers.map((x) => row(esc(x.name), idLine(x, 'driver') + '<br>' + esc((S.companies.find((c) => c.id === x.company) || {}).name || '') + ' · ' + esc((S.trucks.find((t) => t.id === x.truck) || {}).reg || 'not paired'))))}
     ${sec('Company accountants', (S.accountants || []).map((x) => row(esc(x.name), esc((S.companies.find((c) => c.id === x.company) || {}).name || '') + ' · ' + esc(x.phone) + ' · ' + esc(x.email || '') + (x.approved ? '' : ' · waiting for the manager'))))}

@@ -16,7 +16,7 @@ MIZIGO HUB connects shippers (manufacturers, distributors, clearing agents, SMEs
 | Module | Users | Stack |
 | --- | --- | --- |
 | Shipper web portal and app | Shippers | Next.js / React, Flutter |
-| Fleet owner web portal | Transport companies | Next.js / React |
+| Fleet owner web portal | Logistics companies | Next.js / React |
 | Driver mobile app | Truck drivers | Flutter (Android-first, offline-capable) |
 | Backend and integrations | Core system and admin dispatch | Node.js / Python, PostgreSQL + PostGIS, M-Pesa Daraja, bank APIs, Africa's Talking, KRA eTIMS |
 
