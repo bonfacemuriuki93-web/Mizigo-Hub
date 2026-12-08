@@ -1729,7 +1729,7 @@ VIEWS.board = function () {
     <div class="list">${posts.map((p) => postRow(p)).join('') || '<p class="empty">No cargo here.</p>'}</div></div>`;
 };
 const CONT_TARE = { 20: 2.3, 40: 3.8 }; // empty steel container weight in tonnes (typical 20ft and 40ft dry boxes)
-function contLoad(p) { const tare = CONT_TARE[contFeet(p.cont)], cargo = Number(p.tons) || 0; return `<span class="small"><b>\u2696 Loaded weight: ${(cargo + tare).toFixed(1)} t</b> <span class="mute">(${cargo} t cargo + ${tare} t empty ${contFeet(p.cont)}ft box)</span></span>`; }
+function contLoad(p) { const tare = CONT_TARE[contFeet(p.cont)], cargo = Number(p.tons) || 0; return `<span class="small"><b>\u2696 Gross weight: ${(cargo + tare).toFixed(1)} t</b> <span class="mute">(${cargo} t cargo + ${tare} t tare of the ${contFeet(p.cont)}ft box)</span></span>`; }
 function contNote(p) {
   if (!p.cont) return '';
   const w = contLoad(p);
