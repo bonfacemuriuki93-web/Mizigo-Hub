@@ -1168,8 +1168,42 @@ function truckCard(t, extra) {
       ${(() => { const rq = reqsForTruck(t.id); return rq.length && me().role !== 'SHIPPER' ? `<span class="small">\uD83D\uDCF2 Asked on WhatsApp: ${rq.map((r) => `<button type="button" class="linkbtn" data-act="wachat" data-id="${r.id}">${esc(reqName(r.key))}</button>`).join(', ')}</span>` : ''; })()}
       ${me().role !== 'SHIPPER' ? ownLine(t) : ''}
       ${docPills(t)}
+      ${t.driverLog && t.driverLog.length ? `<span class="xs mute">Driver changed ${ago(t.driverLog[0].at)}: ${esc(t.driverLog[0].from || 'none')} \u2192 ${esc(t.driverLog[0].to)} (${esc(t.driverLog[0].why)})</span>` : ''}
       ${t.trailerLog && t.trailerLog.length ? `<span class="xs mute">Trailer changed ${ago(t.trailerLog[0].at)}: ${esc(t.trailerLog[0].from || 'none')} \u2192 ${esc(t.trailerLog[0].to)} (${esc(t.trailerLog[0].why)})</span>` : ''}
-    </div><div class="side">${extra || ''}${hasTrailer(t) && (me().role === 'FLEET' || me().role === 'OWNER_OPERATOR') ? `<button class="btn ghost sm" type="button" data-act="trailer" data-id="${t.id}">Change trailer</button>` : ''}</div></div>`;
+    </div><div class="side">${extra || ''}${me().role === 'FLEET' && t.owner !== 'IND' ? `<button class="btn ghost sm" type="button" data-act="chdriver" data-id="${t.id}">Change driver</button>` : ''}${hasTrailer(t) && (me().role === 'FLEET' || me().role === 'OWNER_OPERATOR') ? `<button class="btn ghost sm" type="button" data-act="trailer" data-id="${t.id}">Change trailer</button>` : ''}</div></div>`;
+}
+// Issues a driver would have if put on this truck (the KPA pass only counts for trucks that use KPA).
+const driverIssuesFor = (d, t) => driverIssues({ ...d, truck: t.id });
+function changeDriver(t, d, why) {
+  const tripOf = (truckId) => S.shipments.find((x) => x.truck === truckId && isActive(x));
+  if (d.truck && d.truck !== t.id) { const other = tripOf(d.truck); if (other) return d.name + ' is booked on ' + (S.trucks.find((x) => x.id === d.truck) || {}).reg + ' (gate pass ' + other.pass + '). Change that truck\u2019s driver first.'; }
+  const issues = driverIssuesFor(d, t);
+  if (issues.length) return d.name + ' can\u2019t drive ' + t.reg + ': ' + issues.join(', ') + '.';
+  const old = driverOf(t);
+  if (old && old.id === d.id) return d.name + ' already drives ' + t.reg + '.';
+  if (old) old.truck = null;
+  d.truck = t.id; t.signin = null;
+  t.driverLog = [{ from: old ? old.name : '', to: d.name, at: Date.now(), by: me().name, why }].concat(t.driverLog || []);
+  const sp = tripOf(t.id);
+  if (sp) {
+    sp.driver = d.id;
+    if (sp.stage === 1) { sp.match = null; sp.log.push('Driver changed from ' + (old ? old.name : 'none') + ' to ' + d.name + ' before loading (' + why + '). Shipper must check the new driver at loading.'); }
+    else sp.log.push('Driver changed on the trip from ' + (old ? old.name : 'none') + ' to ' + d.name + ' (' + why + '). ' + d.name + ' must sign in on the truck device; shipper notified.');
+  }
+  return '';
+}
+function driverModal(id) {
+  const t = S.trucks.find((x) => x.id === id); if (!t) return;
+  const cur = driverOf(t), sp = S.shipments.find((x) => x.truck === t.id && isActive(x));
+  const pool = S.drivers.filter((d) => d.company === t.owner && (!cur || d.id !== cur.id));
+  const opt = (d) => { const iss = driverIssuesFor(d, t), busy = d.truck && S.shipments.some((x) => x.truck === d.truck && isActive(x)); const on = d.truck ? (S.trucks.find((x) => x.id === d.truck) || {}).reg : null; return `<option value="${d.id}" ${iss.length || busy ? 'disabled' : ''}>${esc(d.name)}${on ? ' (now on ' + esc(on) + ')' : ''}${busy ? ' \u2014 booked on that truck' : iss.length ? ' \u2014 ' + esc(iss.join(', ')) : ' \u2014 \u2713 checked'}</option>`; };
+  modal(`<form id="chDriverForm" data-id="${t.id}" class="stack-m"><div class="row between"><h2>Change driver \u00b7 <span class="plate">${esc(t.reg)}</span></h2><button type="button" class="btn ghost sm" data-act="close">\u2715</button></div>
+    <p class="small">Current driver: <b>${esc(cur ? cur.name : 'none')}</b></p>
+    <div class="grid2"><div class="field"><label for="cdDrv">New driver</label><select id="cdDrv">${pool.map(opt).join('') || '<option value="">No other drivers. Add one first.</option>'}</select></div>
+      <div class="field"><label for="cdWhy">Reason</label><select id="cdWhy">${(sp && sp.stage >= 2 ? ['Relief driver on a long trip', 'Driver unwell', 'Emergency'] : ['Shift change', 'Driver on leave', 'Driver left the company', 'Driver unwell']).map((x) => `<option>${x}</option>`).join('')}</select></div></div>
+    <p class="xs mute">Only your vetted drivers can be picked: ID matched across IPRS, NTSA, DCI and M-Pesa, licence and Good Conduct valid${t.kpa ? ', and a valid KPA driver port pass' : ''}. The new driver signs in on ${esc(t.reg)}\u2019s device with their own code.</p>
+    ${sp ? `<p class="note warn small">${sp.stage === 1 ? esc(t.reg) + ' is booked (gate pass ' + esc(sp.pass) + ') but not loaded. The shipper will see the new driver and check them at loading.' : esc(t.reg) + ' is on a trip (gate pass ' + esc(sp.pass) + '). The shipper is told, the gate pass updates, and the truck device asks the new driver to sign in.'}</p>` : ''}
+    <div class="row"><button class="btn pri" type="submit" ${pool.length ? '' : 'disabled'}>Change driver</button><button type="button" class="btn ghost" data-act="close">Cancel</button></div></form>`);
 }
 function trailerModal(id) {
   const t = S.trucks.find((x) => x.id === id); if (!t) return;
@@ -2055,6 +2089,7 @@ document.addEventListener('click', (e) => {
     case 'wareply': return waReply(id, el.dataset.kind, null, el.dataset.via);
     case 'matchchk': return matchModal(id);
     case 'trailer': return trailerModal(id);
+    case 'chdriver': return driverModal(id);
     case 'adsample': { ui.agentDocs = ui.agentDocs || {}; AGENT_DOCS.forEach((d) => { ui.agentDocs[d.key] = d.key + '-scan.pdf'; const st = document.getElementById('adSt-' + d.key); if (st) st.textContent = '\u2713 ' + d.key + '-scan.pdf'; }); return toast('Sample files attached.'); }
     case 'aoconfirm': { const p = S.posts.find((x) => x.id === id); p.status = 'OPEN'; p.posted = Date.now(); p.onBehalf.confirmedAt = Date.now(); refresh(); return toast(p.onBehalf.name + ' confirmed. The load is on the cargo board.'); }
     case 'aodecline': { const p = S.posts.find((x) => x.id === id); p.status = 'DECLINED'; refresh(); return toast('Not published. MizigoHub will review this post.'); }
@@ -2111,11 +2146,9 @@ document.addEventListener('change', (e) => {
   if (k === 'pair') {
     const d = S.drivers.find((x) => x.id === el.dataset.id);
     if (el.value && !idOk(d, 'driver')) { el.value = d.truck || ''; return toast(d.name + '\u2019s details don\u2019t match ID records. We\u2019ve asked you for a photo of their ID on WhatsApp and email; pair them once it\u2019s verified.'); }
-    if (el.value) S.drivers.forEach((x) => { if (x.truck === el.value) x.truck = null; });
-    const was = S.trucks.find((t) => t.id === (el.value || d.truck));
-    d.truck = el.value || null;
-    if (el.value) { const sp = S.shipments.find((x) => x.truck === el.value && isActive(x)); if (sp && sp.driver !== d.id) { sp.driver = d.id; if (sp.stage === 1) sp.match = null; sp.log.push('Driver changed to ' + d.name + ' by the fleet manager' + (sp.stage === 1 ? '. Shipper must confirm again at loading.' : '. Shipper notified.')); } }
-    void was; refresh(); return toast(el.value ? d.name + ' paired with ' + S.trucks.find((t) => t.id === el.value).reg : d.name + ' unpaired.');
+    if (el.value) { const msg = changeDriver(S.trucks.find((t) => t.id === el.value), d, 'Paired from the drivers list'); if (msg) { el.value = d.truck || ''; return toast(msg); } }
+    else { if (d.truck && S.shipments.some((x) => x.truck === d.truck && isActive(x))) { el.value = d.truck; return toast('Use Change driver on the truck: it has a booking, so someone must take over.'); } d.truck = null; }
+    refresh(); return toast(el.value ? d.name + ' paired with ' + S.trucks.find((t) => t.id === el.value).reg : d.name + ' unpaired.');
   }
   if (k === 'dkpa') { document.querySelectorAll('[data-doc=kpa],[data-doc=kpadrv]').forEach((x) => x.classList.toggle('hidden', !el.checked || (x.dataset.doc === 'kpadrv' && !document.querySelector('[data-doc=gc]:not(.hidden)')))); return; }
   if (k === 'bcont' || k === 'pcont') {
@@ -2175,6 +2208,12 @@ document.addEventListener('submit', (e) => {
     ui.pcont = null;
     if (onBehalf) { ui.agentDocs = {}; refresh(); return toast('Documents checked. ' + onBehalf.name + ' has been asked on WhatsApp and email to confirm; the load goes on the board once they do.'); }
     refresh(); return toast(tons >= 7 ? 'Posted for bids. Verified fleets near the pickup were notified.' : 'Posted at a fixed price. Truck owners can book it now.');
+  }
+  if (f.id === 'chDriverForm') {
+    const t = S.trucks.find((x) => x.id === f.dataset.id), d = S.drivers.find((x) => x.id === v('cdDrv'));
+    if (!d) return toast('Pick a driver.');
+    const msg = changeDriver(t, d, v('cdWhy')); if (msg) return toast(msg);
+    closeModal(); refresh(); return toast(d.name + ' now drives ' + t.reg + '. They sign in on the truck device with their code.');
   }
   if (f.id === 'trailerForm') {
     const t = S.trucks.find((x) => x.id === f.dataset.id), norm = (x) => String(x || '').toUpperCase().replace(/\s/g, '');
