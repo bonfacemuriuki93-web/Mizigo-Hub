@@ -246,6 +246,7 @@ main.app{padding:24px 0 60px}
           <div class="field"><label for="suPhone">Phone (M-Pesa / WhatsApp)</label><input id="suPhone" type="tel" inputmode="tel" placeholder="0712 345 678"></div>
           <div class="field"><label for="suEmail">Email</label><input id="suEmail" type="email" autocomplete="email" required placeholder="orders@company.co.ke"></div>
         </div>
+        <div class="field hidden" id="suIdWrap"><label for="suIdNo">National ID number (yours, or the fleet manager's)</label><input id="suIdNo" inputmode="numeric" maxlength="8" placeholder="12345678"><p class="xs mute" style="margin-top:4px">Checked with IPRS. The name above must match your ID, M-Pesa line and, for owners, the KRA PIN.</p></div>
         <div class="field hidden" id="suKraWrap"><label for="suKra">KRA PIN (company or owner)</label><input id="suKra" placeholder="P051234567X" maxlength="11" style="text-transform:uppercase"><p class="xs mute" style="margin-top:4px">Checked with the KRA PIN checker. Every truck and trailer you add must be registered to this PIN on NTSA records, or come with a lease.</p></div>
         <div class="field" id="suCompanyWrap"><label for="suCompany">Company you drive for</label><select id="suCompany"></select></div>
         <div class="field"><label for="suPin">Create a PIN or password</label><input id="suPin" type="password" placeholder="At least 4 characters"></div>
@@ -283,7 +284,7 @@ main.app{padding:24px 0 60px}
     </div>
   </div>
 
-  <footer><div class="wrap row between"><span>mizigohub.africa · demo build with sample data</span><span>Platform fee 8% · Dispatcher 3.5% (only when a dispatcher matched the load) · Rates at Dec 2026 market prices</span></div></footer>
+  <footer><div class="wrap row between"><span>mizigohub.africa · mizigohub.co.ke · demo build with sample data</span><span>Platform fee 8% · Dispatcher 3.5% (only when a dispatcher matched the load) · Rates at Dec 2026 market prices</span></div></footer>
 </div>
 
 <!-- ============ APP SHELL ============ -->
@@ -453,9 +454,9 @@ function seedBase() {
   return {
     version: 4,
     companies: [
-      { id:'CO-RVH', name:'Rift Valley Hauliers Ltd', manager:'James Kariuki', phone:'+254 711 402 118', base:'C-Nakuru', kra:'P051478236K', brs:'PVT-RJU7K2LQ' },
-      { id:'CO-MCL', name:'Mombasa Coastline Logistics', manager:'Amina Hassan', phone:'+254 722 650 341', base:'C-Mombasa', kra:'P051893320M', brs:'PVT-MCL4D8QX' },
-      { id:'CO-SBT', name:'Simba Bulk Transporters', manager:'Peter Mwangi', phone:'+254 733 219 870', base:'C-Machakos', kra:'P052116497R', brs:'PVT-SBT9X3AA' }
+      { id:'CO-RVH', name:'Rift Valley Hauliers Ltd', manager:'James Kariuki', phone:'+254 711 402 118', base:'C-Nakuru', kra:'P051478236K', brs:'PVT-RJU7K2LQ', mgrId:'21550983', mgrRole:'Director (BRS)' },
+      { id:'CO-MCL', name:'Mombasa Coastline Logistics', manager:'Amina Hassan', phone:'+254 722 650 341', base:'C-Mombasa', kra:'P051893320M', brs:'PVT-MCL4D8QX', mgrId:'24409671', mgrRole:'Director (BRS)' },
+      { id:'CO-SBT', name:'Simba Bulk Transporters', manager:'Peter Mwangi', phone:'+254 733 219 870', base:'C-Machakos', kra:'P052116497R', brs:'PVT-SBT9X3AA', mgrId:'27718302', mgrRole:'Operations manager (director\'s authority letter on file)' }
     ],
     trucks: [
       { id:'TK1', reg:'KDN 305X', type:'C40', owner:'CO-MCL', licence:'DUAL', loc:'T-Mombasa Port (Kilindini)', status:'AVAILABLE', docs: allDocs(120, { c28: d(200), comesa: d(150), tlogbook: 'ZF 2231' }) },
@@ -473,14 +474,14 @@ function seedBase() {
       { id:'TK13', reg:'KDV 640L', type:'TIP15', owner:'CO-RVH', licence:'LOCAL', loc:'C-Nakuru', status:'AVAILABLE', docs: { logbook: 'LB-482377', ntsa: d(-6), ins: d(150) } }
     ],
     drivers: [
-      { id:'DR1', name:'David Kamau', phone:'+254 712 118 204', company:'CO-MCL', truck:'TK1', licence:'CE', licExp: d(400), gcExp: d(300) },
-      { id:'DR2', name:'Grace Njeri', phone:'+254 701 556 902', company:'CO-RVH', truck:'TK2', licence:'C', licExp: d(220), gcExp: d(150) },
-      { id:'DR3', name:'Samuel Kiprono', phone:'+254 723 448 019', company:'CO-RVH', truck:'TK3', licence:'CE', licExp: d(310), gcExp: d(200) },
-      { id:'DR4', name:'Hassan Omar', phone:'+254 745 201 776', company:'CO-MCL', truck:'TK4', licence:'CE', licExp: d(25), gcExp: d(-12) },
-      { id:'DR5', name:'Brian Mutua', phone:'+254 708 990 115', company:'CO-SBT', truck:'TK8', licence:'CE', licExp: d(500), gcExp: d(330) },
-      { id:'DR6', name:'Ruth Achieng', phone:'+254 790 330 448', company:'CO-RVH', truck:'TK10', licence:'C', licExp: d(180), gcExp: d(20) },
-      { id:'DR7', name:'Paul Njoroge', phone:'+254 711 870 332', company:'CO-MCL', truck:'TK11', licence:'CE', licExp: d(260), gcExp: d(280) },
-      { id:'DR8', name:'Kevin Odhiambo', phone:'+254 757 402 913', company:'CO-RVH', truck:null, licence:'CE', licExp: d(600), gcExp: null }
+      { id:'DR1', idNo:'23847561', name:'David Kamau', phone:'+254 712 118 204', company:'CO-MCL', truck:'TK1', licence:'CE', licExp: d(400), gcExp: d(300) },
+      { id:'DR2', idNo:'28190374', name:'Grace Njeri', phone:'+254 701 556 902', company:'CO-RVH', truck:'TK2', licence:'C', licExp: d(220), gcExp: d(150) },
+      { id:'DR3', idNo:'30418827', name:'Samuel Kiprono', phone:'+254 723 448 019', company:'CO-RVH', truck:'TK3', licence:'CE', licExp: d(310), gcExp: d(200) },
+      { id:'DR4', idNo:'25563019', name:'Hassan Omar', phone:'+254 745 201 776', company:'CO-MCL', truck:'TK4', licence:'CE', licExp: d(25), gcExp: d(-12) },
+      { id:'DR5', idNo:'31277460', name:'Brian Mutua', phone:'+254 708 990 115', company:'CO-SBT', truck:'TK8', licence:'CE', licExp: d(500), gcExp: d(330) },
+      { id:'DR6', idNo:'29904115', name:'Ruth Achieng', phone:'+254 790 330 448', company:'CO-RVH', truck:'TK10', licence:'C', licExp: d(180), gcExp: d(20), idRec: { dl: '29940115', mpesa: 'Ruth Akinyi Achieng' } },
+      { id:'DR7', idNo:'26651832', name:'Paul Njoroge', phone:'+254 711 870 332', company:'CO-MCL', truck:'TK11', licence:'CE', licExp: d(260), gcExp: d(280) },
+      { id:'DR8', idNo:'33018456', name:'Kevin Odhiambo', phone:'+254 757 402 913', company:'CO-RVH', truck:null, licence:'CE', licExp: d(600), gcExp: null }
     ],
     shippers: [
       { id:'SH1', name:'Savannah Fresh Produce Ltd', phone:'+254 712 509 311', email:'dispatch@savannahfresh.co.ke', county:'C-Nakuru', source:'Sample account' },
@@ -489,8 +490,8 @@ function seedBase() {
       { id:'SH4', name:'Eldoret Highland Grains', phone:'+254 701 334 789', email:'grain@eldorethighland.co.ke', county:'C-Uasin Gishu', source:'Sample account' }
     ],
     operators: [
-      { id:'OO1', name:'Mary Wambui', phone:'+254 715 662 090', kra:'A009845521Z' },
-      { id:'OO2', name:'Joseph Otieno', phone:'+254 726 118 543', kra:'A010334872F' }
+      { id:'OO1', name:'Mary Wambui', phone:'+254 715 662 090', kra:'A009845521Z', idNo:'22983140' },
+      { id:'OO2', name:'Joseph Otieno', phone:'+254 726 118 543', kra:'A010334872F', idNo:'27301954' }
     ],
     dispatchers: [
       { id:'DP1', name:'Faith Wanjiru', phone:'+254 768 120 455', clients:['TK7','TK12'], earned:0 },
@@ -628,17 +629,49 @@ function compliance(t) {
   const dIssues = driverIssues(driverOf(t));
   const own = ownership(t);
   if (own.bad.some((x) => x.state === 'nopin')) coreBad.push('nopin');
+  const oo = operatorOf(t); if (oo && !idOk(oo, 'owner')) coreBad.push('ownerid');
   const blocked = coreBad.length > 0 || (t.licence === 'TRANSIT' && transitBad.length > 0) || t.suspended || dIssues.length > 0;
-  const reasons = [...coreBad, ...(t.licence === 'TRANSIT' ? transitBad : [])].map((k) => k === 'nopin' ? 'Owner KRA PIN not added' : k === 'lease' ? own.parts.filter((x) => x.state === 'other').map((x) => x.what + ' owner does not match your KRA PIN').join(', ') || DOCS.lease.name : DOCS[k].name).concat(dIssues.map((x) => 'Driver ' + x));
+  const reasons = [...coreBad, ...(t.licence === 'TRANSIT' ? transitBad : [])].map((k) => k === 'nopin' ? 'Owner KRA PIN not added' : k === 'ownerid' ? 'Owner\u2019s details don\u2019t match ID records' : k === 'lease' ? own.parts.filter((x) => x.state === 'other').map((x) => x.what + ' owner does not match your KRA PIN').join(', ') || DOCS.lease.name : DOCS[k].name).concat(dIssues.map((x) => 'Driver ' + x));
   if (t.suspended) reasons.push('Suspended by admin');
   const expiring = docs.filter((d) => d.state === 'expiring');
   return { docs, lic, note, blocked, reasons, expiring };
 }
+// ================= IDENTITY MATCH =================
+// Each person's details must agree across official records. Live system: IPRS (national ID registry, via a licensed KYC provider),
+// NTSA driving-licence and DCI Good Conduct lookups, the KRA PIN checker, BRS company search, and the M-Pesa registered name
+// for the phone (shown by Safaricom when paying). idRec holds what the demo registries return; none means every record agrees.
+function nameMatch(a, b) {
+  const t = (x) => String(x || '').toLowerCase().split(/[^a-z]+/).filter((w) => w.length > 1);
+  const A = t(a), B = t(b); if (!A.length || !B.length) return false;
+  const [sh, lo] = A.length <= B.length ? [A, B] : [B, A];
+  return sh.filter((w) => lo.includes(w)).length >= Math.min(2, sh.length);
+}
+function idChecks(p, kind) {
+  if (!p) return [];
+  const r = p.idRec || {}, name = kind === 'manager' ? p.manager : p.name, idNo = kind === 'manager' ? p.mgrId : p.idNo;
+  if (!idNo) return [{ src: 'National ID number', ok: false, note: 'Not added yet' }];
+  const out = [{ src: 'IPRS (national ID)', ok: nameMatch(r.iprs ?? name, name), note: 'ID ' + idNo + ' is ' + (r.iprs ?? name) }];
+  if (kind === 'driver') {
+    out.push({ src: 'NTSA driving licence', ok: (r.dl ?? idNo) === idNo, note: 'licence holder ID ' + (r.dl ?? idNo) });
+    if (p.gcExp) out.push({ src: 'DCI Good Conduct', ok: (r.gc ?? idNo) === idNo, note: 'certificate ID ' + (r.gc ?? idNo) });
+  }
+  if (kind === 'owner') out.push({ src: 'KRA PIN checker', ok: nameMatch(r.kra ?? name, name), note: 'PIN ' + (p.kra || '?') + ' is ' + (r.kra ?? name) });
+  if (kind === 'manager') out.push({ src: 'BRS company search', ok: !!p.mgrRole, note: p.mgrRole || 'not a director and no authority letter' });
+  if (kind !== 'manager' || p.phone) out.push({ src: 'M-Pesa registered name', ok: nameMatch(r.mpesa ?? name, name), note: (p.phone || '') + ' is ' + (r.mpesa ?? name) });
+  return out;
+}
+const idOk = (p, kind) => idChecks(p, kind).every((c) => c.ok);
+function idLine(p, kind) {
+  const c = idChecks(p, kind), bad = c.filter((x) => !x.ok);
+  return `<span class="small" style="color:${bad.length ? 'var(--bad)' : 'var(--ok)'}">${bad.length ? '\u2717 Details don\u2019t match: ' + bad.map((x) => esc(x.src + ' (' + x.note + ')')).join(', ') : '\u2713 Details match: ' + c.map((x) => esc(x.src)).join(', ')}</span>`;
+}
+const operatorOf = (t) => (t.owner === 'IND' ? S.operators.find((o) => o.id === t.ownerId) : null);
 // Driver vetting: valid C/CE licence and a Certificate of Good Conduct (platform rule: renewed every 12 months).
 function driverIssues(d) {
   if (!d) return [];
   const out = [];
   if (!d.licExp || daysUntil(d.licExp) < 0) out.push('licence expired');
+  if (!idOk(d, 'driver')) out.push('details don\u2019t match ID records');
   if (!d.gcExp) out.push('Certificate of Good Conduct missing');
   else if (daysUntil(d.gcExp) < 0) out.push('Certificate of Good Conduct expired');
   return out;
@@ -660,6 +693,8 @@ const REQ_DOCS = {
   nema:    { look: 'the NEMA licence', reg: 'the NEMA licence register', valid: 365 },
   dvs:     { look: 'the livestock movement permit', reg: 'the Directorate of Veterinary Services', valid: 30 },
   abn:     { look: 'the KeNHA abnormal load permit', reg: 'KeNHA permit records', valid: 90 },
+  natid:   { name: 'National ID', look: 'a clear photo of the front and back of your national ID', reg: 'IPRS (national ID registry)', valid: 'id', person: true },
+  oid:     { name: 'Owner\u2019s national ID', look: 'a clear photo of the front and back of your national ID', reg: 'IPRS (national ID registry)', valid: 'id', person: true },
   gc:      { look: 'your Certificate of Good Conduct (with the eCitizen code)', reg: 'DCI certificate check (eCitizen)', valid: 365, person: true },
   drvgc:   { name: 'Driver Certificate of Good Conduct', look: 'your Certificate of Good Conduct (with the eCitizen code)', reg: 'DCI certificate check (eCitizen)', valid: 365, person: true },
   drvlic:  { name: 'Driving licence', look: 'the front of your smart driving licence', reg: 'NTSA driving licence records', valid: 1095, person: true }
@@ -678,6 +713,7 @@ function reqTarget(r) {
 }
 function reqAsk(r, why) {
   const t = S.trucks.find((x) => x.id === r.truck) || {}, to = reqTarget(r), first = to.name.split(' ')[0];
+  if (r.key === 'natid' || r.key === 'oid') { const who = r.driver ? S.drivers.find((x) => x.id === r.driver) : operatorOf(t); const bad = idChecks(who, r.driver ? 'driver' : 'owner').filter((c) => !c.ok); return 'Hi ' + first + ', this is MizigoHub. Your details don\u2019t match across records (' + bad.map((c) => c.src + ': ' + c.note).join('; ') + '), so ' + (r.driver ? 'you can\u2019t be paired with a truck' : t.reg + ' can\u2019t take bookings') + ' yet. Please reply with ' + REQ_DOCS[r.key].look + '. We check it against IPRS automatically.'; }
   if (r.key === 'lease') { const o = ownership(t).parts.find((x) => x.state === 'other'); if (o) return 'Hi ' + first + ', this is MizigoHub. NTSA records show the ' + o.what.toLowerCase() + ' ' + o.reg + ' is ' + o.text.split('. Needs')[0].replace('Registered', 'registered') + ', so ' + t.reg + ' can\u2019t take bookings yet. Please reply here with a photo or PDF of ' + REQ_DOCS.lease.look + '. We check it automatically.'; }
   const subject = r.driver ? 'you can’t be assigned to trips' : 'truck ' + t.reg + ' can’t take bookings';
   return 'Hi ' + first + ', this is MizigoHub. ' + subject.charAt(0).toUpperCase() + subject.slice(1) + ' because ' + (r.driver ? 'your ' + (r.key === 'drvgc' ? 'Certificate of Good Conduct' : 'driving licence') : 'the ' + reqName(r.key)) + ' is ' + why + '. Please reply here with a clear photo or PDF of ' + REQ_DOCS[r.key].look + '. We check it automatically and unblock ' + (r.driver ? 'you' : 'the truck') + ' straight away.';
@@ -688,10 +724,12 @@ function syncDocRequests() {
   const first = !S.docReqs;
   S.docReqs = S.docReqs || [];
   const need = [];
+  S.operators.forEach((o) => { const t = S.trucks.find((x) => x.ownerId === o.id); if (t && !idOk(o, 'owner')) need.push({ truck: t.id, key: 'oid', why: 'mismatch' }); });
   S.trucks.forEach((t) => compliance(t).docs.forEach((d) => { if (d.state === 'missing' || d.state === 'expired') need.push({ truck: t.id, key: d.key, why: d.state }); }));
   S.drivers.forEach((d) => {
     if (!d.gcExp || daysUntil(d.gcExp) < 0) need.push({ truck: d.truck, driver: d.id, key: 'drvgc', why: d.gcExp ? 'expired' : 'missing' });
     if (!d.licExp || daysUntil(d.licExp) < 0) need.push({ truck: d.truck, driver: d.id, key: 'drvlic', why: d.licExp ? 'expired' : 'missing' });
+    if (!idOk(d, 'driver')) need.push({ truck: d.truck, driver: d.id, key: 'natid', why: 'mismatch' });
   });
   const same = (r, n) => r.key === n.key && (n.driver ? r.driver === n.driver : r.truck === n.truck && !r.driver);
   need.forEach((n) => {
@@ -710,8 +748,8 @@ function checkReply(r, kind, file) {
   const t = S.trucks.find((x) => x.id === r.truck) || {}, drv = r.driver ? S.drivers.find((d) => d.id === r.driver) : null, spec = REQ_DOCS[r.key];
   const person = drv ? drv.name : t.owner === 'IND' ? truckOwnerName(t) : null;
   const wrongKey = r.key === 'ins' ? 'git' : r.key === 'git' ? 'ins' : r.key === 'ntsa' ? 'ins' : r.key === 'drvlic' ? 'drvgc' : r.key === 'drvgc' || r.key === 'gc' ? 'drvlic' : 'ntsa';
-  const isLb = spec.valid === 'logbook' || spec.valid === 'trailer';
-  const expiry = isLb ? null : isoDate(addDays(new Date(), spec.valid));
+  const isLb = spec.valid === 'logbook' || spec.valid === 'trailer', isId = spec.valid === 'id';
+  const expiry = isLb || isId ? null : isoDate(addDays(new Date(), spec.valid));
   const own = t.id ? ownership(t) : null, acct = t.id ? truckAccount(t) : {};
   const fileOk = file ? (/^image\//.test(file.type) || file.type === 'application/pdf') : kind !== 'blurry';
   const checks = [
@@ -721,12 +759,12 @@ function checkReply(r, kind, file) {
       : isLb ? { label: 'Owner KRA PIN matches ' + acct.kra, ok: kind !== 'other', why: 'This logbook is registered to another owner, not ' + acct.name + '. If you lease it, send the lease or the owner\'s authority letter.' }
       : r.key === 'lease' ? { label: 'Signed by the registered owner' + (own && own.parts.find((x) => x.state === 'other') ? ' (' + own.parts.find((x) => x.state === 'other').text.split(' (')[0].replace('Registered to ', '') + ')' : ''), ok: kind !== 'other', why: 'This letter is not signed by the registered owner on the NTSA record.' }
       : { label: 'Number plate matches ' + (t.reg || ''), ok: kind !== 'other', why: 'This document is for a different number plate, not ' + t.reg + '.' },
-    { label: spec.valid === 'logbook' ? 'Logbook number read' : spec.valid === 'trailer' ? 'Trailer plate read' : 'Still valid', ok: kind !== 'expired', why: 'This copy expired on ' + niceDate(isoDate(addDays(new Date(), -40))) + '. Send the renewed one.' },
+    { label: spec.valid === 'logbook' ? 'Logbook number read' : spec.valid === 'trailer' ? 'Trailer plate read' : isId ? 'ID number matches IPRS' : 'Still valid', ok: kind !== 'expired', why: 'This copy expired on ' + niceDate(isoDate(addDays(new Date(), -40))) + '. Send the renewed one.' },
     { label: 'Confirmed with ' + spec.reg, ok: true, why: '' }
   ];
   const fail = checks.findIndex((c) => !c.ok);
   checks.forEach((c, i) => { c.state = fail === -1 || i < fail ? 'ok' : i === fail ? 'bad' : 'skip'; });
-  return { checks, ok: fail === -1, why: fail === -1 ? '' : checks[fail].why, expiry, number: spec.valid === 'logbook' ? 'LB-' + (480000 + Math.floor(Math.random() * 9000)) : spec.valid === 'trailer' ? 'Z' + 'CDEFG'[Math.floor(Math.random() * 5)] + ' ' + (1000 + Math.floor(Math.random() * 8999)) : null };
+  return { checks, ok: fail === -1, why: fail === -1 ? '' : checks[fail].why, expiry, number: spec.valid === 'logbook' ? 'LB-' + (480000 + Math.floor(Math.random() * 9000)) : isId ? 'matches IPRS' : spec.valid === 'trailer' ? 'Z' + 'CDEFG'[Math.floor(Math.random() * 5)] + ' ' + (1000 + Math.floor(Math.random() * 8999)) : null };
 }
 function receiveReply(r, kind, file) {
   const label = file ? file.name : (WA_SAMPLES.find(([k]) => k === kind) || [, 'Photo'])[1];
@@ -736,7 +774,8 @@ function receiveReply(r, kind, file) {
   r.last = res.checks.map((c) => ({ label: c.label, state: c.state }));
   if (res.ok) {
     const t = S.trucks.find((x) => x.id === r.truck), drv = r.driver ? S.drivers.find((d) => d.id === r.driver) : null;
-    if (drv) { if (r.key === 'drvgc') drv.gcExp = res.expiry; else drv.licExp = res.expiry; }
+    if (r.key === 'oid') { const o = operatorOf(t); if (o) delete o.idRec; }
+    else if (drv) { if (r.key === 'natid') delete drv.idRec; else if (r.key === 'drvgc') drv.gcExp = res.expiry; else drv.licExp = res.expiry; }
     else { t.docs = t.docs || {}; t.docs[r.key] = res.number || res.expiry; }
     r.status = 'VERIFIED'; r.doneAt = Date.now();
     const tt = t || (drv && S.trucks.find((x) => x.id === drv.truck));
@@ -1245,7 +1284,7 @@ VIEWS.fleet = function () {
   const expiring = trucks.filter((t) => compliance(t).expiring.length).length;
   const pd = ui.phoneDriver && drivers.find((d) => d.id === ui.phoneDriver) ? ui.phoneDriver : (drivers[0] || {}).id;
   return `<div class="stack-l">
-    <div class="row between"><div><h1 style="font-size:30px">${esc(co.name)}</h1><p class="mute">Manager: ${esc(co.manager)} · ${esc(co.phone)} · KRA PIN ${esc(co.kra || 'not added')}${co.brs ? ' · BRS ' + esc(co.brs) : ''}</p></div></div>
+    <div class="row between"><div><h1 style="font-size:30px">${esc(co.name)}</h1><p class="mute">Manager: ${esc(co.manager)} · ${esc(co.phone)} · KRA PIN ${esc(co.kra || 'not added')}${co.brs ? ' · BRS ' + esc(co.brs) : ''}</p>${idLine(co, 'manager')}</div></div>
     ${alerts.map((b) => `<div class="note bad"><b>Breakdown:</b> ${esc((S.trucks.find((t) => t.id === b.truck) || {}).reg)} near ${esc(b.near)}, ${ago(b.at)}. <button class="btn danger sm" data-act="tab" data-tab="alerts">Handle it</button></div>`).join('')}
     <div class="kpis">${kpi(trucks.length, 'Trucks')}${kpi(trucks.filter((t) => t.status === 'AVAILABLE' && !compliance(t).blocked).length, 'Awaiting cargo')}${kpi(trucks.filter((t) => t.status === 'ON_TRIP').length, 'On a trip')}${kpi(blocked, 'Blocked by documents')}</div>
     ${expiring ? `<p class="note warn">${expiring} truck(s) have documents expiring within 30 days. Renew early so they are not blocked.</p>` : ''}
@@ -1254,7 +1293,7 @@ VIEWS.fleet = function () {
     ${reqSection(myReqs(), 'When a paper is missing or expired, MizigoHub asks on WhatsApp: truck papers go to you, the Good Conduct and licence go to the driver. They reply with a photo or PDF and we check it is the right, valid document.')}
     <section class="stack-m"><div class="row between"><h2>Drivers</h2><button class="btn dk sm" type="button" data-act="adddriver">+ Add a driver</button></div>
       <p class="small mute">Pair each driver with a truck. Once paired, the driver signs in on that truck's own device with a sign-in code. We never use the driver's personal phone.</p>
-      <div class="list">${drivers.map((d) => { const n = daysUntil(d.licExp); return `<div class="item"><div class="main"><b>${esc(d.name)}</b><span class="small mute">${esc(d.phone)} · licence class ${esc(d.licence)} · ${(() => { const g = d.gcExp ? daysUntil(d.gcExp) : null; return g === null ? '<b style="color:var(--bad)">Good Conduct missing</b> · ' : g < 0 ? '<b style="color:var(--bad)">Good Conduct expired</b> · ' : g <= 30 ? '<b style="color:var(--warn)">Good Conduct expires in ' + g + ' d</b> · ' : 'Good Conduct ✓ · '; })()}${n < 0 ? '<b style="color:var(--bad)">licence expired</b>' : n <= 30 ? '<b style="color:var(--warn)">licence expires in ' + n + ' d</b>' : 'licence valid to ' + niceDate(d.licExp)}</span></div>
+      <div class="list">${drivers.map((d) => { const n = daysUntil(d.licExp); return `<div class="item"><div class="main"><b>${esc(d.name)}</b><span class="small mute">${esc(d.phone)} · licence class ${esc(d.licence)} · ${(() => { const g = d.gcExp ? daysUntil(d.gcExp) : null; return g === null ? '<b style="color:var(--bad)">Good Conduct missing</b> · ' : g < 0 ? '<b style="color:var(--bad)">Good Conduct expired</b> · ' : g <= 30 ? '<b style="color:var(--warn)">Good Conduct expires in ' + g + ' d</b> · ' : 'Good Conduct ✓ · '; })()}${n < 0 ? '<b style="color:var(--bad)">licence expired</b>' : n <= 30 ? '<b style="color:var(--warn)">licence expires in ' + n + ' d</b>' : 'licence valid to ' + niceDate(d.licExp)}</span>${idLine(d, 'driver')}</div>
         <div class="side"><label for="pair-${d.id}" class="small" style="margin:0">Truck</label><select id="pair-${d.id}" data-ch="pair" data-id="${d.id}" style="width:auto;min-width:200px"><option value="">— not paired —</option>${trucks.map((t) => `<option value="${t.id}" ${d.truck === t.id ? 'selected' : ''}>${esc(t.reg)} · ${esc(typeById(t.type).name)}</option>`).join('')}</select></div></div>`; }).join('') || '<p class="empty">No drivers yet.</p>'}</div></section>
     <section class="stack-m"><div class="row between"><h2>Truck device (preview)</h2>${drivers.length ? `<select data-ch="phonedrv" style="width:auto">${drivers.map((d) => `<option value="${d.id}" ${d.id === pd ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select>` : ''}</div>
       ${pd ? phone(pd) : ''}</section></div>`;
@@ -1292,6 +1331,7 @@ VIEWS.mytruck = function () {
   const trucks = myTrucks();
   const hired = S.dispatchers.filter((dp) => trucks.some((t) => dp.clients.includes(t.id)));
   return `<div class="stack-l"><div><h1 style="font-size:30px">My truck</h1><p class="mute">You own and drive your truck. Keep your papers valid so shippers can book you.</p></div>
+    ${(() => { const o = S.operators.find((x) => x.id === me().id); return o ? `<section class="card stack-s"><h3>Your details</h3><span class="small mute">ID ${esc(o.idNo || 'not added')} · KRA PIN ${esc(o.kra || 'not added')} · ${esc(o.phone)}</span>${idLine(o, 'owner')}<span class="xs mute">Your name must match on your national ID, KRA PIN, M-Pesa line and each truck's logbook.</span></section>` : ''; })()}
     ${trucks.map((t) => `<div class="layout"><div class="list">${truckCard(t, `<button class="btn ghost sm" data-act="docs" data-id="${t.id}">Update documents</button>`)}</div><div>${phone(null, t.id)}</div></div>`).join('') || '<p class="empty">No truck yet.</p>'}
     <div><button class="btn dk" data-act="addtruck">+ Add a truck</button></div>
     ${reqSection(myReqs(), 'If a paper is missing or expired we message you on WhatsApp. Reply with a photo or PDF and we check it automatically.')}
@@ -1505,9 +1545,9 @@ VIEWS.accounts = function () {
   const row = (a, b) => `<div class="item" style="padding:10px 12px"><div class="main"><b>${a}</b><span class="small mute">${b}</span></div></div>`;
   return `<div class="stack-m"><h1 style="font-size:30px">Accounts</h1><div class="grid2" style="align-items:start">
     ${sec('Shippers', S.shippers.map((x) => row(esc(x.name), esc(x.phone) + ' · ' + esc(x.email || '—') + ' · ' + S.shipments.filter((s) => s.shipper === x.id).length + ' booking(s) · ' + esc(x.source))))}
-    ${sec('Fleet companies', S.companies.map((x) => row(esc(x.name), esc(x.manager) + ' · ' + esc(x.phone) + ' · KRA PIN ' + esc(x.kra || 'missing') + (x.brs ? ' · BRS ' + esc(x.brs) : '') + ' · ' + S.trucks.filter((t) => t.owner === x.id).length + ' trucks')))}
-    ${sec('Owner-operators', S.operators.map((x) => row(esc(x.name), esc(x.phone) + ' · KRA PIN ' + esc(x.kra || 'missing') + ' · ' + S.trucks.filter((t) => t.ownerId === x.id).length + ' truck(s)')))}
-    ${sec('Drivers', S.drivers.map((x) => row(esc(x.name), esc((S.companies.find((c) => c.id === x.company) || {}).name || '') + ' · ' + esc((S.trucks.find((t) => t.id === x.truck) || {}).reg || 'not paired'))))}
+    ${sec('Fleet companies', S.companies.map((x) => row(esc(x.name), idLine(x, 'manager') + '<br>' + esc(x.manager) + ' · ' + esc(x.phone) + ' · KRA PIN ' + esc(x.kra || 'missing') + (x.brs ? ' · BRS ' + esc(x.brs) : '') + ' · ' + S.trucks.filter((t) => t.owner === x.id).length + ' trucks')))}
+    ${sec('Owner-operators', S.operators.map((x) => row(esc(x.name), idLine(x, 'owner') + '<br>' + esc(x.phone) + ' · KRA PIN ' + esc(x.kra || 'missing') + ' · ' + S.trucks.filter((t) => t.ownerId === x.id).length + ' truck(s)')))}
+    ${sec('Drivers', S.drivers.map((x) => row(esc(x.name), idLine(x, 'driver') + '<br>' + esc((S.companies.find((c) => c.id === x.company) || {}).name || '') + ' · ' + esc((S.trucks.find((t) => t.id === x.truck) || {}).reg || 'not paired'))))}
     ${sec('Remote dispatchers', S.dispatchers.map((x) => row(esc(x.name), esc(x.phone) + ' · earned ' + kes(x.earned))))}
     ${sec('Verified roadside partners', S.roadside.map((x) => row(esc(x.name), esc(x.corridor) + ' · ' + esc(x.phone))))}
   </div><button class="btn danger sm" data-act="reset">Reset all demo data</button></div>`;
@@ -1561,7 +1601,8 @@ function addTruckModal() {
 }
 function addDriverModal() {
   modal(`<form id="driverForm" class="stack-m"><div class="row between"><h2>Add a driver</h2><button type="button" class="btn ghost sm" data-act="close">✕</button></div>
-    <div class="field"><label for="nName">Full name</label><input id="nName"></div>
+    <div class="grid2"><div class="field"><label for="nName">Full name (as on the national ID)</label><input id="nName"></div><div class="field"><label for="nId">National ID number</label><input id="nId" inputmode="numeric" maxlength="8"></div></div>
+    <div class="field"><label for="nRec">Demo: what the records show</label><select id="nRec"><option value="">Everything matches</option><option value="dl">Licence belongs to another ID number</option><option value="mpesa">Phone is registered to someone else on M-Pesa</option></select></div>
     <div class="grid2"><div class="field"><label for="nPhone">Phone</label><input id="nPhone" type="tel"></div><div class="field"><label for="nClass">Licence class</label><select id="nClass"><option>C</option><option selected>CE</option><option>B</option></select></div></div>
     <div class="grid2"><div class="field"><label for="nExp">Licence expiry</label><input id="nExp" type="date" value="${isoDate(addDays(new Date(), 365))}"></div>
     <div class="field"><label for="nGc">Certificate of Good Conduct valid to</label><input id="nGc" type="date"><p class="xs mute" style="margin-top:4px">Required before the driver can be paired. Renew every 12 months.</p></div></div>
@@ -1604,6 +1645,7 @@ function syncAuth() {
   document.getElementById('loginForm').classList.toggle('hidden', ui.authMode !== 'LOGIN' || sa);
   document.getElementById('suCompanyWrap').classList.toggle('hidden', role !== 'DRIVER');
   document.getElementById('suKraWrap').classList.toggle('hidden', role !== 'FLEET' && role !== 'OWNER_OPERATOR');
+  document.getElementById('suIdWrap').classList.toggle('hidden', !['FLEET', 'OWNER_OPERATOR', 'DRIVER'].includes(role));
   document.getElementById('suCompany').innerHTML = S.companies.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
   let box = document.getElementById('saBox');
   if (sa && !box) { box = document.createElement('div'); box.id = 'saBox'; box.className = 'note warn stack-s'; box.innerHTML = '<b>Demo mode:</b> the platform owner enters without a password.<br><button class="btn pri" type="button" data-act="demo" data-role="SUPER_ADMIN">Enter Super Admin</button><br><span class="tiny">In the live system this account needs a password, 2FA and an approved device.</span>'; document.getElementById('loginForm').after(box); }
@@ -1623,6 +1665,7 @@ function signup(e) {
   else if (digits(phone).length < 9) msg = 'Please enter a valid phone number, e.g. 0712 345 678.';
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) msg = 'Please enter a valid email address. We send receipts and document alerts there.';
   else if (accountsFor(role).some((a) => a.email && a.email.toLowerCase() === email.toLowerCase())) msg = 'That email already has an account. Please log in.';
+  else if (['FLEET', 'OWNER_OPERATOR', 'DRIVER'].includes(role) && !/^\d{7,8}$/.test(v('suIdNo'))) msg = 'Enter the national ID number (7 or 8 digits).';
   else if ((role === 'FLEET' || role === 'OWNER_OPERATOR') && !/^[AP]\d{9}[A-Z]$/.test(v('suKra').toUpperCase())) msg = 'Enter your KRA PIN: a letter, 9 digits and a letter, like P051234567X.';
   else if (pin.length < 4) msg = 'Your PIN or password needs at least 4 characters.';
   else if (!document.getElementById('suTerms').checked) msg = 'Please accept the Terms to continue.';
@@ -1632,10 +1675,10 @@ function signup(e) {
   const id = uid(role.slice(0, 2));
   const base = { id, name, phone, email, pin, kra: v('suKra').toUpperCase() || undefined };
   if (role === 'SHIPPER') S.shippers.unshift({ ...base, county: 'C-Nairobi', source: 'Signed up' });
-  if (role === 'FLEET') S.companies.push({ ...base, manager: name, base: 'C-Nairobi' });
-  if (role === 'OWNER_OPERATOR') S.operators.push(base);
+  if (role === 'FLEET') S.companies.push({ ...base, manager: name, mgrId: v('suIdNo'), mgrRole: 'Director (to confirm on BRS)', base: 'C-Nairobi' });
+  if (role === 'OWNER_OPERATOR') S.operators.push({ ...base, idNo: v('suIdNo') });
   if (role === 'DISPATCHER') S.dispatchers.push({ ...base, clients: [], earned: 0 });
-  if (role === 'DRIVER') S.drivers.push({ ...base, company: v('suCompany'), truck: null, licence: 'CE', licExp: isoDate(addDays(new Date(), 365)), gcExp: null });
+  if (role === 'DRIVER') S.drivers.push({ ...base, idNo: v('suIdNo'), company: v('suCompany'), truck: null, licence: 'CE', licExp: isoDate(addDays(new Date(), 365)), gcExp: null });
   save();
   enter({ role, id, name });
   toast('Welcome to MizigoHub, ' + name + '!');
@@ -1767,6 +1810,7 @@ document.addEventListener('change', (e) => {
   if (k === 'bkind') { b.kind = el.value; const rec = CARGO_KINDS.find((c) => c.id === b.kind).rec; if (!rec.includes(b.type)) b.type = rec[0]; return updateBook(); }
   if (k === 'pair') {
     const d = S.drivers.find((x) => x.id === el.dataset.id);
+    if (el.value && !idOk(d, 'driver')) { el.value = d.truck || ''; return toast(d.name + '\u2019s details don\u2019t match ID records. We\u2019ve asked for their ID on WhatsApp; pair them once it\u2019s verified.'); }
     if (el.value) S.drivers.forEach((x) => { if (x.truck === el.value) x.truck = null; });
     d.truck = el.value || null; refresh(); return toast(el.value ? d.name + ' paired with ' + S.trucks.find((t) => t.id === el.value).reg : d.name + ' unpaired.');
   }
@@ -1843,9 +1887,10 @@ document.addEventListener('submit', (e) => {
   }
   if (f.id === 'driverForm') {
     const err = document.getElementById('nErr');
-    const msg = v('nName').trim().length < 2 ? 'Enter the driver\'s name.' : digits(v('nPhone')).length < 9 ? 'Enter a valid phone number.' : '';
+    const msg = v('nName').trim().length < 2 ? 'Enter the driver\'s name.' : !/^\d{7,8}$/.test(v('nId').trim()) ? 'Enter the national ID number (7 or 8 digits).' : digits(v('nPhone')).length < 9 ? 'Enter a valid phone number.' : '';
     err.textContent = msg; err.classList.toggle('hidden', !msg); if (msg) return;
-    S.drivers.push({ id: uid('DR'), name: v('nName').trim(), phone: v('nPhone').trim(), company: me().id, truck: null, licence: v('nClass'), licExp: v('nExp'), gcExp: v('nGc') || null });
+    const rec = v('nRec') === 'dl' ? { dl: String(Number(v('nId').trim()) + 9).padStart(8, '0') } : v('nRec') === 'mpesa' ? { mpesa: 'Peter Kamau Njuguna' } : undefined;
+    S.drivers.push({ id: uid('DR'), idNo: v('nId').trim(), name: v('nName').trim(), phone: v('nPhone').trim(), company: me().id, truck: null, licence: v('nClass'), licExp: v('nExp'), gcExp: v('nGc') || null, idRec: rec });
     closeModal(); refresh(); return toast('Driver added. Pair them with a truck below.');
   }
 });
