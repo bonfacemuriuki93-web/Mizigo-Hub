@@ -126,6 +126,8 @@ main.app{padding:24px 0 60px}
 .truck .u{font-size:14px;color:var(--mute)}
 .truck .a{font-size:13px;font-weight:600}
 .truck .rec{position:absolute;top:10px;right:10px}
+.more{grid-column:1/-1;border-top:1px solid var(--line);padding-top:10px}
+.more summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center;color:var(--or2)}
 
 /* Quote */
 .price{font-family:Archivo,sans-serif;font-size:clamp(30px,4vw,40px);font-weight:800;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
@@ -330,10 +332,14 @@ const placeById = (id) => ALL_PLACES.find((p) => p.id === id);
 
 // Truck types. ratePerKm and dayRate are sample market-style figures (KES) for the demo.
 const TRUCK_TYPES = [
-  { id:'PU15', name:'1.5T Pickup (open)', group:'Pickup', capT:1.5, ratePerKm:55, minCharge:3500, dayRate:7000, use:'Hardware, cement bags, crates' },
-  { id:'PUC', name:'1.5T Canopy pickup', group:'Pickup', capT:1.5, ratePerKm:60, minCharge:4000, dayRate:7500, use:'Cartons, electronics, weather-sensitive goods' },
+  { id:'TUK', name:'0.5T Cargo tuk-tuk', group:'Pickup & van', capT:0.5, ratePerKm:30, minCharge:1200, dayRate:3500, use:'Small parcels, last-mile in towns' },
+  { id:'VAN1', name:'1T Cargo van', group:'Pickup & van', capT:1, ratePerKm:45, minCharge:2500, dayRate:5500, use:'Parcels, e-commerce, documents, small stock' },
+  { id:'PU15', name:'1.5T Pickup (open)', group:'Pickup & van', capT:1.5, ratePerKm:55, minCharge:3500, dayRate:7000, use:'Hardware, cement bags, crates' },
+  { id:'PUC', name:'1.5T Canopy pickup', group:'Pickup & van', capT:1.5, ratePerKm:60, minCharge:4000, dayRate:7500, use:'Cartons, electronics, weather-sensitive goods' },
   { id:'CAN3', name:'3T Canter (box)', group:'Box & cold', capT:3, ratePerKm:80, minCharge:6000, dayRate:11000, use:'Shop deliveries, furniture, FMCG' },
   { id:'REF3', name:'3T Refrigerated truck', group:'Box & cold', capT:3, ratePerKm:105, minCharge:8000, dayRate:15000, use:'Dairy, meat, flowers, medicine' },
+  { id:'NQR5', name:'5T Isuzu NQR (box)', group:'Box & cold', capT:5, ratePerKm:95, minCharge:8000, dayRate:14000, use:'Distributor runs, FMCG, furniture' },
+  { id:'FRR7', name:'7T FRR / FSR truck', group:'Box & cold', capT:7, ratePerKm:115, minCharge:10000, dayRate:18000, use:'Bagged produce, beverages, wholesale stock' },
   { id:'BOX10', name:'10T Box truck', group:'Box & cold', capT:10, ratePerKm:130, minCharge:12000, dayRate:22000, use:'Wholesale stock, bagged grain, cartons' },
   { id:'FLT14', name:'14T Flatbed / high-side', group:'Open & flatbed', capT:14, ratePerKm:150, minCharge:15000, dayRate:26000, use:'Steel, timber, machinery, building stuff' },
   { id:'TIP15', name:'15T Tipper', group:'Tipper', capT:15, ratePerKm:160, minCharge:9000, dayRate:28000, use:'Sand, ballast, murram, quarry stones' },
@@ -341,21 +347,37 @@ const TRUCK_TYPES = [
   { id:'TIP30', name:'30T Tipper trailer', group:'Tipper', capT:30, ratePerKm:210, minCharge:25000, dayRate:40000, use:'Bulk clinker, coal, mining aggregates' },
   { id:'C20', name:'20ft Container trailer', group:'Container', capT:24, ratePerKm:190, minCharge:25000, dayRate:36000, use:'One 20ft container (up to ~24T)' },
   { id:'C40', name:'40ft Container trailer', group:'Container', capT:30, ratePerKm:215, minCharge:28000, dayRate:40000, use:'One 40ft or two 20ft containers' },
-  { id:'TNK36', name:'36,000L Fuel tanker', group:'Tanker', capT:30, ratePerKm:235, minCharge:30000, dayRate:45000, use:'Diesel, petrol, jet fuel, edible oil' }
+  { id:'TNK36', name:'36,000L Fuel tanker', group:'Tanker', capT:30, ratePerKm:235, minCharge:30000, dayRate:45000, use:'Diesel, petrol, jet fuel, edible oil' },
+  { id:'CUR28', name:'28T Curtain-sider (tautliner)', group:'Box & cold', capT:28, ratePerKm:205, minCharge:25000, dayRate:39000, use:'Palletised FMCG, beverages, paper' },
+  { id:'REF30', name:'30T Refrigerated trailer', group:'Box & cold', capT:30, ratePerKm:260, minCharge:32000, dayRate:50000, use:'Export produce, frozen goods, supermarket stock' },
+  { id:'SKL40', name:'40ft Skeleton trailer', group:'Container', capT:30, ratePerKm:205, minCharge:26000, dayRate:38000, use:'Containers only (20ft or 40ft), no deck' },
+  { id:'LOW60', name:'60T Lowbed / lowloader', group:'Specialised', capT:60, ratePerKm:350, minCharge:45000, dayRate:70000, use:'Excavators, transformers, abnormal loads' },
+  { id:'BLK30', name:'30T Cement / bulk powder tanker', group:'Tanker', capT:30, ratePerKm:225, minCharge:28000, dayRate:42000, use:'Bulk cement, fly ash, lime, flour' },
+  { id:'WAT20', name:'20,000L Water bowser', group:'Tanker', capT:20, ratePerKm:150, minCharge:8000, dayRate:25000, use:'Water supply, construction sites, events' },
+  { id:'LPG20', name:'20T LPG tanker', group:'Tanker', capT:20, ratePerKm:250, minCharge:32000, dayRate:48000, use:'Bulk LPG to filling plants' },
+  { id:'CAR8', name:'Car carrier (6–8 cars)', group:'Specialised', capT:15, ratePerKm:220, minCharge:25000, dayRate:40000, use:'New and used vehicles from the port or yards' },
+  { id:'LIV10', name:'10T Livestock truck', group:'Specialised', capT:10, ratePerKm:140, minCharge:12000, dayRate:22000, use:'Cattle, goats, sheep to markets and abattoirs' }
 ];
 const typeById = (id) => TRUCK_TYPES.find((t) => t.id === id);
 
 // What is being transported -> recommended truck types (all trucks stay selectable).
 const CARGO_KINDS = [
-  { id:'general', name:'General goods / cartons', rec:['CAN3','BOX10','PUC'] },
-  { id:'food', name:'Farm produce & grain (bags)', rec:['BOX10','OPN30','FLT14','CAN3'] },
-  { id:'cold', name:'Chilled / frozen goods', rec:['REF3'] },
+  { id:'parcels', name:'Small parcels & e-commerce', rec:['TUK','VAN1','PUC'] },
+  { id:'general', name:'General goods / cartons', rec:['CAN3','NQR5','FRR7','BOX10','PUC'] },
+  { id:'pallets', name:'Palletised FMCG & beverages', rec:['CUR28','FRR7','BOX10'] },
+  { id:'food', name:'Farm produce & grain (bags)', rec:['FRR7','BOX10','OPN30','FLT14','CAN3'] },
+  { id:'cold', name:'Chilled / frozen goods', rec:['REF3','REF30'] },
   { id:'build', name:'Building materials (cement, steel, timber)', rec:['FLT14','OPN30','PU15'] },
   { id:'bulk', name:'Sand, ballast & quarry', rec:['TIP15','TIP30'] },
-  { id:'container', name:'Shipping container', rec:['C20','C40'] },
+  { id:'container', name:'Shipping container', rec:['C20','C40','SKL40'] },
   { id:'fuel', name:'Fuel & liquids', rec:['TNK36'] },
-  { id:'machinery', name:'Machinery & equipment', rec:['FLT14','OPN30'] },
-  { id:'furniture', name:'Furniture & household move', rec:['CAN3','BOX10','PUC'] }
+  { id:'gas', name:'LPG (bulk gas)', rec:['LPG20'] },
+  { id:'water', name:'Water', rec:['WAT20'] },
+  { id:'powder', name:'Bulk cement & powders', rec:['BLK30'] },
+  { id:'vehicles', name:'Cars & vehicles', rec:['CAR8'] },
+  { id:'livestock', name:'Livestock', rec:['LIV10'] },
+  { id:'machinery', name:'Machinery & equipment', rec:['FLT14','OPN30','LOW60'] },
+  { id:'furniture', name:'Furniture & household move', rec:['CAN3','NQR5','BOX10','PUC'] }
 ];
 
 // Documents each truck must carry. Transit and tanker trucks need extra papers.
@@ -366,7 +388,9 @@ const DOCS = {
   c28:    { name:'KRA transit licence (C28)', who:'transit' },
   comesa: { name:'COMESA Yellow Card', who:'transit' },
   epra:   { name:'EPRA petroleum licence', who:'tanker' },
-  nema:   { name:'NEMA licence', who:'tanker' }
+  nema:   { name:'NEMA licence', who:'tanker' },
+  dvs:    { name:'Livestock movement permit (DVS)', who:'livestock' },
+  abn:    { name:'KeNHA abnormal load permit', who:'lowbed' }
 };
 
 // ================= MONEY RULES (from your final decisions) =================
@@ -503,7 +527,9 @@ function km(aId, bId) { const a = place(aId), b = place(bId); const d = rawKm(a.
 function requiredDocs(t) {
   const req = ['ntsa', 'ins', 'git'];
   if (t.licence === 'TRANSIT' || t.licence === 'DUAL') req.push('c28', 'comesa');
-  if (t.type === 'TNK36') req.push('epra', 'nema');
+  if (t.type === 'TNK36' || t.type === 'LPG20') req.push('epra', 'nema');
+  if (t.type === 'LIV10') req.push('dvs');
+  if (t.type === 'LOW60') req.push('abn');
   return req;
 }
 function docState(t, key) {
@@ -806,8 +832,7 @@ function updateBook() {
   document.getElementById('bKpa').innerHTML = (b.mode === 'TRANSIT' && (fk === 'port' || fk === 'icd')) ? `<div class="note warn small"><b>Port / ICD pickup checklist</b> (KPA &amp; KRA — confirm current rules before launch): customs entry passed in KRA iCMS · delivery order from the shipping line · port charges paid · truck and driver registered for port gate access · loading slot booked · RECTS e-seal fitted for transit cargo.</div>` : '';
 
   const rec = (CARGO_KINDS.find((k) => k.id === b.kind) || CARGO_KINDS[0]).rec;
-  const types = [...TRUCK_TYPES].sort((x, y) => (rec.includes(y.id) - rec.includes(x.id)) || x.capT - y.capT);
-  document.getElementById('bTrucks').innerHTML = types.map((ty) => {
+  const card = (ty) => {
     const av = availableNear(ty.id, b.from, b.mode);
     const near = av.filter((a) => a.dist <= 80).length;
     const avTxt = !av.length ? '<span class="a" style="color:var(--bad)">None free right now</span>' : near ? `<span class="a" style="color:var(--ok)">${near} ready near pickup</span>` : `<span class="a" style="color:var(--warn)">Nearest is ${av[0].dist} km away</span>`;
@@ -816,7 +841,12 @@ function updateBook() {
       ${rec.includes(ty.id) ? `<span class="rec">${pill('or', 'Recommended')}</span>` : ''}
       <span class="t">${esc(ty.name)}</span><span class="u">Carries up to ${ty.capT} t · ${esc(ty.use)}</span>
       ${over ? '<span class="a" style="color:var(--bad)">Too small for your weight</span>' : avTxt}</button>`;
-  }).join('');
+  };
+  const top = TRUCK_TYPES.filter((ty) => rec.includes(ty.id) || ty.id === b.type).sort((x, y) => x.capT - y.capT);
+  const rest = TRUCK_TYPES.filter((ty) => !top.includes(ty));
+  const groups = [...new Set(rest.map((ty) => ty.group))];
+  document.getElementById('bTrucks').innerHTML = top.map(card).join('') +
+    `<details id="bMore" class="more" ${b.showAll ? 'open' : ''}><summary>All other trucks (${rest.length})</summary>${groups.map((g) => `<p class="small strong mute" style="margin:12px 0 6px">${esc(g)}</p><div class="trucks">${rest.filter((ty) => ty.group === g).sort((x, y) => x.capT - y.capT).map(card).join('')}</div>`).join('')}</details>`;
 
   document.getElementById('bTerm').innerHTML = b.term === 'TRIP' ? '<p class="small mute">Priced on distance, truck size and how full the truck is.</p>' :
     `<label for="bN">${b.term === 'DAYS' ? 'Number of days' : 'Number of months'}: <b id="bNv">${b.n}</b></label>
@@ -1260,6 +1290,7 @@ document.addEventListener('click', (e) => {
     case 'reset': resetDemo(); S.session = { role: 'SUPER_ADMIN', id: 'ADMIN', name: 'Platform owner' }; save(); refresh(); return toast('Demo data reset.');
   }
 });
+document.addEventListener('toggle', (e) => { if (e.target.id === 'bMore') bookState().showAll = e.target.open; }, true);
 document.addEventListener('change', (e) => {
   const el = e.target; const k = el.dataset.ch; if (!k) return;
   const b = ui.book;
