@@ -126,6 +126,9 @@ main.app{padding:24px 0 60px}
 .truck .u{font-size:14px;color:var(--mute)}
 .truck .a{font-size:13px;font-weight:600}
 .truck .rec{position:absolute;top:10px;right:10px}
+.pchecks{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 12px;max-height:220px;overflow:auto;padding:4px 2px}
+.pchecks label{display:flex;gap:8px;align-items:center;font-weight:500;font-size:14px;margin:0}
+.pchecks input{width:18px;min-height:18px}
 .more{grid-column:1/-1;border-top:1px solid var(--line);padding-top:10px}
 .more summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center;color:var(--or2)}
 
@@ -266,6 +269,7 @@ main.app{padding:24px 0 60px}
         <p class="small strong">Quick demo — enter as</p>
         <div class="demo-row" id="demoRow"></div>
       </div>
+      <div class="note or small row between" style="gap:10px"><span><b>Own trucks?</b> Join the pilot: free onboarding and return loads on your routes.</span><button class="btn pri sm" type="button" data-act="joinpilot">Join the pilot</button></div>
     </div>
   </div>
 
@@ -384,6 +388,7 @@ const CARGO_KINDS = [
 
 // Documents each truck must carry. Transit and tanker trucks need extra papers.
 const DOCS = {
+  logbook:{ name:'Vehicle logbook', who:'all' },
   ntsa:   { name:'NTSA inspection', who:'all' },
   ins:    { name:'Commercial insurance', who:'all' },
   git:    { name:'Goods-in-transit cover', who:'all' },
@@ -392,7 +397,8 @@ const DOCS = {
   epra:   { name:'EPRA petroleum licence', who:'tanker' },
   nema:   { name:'NEMA licence', who:'tanker' },
   dvs:    { name:'Livestock movement permit (DVS)', who:'livestock' },
-  abn:    { name:'KeNHA abnormal load permit', who:'lowbed' }
+  abn:    { name:'KeNHA abnormal load permit', who:'lowbed' },
+  gc:     { name:'Owner-driver Certificate of Good Conduct', who:'owner-operator' }
 };
 
 // ================= MONEY RULES (from your final decisions) =================
@@ -408,11 +414,20 @@ const ROLES = {
 };
 
 // ================= SAMPLE DATA (demo only) =================
-function seedData() {
+function seedBids(S0) {
+  const mk = (post, truck, amt, by, byName, h) => { const p = S0.posts.find((x) => x.id === post); if (p) p.bids.push({ id: 'BD-' + post + truck, truck, amount: amt, by, byName, at: Date.now() - h * 36e5 }); };
+  mk('CG-202', 'TK6', 118000, 'CO-SBT', 'Simba Bulk Transporters', 3);
+  mk('CG-202', 'TK1', 112500, 'CO-MCL', 'Mombasa Coastline Logistics', 2);
+  mk('CG-204', 'TK3', 94000, 'CO-RVH', 'Rift Valley Hauliers Ltd', 1);
+  return S0;
+}
+function seedData() { return seedBids(seedBase()); }
+function seedBase() {
   const d = (n) => isoDate(addDays(new Date(), n));
-  const allDocs = (n, extra) => Object.assign({ ntsa: d(n), ins: d(n + 40), git: d(n + 90) }, extra || {});
+  let lb = 0;
+  const allDocs = (n, extra) => Object.assign({ logbook: 'LB-' + (480213 + 37 * ++lb), ntsa: d(n), ins: d(n + 40), git: d(n + 90) }, extra || {});
   return {
-    version: 2,
+    version: 3,
     companies: [
       { id:'CO-RVH', name:'Rift Valley Hauliers Ltd', manager:'James Kariuki', phone:'+254 711 402 118', base:'C-Nakuru' },
       { id:'CO-MCL', name:'Mombasa Coastline Logistics', manager:'Amina Hassan', phone:'+254 722 650 341', base:'C-Mombasa' },
@@ -423,23 +438,23 @@ function seedData() {
       { id:'TK2', reg:'KDL 912M', type:'BOX10', owner:'CO-RVH', licence:'LOCAL', loc:'C-Nakuru', status:'AVAILABLE', docs: allDocs(60) },
       { id:'TK3', reg:'KDP 718B', type:'OPN30', owner:'CO-RVH', licence:'LOCAL', loc:'C-Uasin Gishu', status:'AVAILABLE', docs: allDocs(18) },
       { id:'TK4', reg:'KDM 912K', type:'TNK36', owner:'CO-MCL', licence:'DUAL', loc:'C-Mombasa', status:'AVAILABLE', docs: allDocs(90, { c28: d(300), comesa: d(210), epra: d(140), nema: d(11) }) },
-      { id:'TK5', reg:'KDR 609M', type:'FLT14', owner:'CO-SBT', licence:'LOCAL', loc:'C-Machakos', status:'AVAILABLE', docs: { ntsa: d(80), ins: d(120) } },
+      { id:'TK5', reg:'KDR 609M', type:'FLT14', owner:'CO-SBT', licence:'LOCAL', loc:'C-Machakos', status:'AVAILABLE', docs: { logbook: 'LB-481090', ntsa: d(80), ins: d(120) } },
       { id:'TK6', reg:'KDS 194P', type:'C20', owner:'CO-SBT', licence:'TRANSIT', loc:'T-Nairobi ICD (Embakasi)', status:'AVAILABLE', docs: allDocs(70, { c28: d(-4), comesa: d(100) }) },
-      { id:'TK7', reg:'KDL 884W', type:'CAN3', owner:'IND', ownerId:'OO2', ownerName:'Joseph Otieno', licence:'LOCAL', loc:'C-Kisumu', status:'AVAILABLE', docs: allDocs(150) },
+      { id:'TK7', reg:'KDL 884W', type:'CAN3', owner:'IND', ownerId:'OO2', ownerName:'Joseph Otieno', licence:'LOCAL', loc:'C-Kisumu', status:'AVAILABLE', docs: allDocs(150, { gc: d(240) }) },
       { id:'TK8', reg:'KCZ 441T', type:'TIP15', owner:'CO-SBT', licence:'LOCAL', loc:'C-Machakos', status:'AVAILABLE', docs: allDocs(45) },
-      { id:'TK9', reg:'KDQ 207A', type:'PU15', owner:'IND', ownerId:'OO1', ownerName:'Mary Wambui', licence:'LOCAL', loc:'C-Nairobi', status:'AVAILABLE', docs: allDocs(200) },
+      { id:'TK9', reg:'KDQ 207A', type:'PU15', owner:'IND', ownerId:'OO1', ownerName:'Mary Wambui', licence:'LOCAL', loc:'C-Nairobi', status:'AVAILABLE', docs: allDocs(200, { gc: d(90) }) },
       { id:'TK10', reg:'KDT 552C', type:'REF3', owner:'CO-RVH', licence:'LOCAL', loc:'C-Nairobi', status:'AVAILABLE', docs: allDocs(30) },
       { id:'TK11', reg:'KDJ 330H', type:'C40', owner:'CO-MCL', licence:'TRANSIT', loc:'T-Mombasa Port (Kilindini)', status:'ON_TRIP', docs: allDocs(110, { c28: d(180), comesa: d(160) }) },
-      { id:'TK12', reg:'KDU 118E', type:'BOX10', owner:'IND', ownerId:'OO2', ownerName:'Joseph Otieno', licence:'LOCAL', loc:'C-Nairobi', status:'AVAILABLE', docs: allDocs(95) }
+      { id:'TK12', reg:'KDU 118E', type:'BOX10', owner:'IND', ownerId:'OO2', ownerName:'Joseph Otieno', licence:'LOCAL', loc:'C-Nairobi', status:'AVAILABLE', docs: allDocs(95, { gc: d(240) }) }
     ],
     drivers: [
-      { id:'DR1', name:'David Kamau', phone:'+254 712 118 204', company:'CO-MCL', truck:'TK1', licence:'CE', licExp: d(400) },
-      { id:'DR2', name:'Grace Njeri', phone:'+254 701 556 902', company:'CO-RVH', truck:'TK2', licence:'C', licExp: d(220) },
-      { id:'DR3', name:'Samuel Kiprono', phone:'+254 723 448 019', company:'CO-RVH', truck:'TK3', licence:'CE', licExp: d(310) },
-      { id:'DR4', name:'Hassan Omar', phone:'+254 745 201 776', company:'CO-MCL', truck:'TK4', licence:'CE', licExp: d(25) },
-      { id:'DR5', name:'Brian Mutua', phone:'+254 708 990 115', company:'CO-SBT', truck:'TK8', licence:'CE', licExp: d(500) },
-      { id:'DR6', name:'Ruth Achieng', phone:'+254 790 330 448', company:'CO-RVH', truck:'TK10', licence:'C', licExp: d(180) },
-      { id:'DR7', name:'Paul Njoroge', phone:'+254 711 870 332', company:'CO-MCL', truck:'TK11', licence:'CE', licExp: d(260) }
+      { id:'DR1', name:'David Kamau', phone:'+254 712 118 204', company:'CO-MCL', truck:'TK1', licence:'CE', licExp: d(400), gcExp: d(300) },
+      { id:'DR2', name:'Grace Njeri', phone:'+254 701 556 902', company:'CO-RVH', truck:'TK2', licence:'C', licExp: d(220), gcExp: d(150) },
+      { id:'DR3', name:'Samuel Kiprono', phone:'+254 723 448 019', company:'CO-RVH', truck:'TK3', licence:'CE', licExp: d(310), gcExp: d(200) },
+      { id:'DR4', name:'Hassan Omar', phone:'+254 745 201 776', company:'CO-MCL', truck:'TK4', licence:'CE', licExp: d(25), gcExp: d(-12) },
+      { id:'DR5', name:'Brian Mutua', phone:'+254 708 990 115', company:'CO-SBT', truck:'TK8', licence:'CE', licExp: d(500), gcExp: d(330) },
+      { id:'DR6', name:'Ruth Achieng', phone:'+254 790 330 448', company:'CO-RVH', truck:'TK10', licence:'C', licExp: d(180), gcExp: d(20) },
+      { id:'DR7', name:'Paul Njoroge', phone:'+254 711 870 332', company:'CO-MCL', truck:'TK11', licence:'CE', licExp: d(260), gcExp: d(280) }
     ],
     shippers: [
       { id:'SH1', name:'Savannah Fresh Produce Ltd', phone:'+254 712 509 311', email:'dispatch@savannahfresh.co.ke', county:'C-Nakuru', source:'Sample account' },
@@ -478,11 +493,15 @@ function seedData() {
       ['Machinery spares (transit)','machinery',18,'T-Nairobi ICD (Embakasi)','T-Kampala ICD (Namanve)',171500,'C40','SH2'],
       ['Sugar (bags) return trip','food',20,'C-Kisumu','C-Nakuru',67500,'OPN30','SH4'],
       ['Furniture move','furniture',2,'C-Nairobi','C-Nyeri',23500,'CAN3','SH1']
-    ].map(([title,kind,tons,from,to,offer,type,shipper],i) => ({ id:'CG-' + (201 + i), title, kind, tons, from, to, offer, type, shipper, status:'OPEN', truck:null, bookedBy:null, posted: Date.now() - i * 3600e3 })),
+    ].map(([title,kind,tons,from,to,offer,type,shipper],i) => ({ id:'CG-' + (201 + i), title, kind, tons, from, to, offer, type, shipper, pricing: tons >= 7 ? 'RFQ' : 'FIXED', bids: [], status:'OPEN', truck:null, bookedBy:null, posted: Date.now() - i * 3600e3 })),
     shipments: [
       { id:'SP-4021', pass:'MZH-4021', shipper:'SH2', truck:'TK11', driver:'DR7', from:'T-Mombasa Port (Kilindini)', to:'T-Malaba One-Stop Border', kind:'container', tons:26, price:265000, stage:3, dispatcher:null, created: Date.now() - 26 * 3600e3, log:['Loaded at Kilindini, seal armed','Mariakani weighbridge cleared'] }
     ],
     breakdowns: [],
+    leads: [
+      { id:'LD-001', name:'Hassan Abdi', phone:'+254 722 418 220', base:'C-Mombasa', trucks:3, types:['C40','SKL40'], routes:'Mombasa–Nairobi, Mombasa–Malaba', papers:['logbook','ntsa','ins','git'], pay:'M-Pesa', at: Date.now() - 2 * 864e5 },
+      { id:'LD-002', name:'Wanjiru Transporters', phone:'+254 711 905 334', base:'C-Nakuru', trucks:7, types:['FRR7','BOX10','OPN30'], routes:'Nakuru–Nairobi, Eldoret–Kisumu', papers:['logbook','ntsa','ins'], pay:'Bank', at: Date.now() - 864e5 }
+    ],
     custom: []
   };
 }
@@ -502,10 +521,10 @@ function uid(p) { return p + '-' + Math.random().toString(36).slice(2, 7).toUppe
 function digits(s) { return String(s || '').replace(/\D/g, '').slice(-9); }
 
 // ================= STATE (saved in this browser) =================
-const STORE_KEY = 'mizigohub-demo-v2';
+const STORE_KEY = 'mizigohub-demo-v3';
 let S = null;
 function loadState() {
-  try { const raw = localStorage.getItem(STORE_KEY); if (raw) { const s = JSON.parse(raw); if (s && s.version === 2) return s; } } catch (e) {}
+  try { const raw = localStorage.getItem(STORE_KEY); if (raw) { const s = JSON.parse(raw); if (s && s.version === 3) return s; } } catch (e) {}
   return seedData();
 }
 function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) {} }
@@ -527,7 +546,8 @@ function km(aId, bId) { const a = place(aId), b = place(bId); const d = rawKm(a.
 
 // ================= COMPLIANCE ENGINE =================
 function requiredDocs(t) {
-  const req = ['ntsa', 'ins', 'git'];
+  const req = ['logbook', 'ntsa', 'ins', 'git'];
+  if (t.owner === 'IND') req.push('gc');
   if (t.licence === 'TRANSIT' || t.licence === 'DUAL') req.push('c28', 'comesa');
   if (t.type === 'TNK36' || t.type === 'LPG20') req.push('epra', 'nema');
   if (t.type === 'LIV10') req.push('dvs');
@@ -537,6 +557,7 @@ function requiredDocs(t) {
 function docState(t, key) {
   const v = (t.docs || {})[key];
   if (!v) return { key, state: 'missing', label: 'Missing' };
+  if (key === 'logbook') return { key, state: 'ok', label: 'On file (' + v + ')' };
   const n = daysUntil(v);
   if (n < 0) return { key, state: 'expired', label: 'Expired ' + niceDate(v) };
   if (n <= 30) return { key, state: 'expiring', label: 'Expires in ' + n + ' d' };
@@ -546,15 +567,25 @@ function docState(t, key) {
 function compliance(t) {
   const docs = requiredDocs(t).map((k) => docState(t, k));
   const bad = (k) => { const d = docs.find((x) => x.key === k); return d && (d.state === 'missing' || d.state === 'expired'); };
-  const coreBad = ['ntsa', 'ins', 'git', 'epra', 'nema'].filter(bad);
+  const coreBad = ['logbook', 'ntsa', 'ins', 'git', 'epra', 'nema', 'dvs', 'abn', 'gc'].filter(bad);
   const transitBad = ['c28', 'comesa'].filter(bad);
   let lic = t.licence, note = '';
   if (t.licence === 'DUAL' && transitBad.length) { lic = 'LOCAL'; note = 'Transit papers expired — automatically limited to local loads until renewed.'; }
-  const blocked = coreBad.length > 0 || (t.licence === 'TRANSIT' && transitBad.length > 0) || t.suspended;
-  const reasons = [...coreBad, ...(t.licence === 'TRANSIT' ? transitBad : [])].map((k) => DOCS[k].name);
+  const dIssues = driverIssues(driverOf(t));
+  const blocked = coreBad.length > 0 || (t.licence === 'TRANSIT' && transitBad.length > 0) || t.suspended || dIssues.length > 0;
+  const reasons = [...coreBad, ...(t.licence === 'TRANSIT' ? transitBad : [])].map((k) => DOCS[k].name).concat(dIssues.map((x) => 'Driver ' + x));
   if (t.suspended) reasons.push('Suspended by admin');
   const expiring = docs.filter((d) => d.state === 'expiring');
   return { docs, lic, note, blocked, reasons, expiring };
+}
+// Driver vetting: valid C/CE licence and a Certificate of Good Conduct (platform rule: renewed every 12 months).
+function driverIssues(d) {
+  if (!d) return [];
+  const out = [];
+  if (!d.licExp || daysUntil(d.licExp) < 0) out.push('licence expired');
+  if (!d.gcExp) out.push('Certificate of Good Conduct missing');
+  else if (daysUntil(d.gcExp) < 0) out.push('Certificate of Good Conduct expired');
+  return out;
 }
 function needsDriver(t) { return t.owner !== 'IND' && !S.drivers.some((d) => d.truck === t.id); }
 function canCarry(t, mode) {
@@ -693,7 +724,7 @@ const TABS = {
   OWNER_OPERATOR: [['mytruck', 'My truck'], ['board', 'Cargo board'], ['returns', 'Return loads']],
   DRIVER: [['driver', 'My trip']],
   DISPATCHER: [['desk', 'Matching desk'], ['earnings', 'My earnings']],
-  SUPER_ADMIN: [['overview', 'Overview'], ['trucks', 'Trucks & documents'], ['shipments', 'Shipments'], ['accounts', 'Accounts'], ['board', 'Cargo board'], ['alerts', 'Breakdowns']]
+  SUPER_ADMIN: [['overview', 'Overview'], ['leads', 'Pilot sign-ups'], ['trucks', 'Trucks & documents'], ['shipments', 'Shipments'], ['accounts', 'Accounts'], ['board', 'Cargo board'], ['alerts', 'Breakdowns']]
 };
 const ui = { tab: null, book: null, boardMode: 'ALL', truckFilter: 'ALL', deskPost: null, phoneDriver: null, otp: null, authMode: 'SIGNUP' };
 const me = () => S.session || {};
@@ -888,7 +919,7 @@ VIEWS.post = function () {
   const mine = S.posts.filter((p) => p.shipper === me().id);
   const all = COUNTIES.concat(TRANSIT, S.custom || []);
   return `<div class="layout"><div class="stack-m">
-    <div><h1 style="font-size:30px">Post your cargo</h1><p class="mute" style="margin-top:6px">Truck owners, fleet companies and dispatchers see it on the cargo board and book it.</p></div>
+    <div><h1 style="font-size:30px">Post your cargo</h1><p class="mute" style="margin-top:6px">Loads under 7 t are booked at your fixed price. From 7 t up, verified fleets bid and you pick the best bid.</p></div>
     <form class="card stack-m" id="postForm">
       <div class="field"><label for="pTitle">What is it?</label><input id="pTitle" placeholder="e.g. Maize in 90kg bags" maxlength="80"></div>
       <div class="grid2">
@@ -897,14 +928,14 @@ VIEWS.post = function () {
         <div><label for="pFrom">Pickup</label><select id="pFrom" data-ch="phint">${placeOptions(all, 'C-Nakuru')}</select></div>
         <div><label for="pTo">Drop-off</label><select id="pTo" data-ch="phint">${placeOptions(all, 'C-Nairobi')}</select></div>
         <div><label for="pType">Truck needed</label><select id="pType" data-ch="phint">${TRUCK_TYPES.map((t) => `<option value="${t.id}" ${t.id === 'BOX10' ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></div>
-        <div><label for="pOffer">Your offer (KES)</label><input id="pOffer" type="number" min="1000" step="500" inputmode="numeric"></div>
+        <div><label for="pOffer">Your price (KES)</label><input id="pOffer" type="number" min="1000" step="500" inputmode="numeric"></div>
       </div>
       <p id="pHint" class="note info small"></p>
       <p id="pErr" class="note bad small hidden"></p>
       <button class="btn pri" type="submit">Publish to cargo board</button>
     </form></div>
     <aside class="stack-m"><div class="card stack-s"><h3>My posted cargo (${mine.length})</h3>
-      ${mine.length ? mine.map((p) => `<div class="item"><div class="main"><b>${esc(p.title)}</b><span class="small">${esc(pname(p.from))} → ${esc(pname(p.to))} · ${p.tons} t</span></div><div class="side">${p.status === 'OPEN' ? pill('info', 'Waiting for a truck') : pill('ok', 'Booked')}<span class="money">${kes(p.offer)}</span></div></div>`).join('') : '<p class="empty">Nothing posted yet.</p>'}
+      ${mine.length ? mine.map(myPostCard).join('') : '<p class="empty">Nothing posted yet.</p>'}
     </div></aside></div>`;
 };
 function updatePostHint() {
@@ -914,6 +945,36 @@ function updatePostHint() {
   const q = quote({ from: g('pFrom').value, to: g('pTo').value, type: g('pType').value, tons: g('pTons').value, term: 'TRIP', mode: isTransitPlace(g('pFrom').value) || isTransitPlace(g('pTo').value) ? 'TRANSIT' : 'LOCAL' });
   g('pHint').innerHTML = `Fair price for this route is about <b>${kes(q.total)}</b> (${q.dist} km). Offers near this get booked faster.` + (q.over ? ` <b style="color:var(--bad)">This truck is too small for ${esc(g('pTons').value)} t.</b>` : '');
   if (!g('pOffer').dataset.touched) g('pOffer').value = q.total;
+}
+function myPostCard(p) {
+  const rfq = p.pricing === 'RFQ', bids = [...(p.bids || [])].sort((a, b) => a.amount - b.amount);
+  const head = `<div class="row between"><div><b>${esc(p.title)}</b><div class="small">${esc(pname(p.from))} → ${esc(pname(p.to))} · ${p.tons} t</div></div><div class="row">${pill(rfq ? 'or' : 'info', rfq ? 'Bidding' : 'Fixed price')}<span class="money">${kes(p.offer)}</span></div></div>`;
+  if (p.status !== 'OPEN') return `<div class="item" style="display:grid">${head}${pill('ok', 'Booked · ' + kes(p.won || p.offer))}</div>`;
+  if (!rfq) return `<div class="item" style="display:grid">${head}${pill('info', 'Waiting for a truck')}</div>`;
+  return `<div class="item" style="display:grid;gap:8px">${head}<span class="small mute">${rfq ? 'Guide price shown. ' : ''}${bids.length} bid${bids.length === 1 ? '' : 's'} so far</span>
+    ${bids.map((b, i) => { const t = S.trucks.find((x) => x.id === b.truck) || {}; const c = t.id ? compliance(t) : { blocked: true, reasons: ['truck missing'] }; return `<div class="row between" style="border-top:1px solid var(--line);padding-top:8px"><div class="small"><b>${esc(b.byName)}</b>${i === 0 ? ' ' + pill('ok', 'Lowest') : ''}<br><span class="plate">${esc(t.reg || '')}</span> ${esc(t.type ? typeById(t.type).name : '')} · ${km(t.loc || p.from, p.from)} km from pickup${c.blocked ? '<br><span style="color:var(--bad)">Blocked: ' + esc(c.reasons.join(', ')) + '</span>' : ''}</div><div class="row"><span class="money">${kes(b.amount)}</span><button class="btn dk sm" data-act="acceptbid" data-id="${p.id}" data-bid="${b.id}" ${c.blocked || t.status !== 'AVAILABLE' ? 'disabled' : ''}>Accept</button></div></div>`; }).join('') || '<p class="small mute">No bids yet. Verified fleets near the pickup have been notified.</p>'}</div>`;
+}
+function acceptBid(postId, bidId) {
+  const p = S.posts.find((x) => x.id === postId); if (!p || p.status !== 'OPEN') return;
+  const b = p.bids.find((x) => x.id === bidId); if (!b) return;
+  const viaDisp = S.dispatchers.some((d) => d.id === b.by);
+  const sp = createShipment({ shipper: p.shipper, truck: b.truck, from: p.from, to: p.to, kind: p.kind, tons: p.tons, price: b.amount, dispatcher: viaDisp ? b.by : null });
+  p.status = 'BOOKED'; p.truck = b.truck; p.bookedBy = b.byName; p.won = b.amount;
+  sp.log.push('Bid accepted from ' + b.byName + ' at ' + kes(b.amount) + ' (' + p.bids.length + ' bids)');
+  return sp;
+}
+function bidModal(postId) {
+  const p = S.posts.find((x) => x.id === postId), mode = postMode(p);
+  const ok = myTrucks().filter((t) => canCarry(t, mode) && typeById(t.type).capT >= p.tons).map((t) => ({ t, d: km(t.loc, p.from) })).sort((a, b) => a.d - b.d);
+  const mine = (p.bids || []).find((b) => b.by === me().id);
+  const low = (p.bids || []).length ? Math.min(...p.bids.map((b) => b.amount)) : null;
+  modal(`<form id="bidForm" data-id="${p.id}" class="stack-m"><div class="row between"><h2>Bid on ${esc(p.id)}</h2><button type="button" class="btn ghost sm" data-act="close">✕</button></div>
+    <p><b>${esc(p.title)}</b><br><span class="small">${esc(pname(p.from))} → ${esc(pname(p.to))} · ${km(p.from, p.to)} km · ${esc(p.tons)} t · needs ${esc(typeById(p.type).name)}</span></p>
+    <p class="small note info">Shipper's guide price ${kes(p.offer)} · ${p.bids.length} bid(s)${low ? ', lowest ' + kes(low) : ''}. Bids are all-in: MizigoHub takes 8% and pays you 70% at loading, 30% on delivery.</p>
+    ${ok.length ? `<div class="grid2"><div class="field"><label for="bdTruck">Truck</label><select id="bdTruck">${ok.map(({ t, d }) => `<option value="${t.id}" ${mine && mine.truck === t.id ? 'selected' : ''}>${esc(t.reg)} · ${d} km from pickup</option>`).join('')}</select></div>
+      <div class="field"><label for="bdAmt">Your bid (KES)</label><input id="bdAmt" type="number" min="1000" step="500" inputmode="numeric" value="${mine ? mine.amount : p.offer}"></div></div>
+      <p id="bdErr" class="note bad small hidden"></p>
+      <button class="btn pri" type="submit">${mine ? 'Update my bid' : 'Submit bid'}</button>` : `<p class="note warn">None of your trucks can take this load right now. It needs a free, verified ${mode === 'TRANSIT' ? 'transit-licensed ' : ''}truck for at least ${esc(p.tons)} t, with valid papers${me().role === 'FLEET' ? ' and a vetted, paired driver' : ''}.</p>`}</form>`);
 }
 VIEWS.track = function () {
   const mine = S.shipments.filter((x) => x.shipper === me().id);
@@ -949,7 +1010,7 @@ VIEWS.fleet = function () {
       <div class="list">${trucks.map((t) => truckCard(t, `<button class="btn ghost sm" data-act="docs" data-id="${t.id}">Update documents</button>`)).join('')}</div></section>
     <section class="stack-m"><div class="row between"><h2>Drivers</h2><button class="btn dk sm" type="button" data-act="adddriver">+ Add a driver</button></div>
       <p class="small mute">Pair each driver with a truck. Once paired, the driver sees only their truck and trip on the phone app.</p>
-      <div class="list">${drivers.map((d) => { const n = daysUntil(d.licExp); return `<div class="item"><div class="main"><b>${esc(d.name)}</b><span class="small mute">${esc(d.phone)} · licence class ${esc(d.licence)} · ${n < 0 ? '<b style="color:var(--bad)">licence expired</b>' : n <= 30 ? '<b style="color:var(--warn)">licence expires in ' + n + ' d</b>' : 'licence valid to ' + niceDate(d.licExp)}</span></div>
+      <div class="list">${drivers.map((d) => { const n = daysUntil(d.licExp); return `<div class="item"><div class="main"><b>${esc(d.name)}</b><span class="small mute">${esc(d.phone)} · licence class ${esc(d.licence)} · ${(() => { const g = d.gcExp ? daysUntil(d.gcExp) : null; return g === null ? '<b style="color:var(--bad)">Good Conduct missing</b> · ' : g < 0 ? '<b style="color:var(--bad)">Good Conduct expired</b> · ' : g <= 30 ? '<b style="color:var(--warn)">Good Conduct expires in ' + g + ' d</b> · ' : 'Good Conduct ✓ · '; })()}${n < 0 ? '<b style="color:var(--bad)">licence expired</b>' : n <= 30 ? '<b style="color:var(--warn)">licence expires in ' + n + ' d</b>' : 'licence valid to ' + niceDate(d.licExp)}</span></div>
         <div class="side"><label for="pair-${d.id}" class="small" style="margin:0">Truck</label><select id="pair-${d.id}" data-ch="pair" data-id="${d.id}" style="width:auto;min-width:200px"><option value="">— not paired —</option>${trucks.map((t) => `<option value="${t.id}" ${d.truck === t.id ? 'selected' : ''}>${esc(t.reg)} · ${esc(typeById(t.type).name)}</option>`).join('')}</select></div></div>`; }).join('') || '<p class="empty">No drivers yet.</p>'}</div></section>
     <section class="stack-m"><div class="row between"><h2>Driver phone app (preview)</h2>${drivers.length ? `<select data-ch="phonedrv" style="width:auto">${drivers.map((d) => `<option value="${d.id}" ${d.id === pd ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select>` : ''}</div>
       ${pd ? phone(pd) : ''}</section></div>`;
@@ -992,7 +1053,7 @@ VIEWS.mytruck = function () {
 VIEWS.board = function () {
   const f = ui.boardMode;
   const posts = S.posts.filter((p) => f === 'ALL' || postMode(p) === f);
-  return `<div class="stack-m"><div class="row between"><div><h1 style="font-size:30px">Cargo board</h1><p class="mute">Cargo posted by shippers. Book it with one of your verified trucks.</p></div>
+  return `<div class="stack-m"><div class="row between"><div><h1 style="font-size:30px">Cargo board</h1><p class="mute">Cargo posted by shippers. Small loads are booked at a fixed price; loads from 7 t up go to the best bid.</p></div>
     <div class="seg">${[['ALL', 'All'], ['LOCAL', 'Within Kenya'], ['TRANSIT', 'Transit']].map(([k, l]) => `<button data-act="boardmode" data-v="${k}" class="${f === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
     <div class="list">${posts.map((p) => postRow(p)).join('') || '<p class="empty">No cargo here.</p>'}</div></div>`;
 };
@@ -1002,7 +1063,7 @@ function postRow(p, truckId) {
   return `<div class="item"><div class="main"><div class="row"><span class="mono small mute">${esc(p.id)}</span><b>${esc(p.title)}</b>${pill(postMode(p) === 'TRANSIT' ? 'warn' : 'info', postMode(p) === 'TRANSIT' ? 'Transit' : 'Local')}</div>
     <span class="route">${esc(pname(p.from))} → ${esc(pname(p.to))} <span class="mute small">· ${km(p.from, p.to)} km</span></span>
     <span class="small mute">${esc(p.tons)} t · needs ${esc(typeById(p.type).name)} · ${esc(sh ? sh.name : 'Shipper')} · posted ${ago(p.posted)}</span></div>
-    <div class="side"><span class="money">${kes(p.offer)}</span>${p.status === 'OPEN' && me().role !== 'SHIPPER' ? `<button class="btn dk sm" data-act="bookpost" data-id="${p.id}" ${truckId ? `data-truck="${truckId}"` : ''}>Book this cargo</button>` : p.status !== 'OPEN' ? pill('ok', 'Booked' + (t ? ' · ' + t.reg : '')) : ''}</div></div>`;
+    <div class="side">${p.pricing === 'RFQ' ? `<span class="small mute">Guide</span>` : ''}<span class="money">${kes(p.offer)}</span>${p.pricing === 'RFQ' && p.status === 'OPEN' ? pill('or', (p.bids || []).length + ' bid' + ((p.bids || []).length === 1 ? '' : 's')) : ''}${p.status === 'OPEN' && me().role !== 'SHIPPER' && me().role !== 'SUPER_ADMIN' ? (p.pricing === 'RFQ' ? `<button class="btn pri sm" data-act="bid" data-id="${p.id}">${(p.bids || []).some((b) => b.by === me().id) ? 'Update bid' : 'Place bid'}</button>` : `<button class="btn dk sm" data-act="bookpost" data-id="${p.id}" ${truckId ? `data-truck="${truckId}"` : ''}>Book this cargo</button>`) : p.status !== 'OPEN' ? pill('ok', 'Booked' + (t ? ' · ' + t.reg : '')) : ''}</div></div>`;
 }
 VIEWS.returns = function () {
   const rl = returnLoadsFor(myTrucks().map((t) => t.id));
@@ -1066,6 +1127,65 @@ VIEWS.trucks = function () {
     <div class="list">${list.map((t) => truckCard(t, `<button class="btn ghost sm" data-act="docs" data-id="${t.id}">Documents</button><button class="btn ${t.suspended ? 'ok' : 'danger'} sm" data-act="suspend" data-id="${t.id}">${t.suspended ? 'Reinstate' : 'Suspend'}</button>`)).join('') || '<p class="empty">No trucks in this filter.</p>'}</div></div>`;
 };
 VIEWS.shipments = function () { return `<div class="stack-m"><h1 style="font-size:30px">All shipments</h1>${S.shipments.map((sp) => shipmentCard(sp, false)).join('') || '<p class="empty">None yet.</p>'}</div>`; };
+// ================= PILOT SIGN-UPS (Phase 1 concierge) =================
+const PAPERS = [['logbook', 'Logbook'], ['ntsa', 'NTSA inspection'], ['ins', 'Commercial insurance'], ['git', 'Goods-in-transit cover'], ['c28', 'KRA transit licence (C28, cross-border only)'], ['gc', 'Driver Good Conduct']];
+function pilotModal() {
+  modal(`<form id="pilotForm" class="stack-m" novalidate><div class="row between"><h2>Join the MizigoHub pilot</h2><button type="button" class="btn ghost sm" data-act="close">✕</button></div>
+    <p class="small mute">Two minutes. We call or WhatsApp you within a day to verify your papers and start sending loads.</p>
+    <div class="grid2"><div class="field"><label for="lName">Your name or company</label><input id="lName" autocomplete="name"></div>
+      <div class="field"><label for="lPhone">Phone (WhatsApp / M-Pesa)</label><input id="lPhone" type="tel" inputmode="tel" placeholder="0712 345 678"></div>
+      <div class="field"><label for="lBase">Where are your trucks based?</label><select id="lBase">${placeOptions(COUNTIES, 'C-Nairobi')}</select></div>
+      <div class="field"><label for="lCount">How many trucks?</label><input id="lCount" type="number" min="1" max="500" value="1" inputmode="numeric"></div></div>
+    <fieldset class="field" style="border:0;padding:0;margin:0"><legend class="small strong" style="margin-bottom:6px">Truck types you have</legend>
+      <div class="pchecks">${TRUCK_TYPES.map((t) => `<label><input type="checkbox" name="lType" value="${t.id}"> ${esc(t.name)}</label>`).join('')}</div></fieldset>
+    <div class="field"><label for="lRoutes">Routes you usually drive</label><input id="lRoutes" placeholder="e.g. Mombasa–Nairobi, Nakuru–Eldoret"></div>
+    <fieldset class="field" style="border:0;padding:0;margin:0"><legend class="small strong" style="margin-bottom:6px">Papers you already have</legend>
+      <div class="pchecks">${PAPERS.map(([k, l]) => `<label><input type="checkbox" name="lPaper" value="${k}"> ${esc(l)}</label>`).join('')}</div></fieldset>
+    <div class="field"><label for="lPay">How should we pay you?</label><select id="lPay"><option>M-Pesa</option><option>Bank</option></select></div>
+    <p id="lErr" class="note bad small hidden"></p>
+    <button class="btn pri" type="submit">Send my details</button></form>`);
+}
+function savePilot(f) {
+  const v = (id) => (document.getElementById(id) || {}).value || '';
+  const checked = (n) => [...f.querySelectorAll('input[name="' + n + '"]:checked')].map((x) => x.value);
+  const name = v('lName').trim(), phone = v('lPhone').trim(), types = checked('lType'), err = document.getElementById('lErr');
+  const msg = name.length < 2 ? 'Enter your name or company.' : digits(phone).length < 9 ? 'Enter a phone number we can reach on WhatsApp.' : !types.length ? 'Tick at least one truck type.' : '';
+  err.textContent = msg; err.classList.toggle('hidden', !msg); if (msg) return;
+  S.leads = S.leads || [];
+  S.leads.unshift({ id: 'LD-' + String(S.leads.length + 1).padStart(3, '0'), name, phone, base: v('lBase'), trucks: Math.max(1, Number(v('lCount')) || 1), types, routes: v('lRoutes').trim(), papers: checked('lPaper'), pay: v('lPay'), at: Date.now() });
+  save(); closeModal();
+  if (document.getElementById('app').classList.contains('hidden')) return toast('Thank you, ' + name + '. We will WhatsApp you within a day.');
+  refresh(); return toast('Sign-up saved.');
+}
+function leadsRows() {
+  const head = ['Ref', 'Signed up', 'Name', 'Phone', 'Base', 'Trucks', 'Truck types', 'Routes', 'Papers ready', 'Missing papers', 'Paid by'];
+  const rows = (S.leads || []).map((l) => [l.id, new Date(l.at).toLocaleString('en-KE'), l.name, l.phone, pname(l.base), l.trucks, l.types.map((t) => (typeById(t) || {}).name || t).join('; '), l.routes, l.papers.map((k) => DOCS[k] ? DOCS[k].name : k).join('; '), PAPERS.filter(([k]) => k !== 'c28' && !l.papers.includes(k)).map(([, x]) => x).join('; '), l.pay]);
+  return [head, ...rows];
+}
+function leadsCsv(how) {
+  const csv = leadsRows().map((r) => r.map((c) => { const t = String(c ?? ''); return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; }).join(',')).join('\r\n');
+  if (how === 'copy') {
+    try { navigator.clipboard.writeText(csv).then(() => toast('Copied. Paste into Google Sheets or Excel.'), () => toast('Copy was blocked. Use Download instead.')); } catch (e) { toast('Copy was blocked. Use Download instead.'); }
+    return;
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'mizigohub-pilot-signups-' + isoDate(new Date()) + '.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  toast('Downloading the spreadsheet (CSV).');
+}
+VIEWS.leads = function () {
+  const L = S.leads || [], trucks = L.reduce((n, l) => n + l.trucks, 0);
+  const ready = L.filter((l) => ['logbook', 'ntsa', 'ins', 'git'].every((k) => l.papers.includes(k))).length;
+  return `<div class="stack-m"><div class="row between"><div><h1 style="font-size:30px">Pilot sign-ups</h1><p class="mute">Truck owners who joined from the website. Goal for weeks 1–4: 30 to 50 owners.</p></div>
+    <div class="row"><button class="btn ghost sm" data-act="joinpilot">+ Add by phone call</button><button class="btn ghost sm" data-act="csv" data-how="copy">Copy for Sheets</button><button class="btn dk sm" data-act="csv" data-how="download">Download CSV</button></div></div>
+    <div class="kpis">${kpi(L.length, 'Owners signed up')}${kpi(trucks, 'Trucks offered')}${kpi(ready, 'Core papers ready')}${kpi(Math.max(0, 30 - L.length), 'To reach 30 owners')}</div>
+    <div class="list">${L.map((l) => { const miss = PAPERS.filter(([k]) => k !== 'c28' && !l.papers.includes(k)).map(([, x]) => x); return `<div class="item"><div class="main"><div class="row"><span class="mono small mute">${esc(l.id)}</span><b>${esc(l.name)}</b>${pill('info', l.trucks + ' truck' + (l.trucks === 1 ? '' : 's'))}</div>
+      <span class="small">${esc(l.phone)} · based in ${esc(pname(l.base))} · paid by ${esc(l.pay)} · ${ago(l.at)}</span>
+      <span class="small mute">${esc(l.types.map((t) => (typeById(t) || {}).name || t).join(', '))}${l.routes ? ' · ' + esc(l.routes) : ''}</span>
+      <span class="small" style="color:${miss.length ? 'var(--warn)' : 'var(--ok)'}">${miss.length ? 'Still needs: ' + esc(miss.join(', ')) : 'All papers ready'}</span></div>
+      <div class="side"><a class="btn ghost sm" href="https://wa.me/${esc(('254' + digits(l.phone)).slice(-12))}" target="_blank" rel="noopener">WhatsApp</a></div></div>`; }).join('') || '<p class="empty">No sign-ups yet. Share the website link at truck stops and yards.</p>'}</div></div>`;
+};
 VIEWS.accounts = function () {
   const sec = (title, rows) => `<section class="card stack-s"><h3>${esc(title)} (${rows.length})</h3>${rows.join('') || '<p class="small mute">None.</p>'}</section>`;
   const row = (a, b) => `<div class="item" style="padding:10px 12px"><div class="main"><b>${a}</b><span class="small mute">${b}</span></div></div>`;
@@ -1105,9 +1225,9 @@ function docsModal(id) {
   const t = S.trucks.find((x) => x.id === id);
   const keys = requiredDocs(t);
   modal(`<form id="docsForm" data-id="${t.id}" class="stack-m"><div class="row between"><h2>Documents · <span class="plate">${esc(t.reg)}</span></h2><button type="button" class="btn ghost sm" data-act="close">✕</button></div>
-    <p class="small mute">Enter each document's expiry date. In the live system the date is read from the uploaded photo or PDF and checked against NTSA, KRA and the insurer automatically.</p>
+    <p class="small mute">Enter the logbook number and each document's expiry date. In the live system the date is read from the uploaded photo or PDF and checked against NTSA, KRA and the insurer automatically.</p>
     <div class="field"><label for="dLic">Licence type</label><select id="dLic">${Object.entries(LIC).map(([k, l]) => `<option value="${k}" ${t.licence === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
-    <div class="grid2">${Object.keys(DOCS).map((k) => `<div class="field ${keys.includes(k) ? '' : 'hidden'}" data-doc="${k}"><label for="d-${k}">${esc(DOCS[k].name)}</label><input id="d-${k}" type="date" value="${esc((t.docs || {})[k] || '')}"></div>`).join('')}</div>
+    <div class="grid2">${Object.keys(DOCS).map((k) => `<div class="field ${keys.includes(k) ? '' : 'hidden'}" data-doc="${k}"><label for="d-${k}">${esc(DOCS[k].name)}</label><input id="d-${k}" type="${k === 'logbook' ? 'text' : 'date'}" ${k === 'logbook' ? 'placeholder="Logbook number"' : ''} value="${esc((t.docs || {})[k] || '')}"></div>`).join('')}</div>
     <button class="btn pri" type="submit">Save & check automatically</button></form>`);
 }
 function addTruckModal() {
@@ -1126,7 +1246,8 @@ function addDriverModal() {
   modal(`<form id="driverForm" class="stack-m"><div class="row between"><h2>Add a driver</h2><button type="button" class="btn ghost sm" data-act="close">✕</button></div>
     <div class="field"><label for="nName">Full name</label><input id="nName"></div>
     <div class="grid2"><div class="field"><label for="nPhone">Phone</label><input id="nPhone" type="tel"></div><div class="field"><label for="nClass">Licence class</label><select id="nClass"><option>C</option><option selected>CE</option><option>B</option></select></div></div>
-    <div class="field"><label for="nExp">Licence expiry</label><input id="nExp" type="date" value="${isoDate(addDays(new Date(), 365))}"></div>
+    <div class="grid2"><div class="field"><label for="nExp">Licence expiry</label><input id="nExp" type="date" value="${isoDate(addDays(new Date(), 365))}"></div>
+    <div class="field"><label for="nGc">Certificate of Good Conduct valid to</label><input id="nGc" type="date"><p class="xs mute" style="margin-top:4px">Required before the driver can be paired. Renew every 12 months.</p></div></div>
     <p id="nErr" class="note bad small hidden"></p>
     <p class="small mute">The driver gets a phone login showing only their truck and trip.</p>
     <button class="btn pri" type="submit">Add driver</button></form>`);
@@ -1193,7 +1314,7 @@ function signup(e) {
   if (role === 'FLEET') S.companies.push({ ...base, manager: name, base: 'C-Nairobi' });
   if (role === 'OWNER_OPERATOR') S.operators.push(base);
   if (role === 'DISPATCHER') S.dispatchers.push({ ...base, clients: [], earned: 0 });
-  if (role === 'DRIVER') S.drivers.push({ ...base, company: v('suCompany'), truck: null, licence: 'CE', licExp: isoDate(addDays(new Date(), 365)) });
+  if (role === 'DRIVER') S.drivers.push({ ...base, company: v('suCompany'), truck: null, licence: 'CE', licExp: isoDate(addDays(new Date(), 365)), gcExp: null });
   save();
   enter({ role, id, name });
   toast('Welcome to MizigoHub, ' + name + '!');
@@ -1285,6 +1406,10 @@ document.addEventListener('click', (e) => {
     case 'boardmode': ui.boardMode = el.dataset.v; return render();
     case 'truckfilter': ui.truckFilter = el.dataset.v; return render();
     case 'bookpost': return bookPostModal(id, el.dataset.truck);
+    case 'bid': return bidModal(id);
+    case 'acceptbid': { const sp = acceptBid(id, el.dataset.bid); refresh(); return sp && showPass(sp, 'Bid accepted · escrow funded'); }
+    case 'joinpilot': return pilotModal();
+    case 'csv': return leadsCsv(el.dataset.how);
     case 'confirmpost': { const tid = document.getElementById('bpTruck').value; const sp = bookPost(id, tid, me().role === 'DISPATCHER'); closeModal(); refresh(); return sp && showPass(sp, 'Cargo booked'); }
     case 'deskpost': ui.deskPost = id; return render();
     case 'connect': { const sp = bookPost(el.dataset.post, el.dataset.truck, true); ui.deskPost = null; refresh(); return sp && toast('Connected! ' + sp.pass + ' — you are paid ' + kes(split(sp.price, true).dispatcher) + ' when the truck is loaded.'); }
@@ -1336,13 +1461,23 @@ document.addEventListener('submit', (e) => {
   if (f.id === 'loginForm') return login(e);
   e.preventDefault();
   const v = (id) => (document.getElementById(id) || {}).value || '';
+  if (f.id === 'bidForm') {
+    const p = S.posts.find((x) => x.id === f.dataset.id), amt = Number(v('bdAmt')), err = document.getElementById('bdErr');
+    const msg = !(amt >= 1000) ? 'Enter your bid in KES.' : amt > p.offer * 2 ? 'That is more than twice the guide price. Check the amount.' : '';
+    err.textContent = msg; err.classList.toggle('hidden', !msg); if (msg) return;
+    const mine = p.bids.find((b) => b.by === me().id);
+    if (mine) { mine.amount = amt; mine.truck = v('bdTruck'); mine.at = Date.now(); }
+    else p.bids.push({ id: uid('BD'), truck: v('bdTruck'), amount: amt, by: me().id, byName: me().name, at: Date.now() });
+    closeModal(); refresh(); return toast('Bid sent: ' + kes(amt) + '. The shipper sees it now.');
+  }
+  if (f.id === 'pilotForm') return savePilot(f);
   if (f.id === 'postForm') {
     const err = document.getElementById('pErr');
     const title = v('pTitle').trim(), tons = Number(v('pTons')), offer = Number(v('pOffer'));
     const msg = title.length < 3 ? 'Describe the cargo (at least 3 letters).' : !(tons > 0) ? 'Enter the weight in tons.' : v('pFrom') === v('pTo') ? 'Pickup and drop-off must be different.' : tons > typeById(v('pType')).capT ? 'That truck is too small for this weight.' : !(offer >= 1000) ? 'Enter your offer in KES.' : '';
     err.textContent = msg; err.classList.toggle('hidden', !msg); if (msg) return;
-    S.posts.unshift({ id: 'CG-' + Math.floor(300 + Math.random() * 699), title, kind: v('pKind'), tons, from: v('pFrom'), to: v('pTo'), offer, type: v('pType'), shipper: me().id, status: 'OPEN', truck: null, bookedBy: null, posted: Date.now() });
-    refresh(); return toast('Posted. Truck owners and dispatchers can now book it.');
+    S.posts.unshift({ id: 'CG-' + Math.floor(300 + Math.random() * 699), title, kind: v('pKind'), tons, from: v('pFrom'), to: v('pTo'), offer, type: v('pType'), shipper: me().id, pricing: tons >= 7 ? 'RFQ' : 'FIXED', bids: [], status: 'OPEN', truck: null, bookedBy: null, posted: Date.now() });
+    refresh(); return toast(tons >= 7 ? 'Posted for bids. Verified fleets near the pickup were notified.' : 'Posted at a fixed price. Truck owners can book it now.');
   }
   if (f.id === 'docsForm') {
     const t = S.trucks.find((x) => x.id === f.dataset.id);
@@ -1369,7 +1504,7 @@ document.addEventListener('submit', (e) => {
     const err = document.getElementById('nErr');
     const msg = v('nName').trim().length < 2 ? 'Enter the driver\'s name.' : digits(v('nPhone')).length < 9 ? 'Enter a valid phone number.' : '';
     err.textContent = msg; err.classList.toggle('hidden', !msg); if (msg) return;
-    S.drivers.push({ id: uid('DR'), name: v('nName').trim(), phone: v('nPhone').trim(), company: me().id, truck: null, licence: v('nClass'), licExp: v('nExp') });
+    S.drivers.push({ id: uid('DR'), name: v('nName').trim(), phone: v('nPhone').trim(), company: me().id, truck: null, licence: v('nClass'), licExp: v('nExp'), gcExp: v('nGc') || null });
     closeModal(); refresh(); return toast('Driver added. Pair them with a truck below.');
   }
 });
