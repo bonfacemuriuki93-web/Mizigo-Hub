@@ -22,6 +22,7 @@ MIZIGO HUB connects shippers (manufacturers, distributors, clearing agents, SMEs
 
 ## Repository layout
 
+- `prototype/investor-demo.html`: guided, clickable investor demo. One 40ft container from Mombasa to Nairobi: shipper posts the load, verified fleets bid, escrow is funded by M-Pesa, the driver loads and seals, live tracking through Mariakani and Athi River weighbridges, a signed ePOD releases payment, and the fleet owner takes a return load. Ends with unit economics and a sample rate card. Has auto-play for presenting. Mock data only, no backend.
 - `prototype/index.html`: interactive single-file demo of the shipper, fleet, dispatcher and driver views. Open it in a browser, no build step needed.
 
 ## Roadmap
