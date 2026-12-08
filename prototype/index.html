@@ -126,6 +126,15 @@ main.app{padding:24px 0 60px}
 .truck .u{font-size:14px;color:var(--mute)}
 .truck .a{font-size:13px;font-weight:600}
 .truck .rec{position:absolute;top:10px;right:10px}
+.wa{border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#EFE7DD}
+.wahd{background:#075E54;color:#fff;padding:10px 14px;display:grid;gap:2px}.wahd span{font-size:12px;opacity:.85}
+.wabody{display:flex;flex-direction:column;gap:8px;padding:12px;max-height:46vh;overflow:auto}
+.wab{max-width:85%;padding:8px 10px 18px;border-radius:10px;position:relative;font-size:14px;line-height:1.4;box-shadow:0 1px 1px rgba(0,0,0,.08);display:grid;gap:6px}
+.wab.in{background:#fff;align-self:flex-start;border-top-left-radius:2px}.wab.out{background:#D9FDD3;align-self:flex-end;border-top-right-radius:2px}
+.wab time{position:absolute;right:8px;bottom:3px;font-size:10px;color:#667781}.wab img{max-width:220px;max-height:160px;border-radius:6px;object-fit:cover}
+.wachk{list-style:none;margin:0;padding:6px 8px;background:var(--paper);border-radius:8px;font-size:13px;display:grid;gap:2px}
+.wachk .ok{color:var(--ok)}.wachk .bad{color:var(--bad);font-weight:600}.wachk .skip{color:var(--mute)}
+.linkbtn{background:none;border:0;padding:0;color:var(--or2);text-decoration:underline;font:inherit;cursor:pointer;min-height:0}
 .pchecks{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 12px;max-height:220px;overflow:auto;padding:4px 2px}
 .pchecks label{display:flex;gap:8px;align-items:center;font-weight:500;font-size:14px;margin:0}
 .pchecks input{width:18px;min-height:18px}
@@ -445,7 +454,8 @@ function seedBase() {
       { id:'TK9', reg:'KDQ 207A', type:'PU15', owner:'IND', ownerId:'OO1', ownerName:'Mary Wambui', licence:'LOCAL', loc:'C-Nairobi', status:'AVAILABLE', docs: allDocs(200, { gc: d(90) }) },
       { id:'TK10', reg:'KDT 552C', type:'REF3', owner:'CO-RVH', licence:'LOCAL', loc:'C-Nairobi', status:'AVAILABLE', docs: allDocs(30) },
       { id:'TK11', reg:'KDJ 330H', type:'C40', owner:'CO-MCL', licence:'TRANSIT', loc:'T-Mombasa Port (Kilindini)', status:'ON_TRIP', docs: allDocs(110, { c28: d(180), comesa: d(160) }) },
-      { id:'TK12', reg:'KDU 118E', type:'BOX10', owner:'IND', ownerId:'OO2', ownerName:'Joseph Otieno', licence:'LOCAL', loc:'C-Nairobi', status:'AVAILABLE', docs: allDocs(95, { gc: d(240) }) }
+      { id:'TK12', reg:'KDU 118E', type:'BOX10', owner:'IND', ownerId:'OO2', ownerName:'Joseph Otieno', licence:'LOCAL', loc:'C-Nairobi', status:'AVAILABLE', docs: allDocs(95, { gc: d(240) }) },
+      { id:'TK13', reg:'KDV 640L', type:'TIP15', owner:'CO-RVH', licence:'LOCAL', loc:'C-Nakuru', status:'AVAILABLE', docs: { logbook: 'LB-482377', ntsa: d(-6), ins: d(150) } }
     ],
     drivers: [
       { id:'DR1', name:'David Kamau', phone:'+254 712 118 204', company:'CO-MCL', truck:'TK1', licence:'CE', licExp: d(400), gcExp: d(300) },
@@ -454,7 +464,8 @@ function seedBase() {
       { id:'DR4', name:'Hassan Omar', phone:'+254 745 201 776', company:'CO-MCL', truck:'TK4', licence:'CE', licExp: d(25), gcExp: d(-12) },
       { id:'DR5', name:'Brian Mutua', phone:'+254 708 990 115', company:'CO-SBT', truck:'TK8', licence:'CE', licExp: d(500), gcExp: d(330) },
       { id:'DR6', name:'Ruth Achieng', phone:'+254 790 330 448', company:'CO-RVH', truck:'TK10', licence:'C', licExp: d(180), gcExp: d(20) },
-      { id:'DR7', name:'Paul Njoroge', phone:'+254 711 870 332', company:'CO-MCL', truck:'TK11', licence:'CE', licExp: d(260), gcExp: d(280) }
+      { id:'DR7', name:'Paul Njoroge', phone:'+254 711 870 332', company:'CO-MCL', truck:'TK11', licence:'CE', licExp: d(260), gcExp: d(280) },
+      { id:'DR8', name:'Kevin Odhiambo', phone:'+254 757 402 913', company:'CO-RVH', truck:null, licence:'CE', licExp: d(600), gcExp: null }
     ],
     shippers: [
       { id:'SH1', name:'Savannah Fresh Produce Ltd', phone:'+254 712 509 311', email:'dispatch@savannahfresh.co.ke', county:'C-Nakuru', source:'Sample account' },
@@ -586,6 +597,107 @@ function driverIssues(d) {
   if (!d.gcExp) out.push('Certificate of Good Conduct missing');
   else if (daysUntil(d.gcExp) < 0) out.push('Certificate of Good Conduct expired');
   return out;
+}
+// ================= WHATSAPP DOCUMENT REQUESTS =================
+// When a paper is missing or expired, MizigoHub messages the right person on WhatsApp.
+// They reply with a photo or PDF; the system reads it and checks it is the right, valid document.
+// Live system: WhatsApp Business (Cloud API) template message out, media webhook in, OCR + registry checks.
+const REQ_DOCS = {
+  logbook: { look: 'the vehicle logbook (first page, showing the number plate)', reg: 'NTSA logbook records (eCitizen)', valid: 'logbook' },
+  ntsa:    { look: 'the NTSA inspection certificate or windscreen sticker', reg: 'NTSA inspection records', valid: 365 },
+  ins:     { look: 'the commercial insurance certificate', reg: 'AKI digital motor certificate (DMVIC)', valid: 365 },
+  git:     { look: 'the goods-in-transit insurance certificate', reg: 'the insurer', valid: 365 },
+  c28:     { look: 'the KRA C28 transit licence', reg: 'KRA customs records', valid: 365 },
+  comesa:  { look: 'the COMESA Yellow Card', reg: 'the National Yellow Card Bureau', valid: 365 },
+  epra:    { look: 'the EPRA petroleum transport licence', reg: 'the EPRA licence register', valid: 365 },
+  nema:    { look: 'the NEMA licence', reg: 'the NEMA licence register', valid: 365 },
+  dvs:     { look: 'the livestock movement permit', reg: 'the Directorate of Veterinary Services', valid: 30 },
+  abn:     { look: 'the KeNHA abnormal load permit', reg: 'KeNHA permit records', valid: 90 },
+  gc:      { look: 'your Certificate of Good Conduct (with the eCitizen code)', reg: 'DCI certificate check (eCitizen)', valid: 365, person: true },
+  drvgc:   { name: 'Driver Certificate of Good Conduct', look: 'your Certificate of Good Conduct (with the eCitizen code)', reg: 'DCI certificate check (eCitizen)', valid: 365, person: true },
+  drvlic:  { name: 'Driving licence', look: 'the front of your smart driving licence', reg: 'NTSA driving licence records', valid: 1095, person: true }
+};
+const reqName = (k) => REQ_DOCS[k].name || DOCS[k].name;
+const WA_SAMPLES = [
+  ['good', 'Correct document'], ['wrong', 'Wrong document'], ['expired', 'Expired copy'], ['other', 'Another truck’s'], ['blurry', 'Blurry photo']
+];
+const waNum = (ph) => ('254' + digits(ph)).slice(-12);
+function reqTarget(r) {
+  if (r.driver) { const d = S.drivers.find((x) => x.id === r.driver) || {}; return { name: d.name || 'Driver', phone: d.phone || '' }; }
+  const t = S.trucks.find((x) => x.id === r.truck) || {};
+  if (t.owner === 'IND') { const o = S.operators.find((x) => x.id === t.ownerId) || {}; return { name: o.name || t.ownerName || 'Owner', phone: o.phone || '' }; }
+  const co = S.companies.find((c) => c.id === t.owner) || {};
+  return { name: co.manager || co.name || 'Fleet manager', phone: co.phone || '' };
+}
+function reqAsk(r, why) {
+  const t = S.trucks.find((x) => x.id === r.truck) || {}, to = reqTarget(r), first = to.name.split(' ')[0];
+  const subject = r.driver ? 'you can’t be assigned to trips' : 'truck ' + t.reg + ' can’t take bookings';
+  return 'Hi ' + first + ', this is MizigoHub. ' + subject.charAt(0).toUpperCase() + subject.slice(1) + ' because ' + (r.driver ? 'your ' + (r.key === 'drvgc' ? 'Certificate of Good Conduct' : 'driving licence') : 'the ' + reqName(r.key)) + ' is ' + why + '. Please reply here with a clear photo or PDF of ' + REQ_DOCS[r.key].look + '. We check it automatically and unblock ' + (r.driver ? 'you' : 'the truck') + ' straight away.';
+}
+const reqOpen = (r) => r.status === 'SENT' || r.status === 'REJECTED' || r.status === 'REVIEW';
+// Creates a request for every missing or expired paper that has none open, and closes requests that were fixed another way.
+function syncDocRequests() {
+  const first = !S.docReqs;
+  S.docReqs = S.docReqs || [];
+  const need = [];
+  S.trucks.forEach((t) => compliance(t).docs.forEach((d) => { if (d.state === 'missing' || d.state === 'expired') need.push({ truck: t.id, key: d.key, why: d.state }); }));
+  S.drivers.forEach((d) => {
+    if (!d.gcExp || daysUntil(d.gcExp) < 0) need.push({ truck: d.truck, driver: d.id, key: 'drvgc', why: d.gcExp ? 'expired' : 'missing' });
+    if (!d.licExp || daysUntil(d.licExp) < 0) need.push({ truck: d.truck, driver: d.id, key: 'drvlic', why: d.licExp ? 'expired' : 'missing' });
+  });
+  const same = (r, n) => r.key === n.key && (n.driver ? r.driver === n.driver : r.truck === n.truck && !r.driver);
+  need.forEach((n) => {
+    if (S.docReqs.some((r) => reqOpen(r) && same(r, n))) return;
+    const r = { id: uid('WA'), truck: n.truck || null, driver: n.driver || null, key: n.key, status: 'SENT', tries: 0, at: Date.now(), chat: [] };
+    r.chat.push({ from: 'bot', text: reqAsk(r, n.why), at: r.at });
+    if (first) { r.at -= 3 * 36e5; r.chat[0].at = r.at; }
+    S.docReqs.unshift(r);
+  });
+  S.docReqs.forEach((r) => { if (reqOpen(r) && !need.some((n) => same(r, n))) { r.status = 'CLOSED'; r.chat.push({ from: 'bot', text: 'Thanks, this paper was updated on the website. Nothing more needed here.', at: Date.now() }); } });
+}
+function reqsForTruck(id) { return (S.docReqs || []).filter((r) => (r.truck === id || (r.driver && (S.drivers.find((d) => d.id === r.driver) || {}).truck === id)) && reqOpen(r)); }
+function reqPill(r) { return r.status === 'VERIFIED' ? pill('ok', 'Verified') : r.status === 'REJECTED' ? pill('bad', 'Wrong file — asked again') : r.status === 'REVIEW' ? pill('warn', 'Needs a person to check') : r.status === 'CLOSED' ? pill('info', 'Closed') : pill('warn', 'Waiting for reply'); }
+// Reads the reply and runs the checks. `kind` is a demo sample, or a real file the user attached.
+function checkReply(r, kind, file) {
+  const t = S.trucks.find((x) => x.id === r.truck) || {}, drv = r.driver ? S.drivers.find((d) => d.id === r.driver) : null, spec = REQ_DOCS[r.key];
+  const person = drv ? drv.name : t.owner === 'IND' ? truckOwnerName(t) : null;
+  const wrongKey = r.key === 'ins' ? 'git' : r.key === 'git' ? 'ins' : r.key === 'ntsa' ? 'ins' : r.key === 'drvlic' ? 'drvgc' : r.key === 'drvgc' || r.key === 'gc' ? 'drvlic' : 'ntsa';
+  const expiry = spec.valid === 'logbook' ? null : isoDate(addDays(new Date(), spec.valid));
+  const fileOk = file ? (/^image\//.test(file.type) || file.type === 'application/pdf') : kind !== 'blurry';
+  const checks = [
+    { label: 'File can be read', ok: fileOk, why: file && !fileOk ? 'That file is not a photo or PDF.' : 'The photo is too blurry to read. Take it again in good light, flat, with all four corners showing.' },
+    { label: 'It is the ' + reqName(r.key), ok: kind !== 'wrong', why: 'This looks like the ' + reqName(wrongKey) + ', not the ' + reqName(r.key) + '.' },
+    spec.person && person ? { label: 'Name matches ' + person, ok: kind !== 'other', why: 'The name on this document is not ' + person + '.' }
+      : { label: 'Number plate matches ' + (t.reg || ''), ok: kind !== 'other', why: 'This document is for a different number plate, not ' + t.reg + '.' },
+    { label: spec.valid === 'logbook' ? 'Logbook number read' : 'Still valid', ok: kind !== 'expired', why: 'This copy expired on ' + niceDate(isoDate(addDays(new Date(), -40))) + '. Send the renewed one.' },
+    { label: 'Confirmed with ' + spec.reg, ok: true, why: '' }
+  ];
+  const fail = checks.findIndex((c) => !c.ok);
+  checks.forEach((c, i) => { c.state = fail === -1 || i < fail ? 'ok' : i === fail ? 'bad' : 'skip'; });
+  return { checks, ok: fail === -1, why: fail === -1 ? '' : checks[fail].why, expiry, number: spec.valid === 'logbook' ? 'LB-' + (480000 + Math.floor(Math.random() * 9000)) : null };
+}
+function receiveReply(r, kind, file) {
+  const label = file ? file.name : (WA_SAMPLES.find(([k]) => k === kind) || [, 'Photo'])[1];
+  r.chat.push({ from: 'them', text: (file && /^image\//.test(file.type) ? '📷 ' : '📄 ') + label, file: true, img: file && /^image\//.test(file.type) ? URL.createObjectURL(file) : null, at: Date.now() });
+  r.tries += 1; r.status = 'CHECKING';
+  const res = checkReply(r, kind, file);
+  r.last = res.checks.map((c) => ({ label: c.label, state: c.state }));
+  if (res.ok) {
+    const t = S.trucks.find((x) => x.id === r.truck), drv = r.driver ? S.drivers.find((d) => d.id === r.driver) : null;
+    if (drv) { if (r.key === 'drvgc') drv.gcExp = res.expiry; else drv.licExp = res.expiry; }
+    else { t.docs = t.docs || {}; t.docs[r.key] = res.number || res.expiry; }
+    r.status = 'VERIFIED'; r.doneAt = Date.now();
+    const tt = t || (drv && S.trucks.find((x) => x.id === drv.truck));
+    const left = tt ? compliance(tt).reasons : [];
+    r.chat.push({ from: 'bot', text: '✅ Verified: ' + reqName(r.key) + (res.expiry ? ', valid to ' + niceDate(res.expiry) : ' ' + res.number) + '. ' + (tt ? (left.length ? tt.reg + ' still needs: ' + left.join(', ') + '. We’ve asked for those too.' : tt.reg + ' is cleared and can take bookings now.') : 'You’re cleared to drive on MizigoHub.'), at: Date.now(), checks: r.last });
+  } else if (r.tries >= 3) {
+    r.status = 'REVIEW';
+    r.chat.push({ from: 'bot', text: '❌ ' + res.why + ' After three tries we’ve passed this to the MizigoHub team. Someone will call you today.', at: Date.now(), checks: r.last });
+  } else {
+    r.status = 'REJECTED';
+    r.chat.push({ from: 'bot', text: '❌ ' + res.why + ' Please send ' + REQ_DOCS[r.key].look + '.', at: Date.now(), checks: r.last });
+  }
+  return r;
 }
 function needsDriver(t) { return t.owner !== 'IND' && !S.drivers.some((d) => d.truck === t.id); }
 function canCarry(t, mode) {
@@ -724,7 +836,7 @@ const TABS = {
   OWNER_OPERATOR: [['mytruck', 'My truck'], ['board', 'Cargo board'], ['returns', 'Return loads']],
   DRIVER: [['driver', 'My trip']],
   DISPATCHER: [['desk', 'Matching desk'], ['earnings', 'My earnings']],
-  SUPER_ADMIN: [['overview', 'Overview'], ['leads', 'Pilot sign-ups'], ['trucks', 'Trucks & documents'], ['shipments', 'Shipments'], ['accounts', 'Accounts'], ['board', 'Cargo board'], ['alerts', 'Breakdowns']]
+  SUPER_ADMIN: [['overview', 'Overview'], ['leads', 'Pilot sign-ups'], ['trucks', 'Trucks & documents'], ['docreqs', 'WhatsApp documents'], ['shipments', 'Shipments'], ['accounts', 'Accounts'], ['board', 'Cargo board'], ['alerts', 'Breakdowns']]
 };
 const ui = { tab: null, book: null, boardMode: 'ALL', truckFilter: 'ALL', deskPost: null, phoneDriver: null, otp: null, authMode: 'SIGNUP' };
 const me = () => S.session || {};
@@ -765,6 +877,7 @@ function truckCard(t, extra) {
       <span class="small mute">${esc(truckOwnerName(t))} · at ${esc(pname(t.loc))} · ${t.owner === 'IND' ? 'Owner drives' : drv ? 'Driver: ' + esc(drv.name) : 'No driver assigned'}</span>
       ${c.note ? `<span class="small" style="color:var(--warn)">${esc(c.note)}</span>` : ''}
       ${c.blocked && c.reasons.length ? `<span class="small" style="color:var(--bad)">Can't be booked: ${esc(c.reasons.join(', '))}</span>` : ''}
+      ${(() => { const rq = reqsForTruck(t.id); return rq.length && me().role !== 'SHIPPER' ? `<span class="small">\uD83D\uDCF2 Asked on WhatsApp: ${rq.map((r) => `<button type="button" class="linkbtn" data-act="wachat" data-id="${r.id}">${esc(reqName(r.key))}</button>`).join(', ')}</span>` : ''; })()}
       ${docPills(t)}
     </div><div class="side">${extra || ''}</div></div>`;
 }
@@ -793,8 +906,9 @@ function logout() {
 function renderTabs() {
   const s = me();
   const open = S.breakdowns.filter((b) => b.status === 'OPEN' && (s.role === 'SUPER_ADMIN' || b.company === s.id)).length;
+  const review = (S.docReqs || []).filter((r) => r.status === 'REVIEW').length;
   document.getElementById('tabs').innerHTML = TABS[s.role].map(([k, l]) =>
-    `<button type="button" class="${k === ui.tab ? 'on' : ''}" data-act="tab" data-tab="${k}">${esc(l)}${k === 'alerts' && open ? `<span class="cnt">${open}</span>` : ''}</button>`).join('');
+    `<button type="button" class="${k === ui.tab ? 'on' : ''}" data-act="tab" data-tab="${k}">${esc(l)}${k === 'alerts' && open ? `<span class="cnt">${open}</span>` : ''}${k === 'docreqs' && review ? `<span class="cnt">${review}</span>` : ''}</button>`).join('');
 }
 function go(tab) { ui.tab = tab; renderTabs(); render(); window.scrollTo(0, 0); }
 function render() {
@@ -804,7 +918,7 @@ function render() {
   if (ui.tab === 'book') updateBook();
   if (ui.tab === 'post') updatePostHint();
 }
-function refresh() { save(); renderTabs(); render(); }
+function refresh() { syncDocRequests(); save(); renderTabs(); render(); }
 
 // ================= SHIPPER: BOOK A TRUCK =================
 function bookState() {
@@ -1008,6 +1122,7 @@ VIEWS.fleet = function () {
     ${expiring ? `<p class="note warn">${expiring} truck(s) have documents expiring within 30 days. Renew early so they are not blocked.</p>` : ''}
     <section class="stack-m"><div class="row between"><h2>Trucks</h2><button class="btn dk sm" type="button" data-act="addtruck">+ Add a truck</button></div>
       <div class="list">${trucks.map((t) => truckCard(t, `<button class="btn ghost sm" data-act="docs" data-id="${t.id}">Update documents</button>`)).join('')}</div></section>
+    ${reqSection(myReqs(), 'When a paper is missing or expired, MizigoHub asks on WhatsApp: truck papers go to you, the Good Conduct and licence go to the driver. They reply with a photo or PDF and we check it is the right, valid document.')}
     <section class="stack-m"><div class="row between"><h2>Drivers</h2><button class="btn dk sm" type="button" data-act="adddriver">+ Add a driver</button></div>
       <p class="small mute">Pair each driver with a truck. Once paired, the driver sees only their truck and trip on the phone app.</p>
       <div class="list">${drivers.map((d) => { const n = daysUntil(d.licExp); return `<div class="item"><div class="main"><b>${esc(d.name)}</b><span class="small mute">${esc(d.phone)} · licence class ${esc(d.licence)} · ${(() => { const g = d.gcExp ? daysUntil(d.gcExp) : null; return g === null ? '<b style="color:var(--bad)">Good Conduct missing</b> · ' : g < 0 ? '<b style="color:var(--bad)">Good Conduct expired</b> · ' : g <= 30 ? '<b style="color:var(--warn)">Good Conduct expires in ' + g + ' d</b> · ' : 'Good Conduct ✓ · '; })()}${n < 0 ? '<b style="color:var(--bad)">licence expired</b>' : n <= 30 ? '<b style="color:var(--warn)">licence expires in ' + n + ' d</b>' : 'licence valid to ' + niceDate(d.licExp)}</span></div>
@@ -1045,6 +1160,7 @@ VIEWS.mytruck = function () {
   return `<div class="stack-l"><div><h1 style="font-size:30px">My truck</h1><p class="mute">You own and drive your truck. Keep your papers valid so shippers can book you.</p></div>
     ${trucks.map((t) => `<div class="layout"><div class="list">${truckCard(t, `<button class="btn ghost sm" data-act="docs" data-id="${t.id}">Update documents</button>`)}</div><div>${phone(null, t.id)}</div></div>`).join('') || '<p class="empty">No truck yet.</p>'}
     <div><button class="btn dk" data-act="addtruck">+ Add a truck</button></div>
+    ${reqSection(myReqs(), 'If a paper is missing or expired we message you on WhatsApp. Reply with a photo or PDF and we check it automatically.')}
     <section class="card stack-m"><h2>Hire a remote dispatcher</h2><p class="small mute">Too busy driving to look for loads? A dispatcher finds cargo for you and earns 3.5% of each job they match, paid when your truck is loaded.</p>
       <div class="list">${S.dispatchers.map((dp) => { const on = hired.includes(dp); return `<div class="item"><div class="main"><b>${esc(dp.name)}</b><span class="small mute">${esc(dp.phone)} · manages ${dp.clients.length} truck(s)</span></div><div class="side"><button class="btn ${on ? 'ok' : 'ghost'} sm" data-act="hire" data-id="${dp.id}">${on ? 'Hired ✓ (stop)' : 'Hire'}</button></div></div>`; }).join('')}</div></section></div>`;
 };
@@ -1127,6 +1243,66 @@ VIEWS.trucks = function () {
     <div class="list">${list.map((t) => truckCard(t, `<button class="btn ghost sm" data-act="docs" data-id="${t.id}">Documents</button><button class="btn ${t.suspended ? 'ok' : 'danger'} sm" data-act="suspend" data-id="${t.id}">${t.suspended ? 'Reinstate' : 'Suspend'}</button>`)).join('') || '<p class="empty">No trucks in this filter.</p>'}</div></div>`;
 };
 VIEWS.shipments = function () { return `<div class="stack-m"><h1 style="font-size:30px">All shipments</h1>${S.shipments.map((sp) => shipmentCard(sp, false)).join('') || '<p class="empty">None yet.</p>'}</div>`; };
+// ================= WHATSAPP CHAT + REQUEST LISTS =================
+function reqRow(r) {
+  const t = S.trucks.find((x) => x.id === r.truck), to = reqTarget(r), last = r.chat[r.chat.length - 1];
+  return `<div class="item"><div class="main"><div class="row">${t ? `<span class="plate">${esc(t.reg)}</span>` : ''}<b>${esc(reqName(r.key))}</b>${reqPill(r)}</div>
+    <span class="small mute">WhatsApp to ${esc(to.name)} · ${esc(to.phone)} · sent ${ago(r.at)}${r.tries ? ' · ' + r.tries + ' repl' + (r.tries === 1 ? 'y' : 'ies') : ''}</span>
+    <span class="small" style="opacity:.8">${esc(last.from === 'bot' ? 'MizigoHub: ' : to.name.split(' ')[0] + ': ')}${esc(last.text.length > 110 ? last.text.slice(0, 110) + '…' : last.text)}</span></div>
+    <div class="side"><button class="btn ${reqOpen(r) ? 'pri' : 'ghost'} sm" type="button" data-act="wachat" data-id="${r.id}">Open chat</button></div></div>`;
+}
+function reqSection(list, intro) {
+  const open = list.filter(reqOpen), done = list.filter((r) => !reqOpen(r)).slice(0, 6);
+  return `<section class="stack-m"><div class="row between"><h2>Missing documents on WhatsApp</h2>${open.length ? pill('warn', open.length + ' waiting') : pill('ok', 'Nothing missing')}</div>
+    <p class="small mute">${intro}</p>
+    <div class="list">${open.map(reqRow).join('') || '<p class="empty">No papers missing. When one is, we ask for it on WhatsApp automatically.</p>'}</div>
+    ${done.length ? `<details><summary class="small">Finished requests (${done.length})</summary><div class="list" style="margin-top:8px">${done.map(reqRow).join('')}</div></details>` : ''}</section>`;
+}
+function myReqs() {
+  const s = me(), ids = myTrucks().map((t) => t.id);
+  return (S.docReqs || []).filter((r) => ids.includes(r.truck) || (r.driver && (S.drivers.find((d) => d.id === r.driver) || {}).company === s.id));
+}
+function waModal(id) {
+  const r = (S.docReqs || []).find((x) => x.id === id); if (!r) return;
+  const to = reqTarget(r), t = S.trucks.find((x) => x.id === r.truck), first = to.name.split(' ')[0];
+  const chk = (c) => `<li class="${c.state}">${c.state === 'ok' ? '✓' : c.state === 'bad' ? '✗' : '–'} ${esc(c.label)}</li>`;
+  const bub = (m) => `<div class="wab ${m.from === 'bot' ? 'in' : 'out'}">${m.img ? `<img src="${esc(m.img)}" alt="Attached photo">` : ''}<span>${esc(m.text)}</span>${m.checks ? `<ul class="wachk">${m.checks.map(chk).join('')}</ul>` : ''}<time>${new Date(m.at).toLocaleTimeString('en-KE', { hour: '2-digit', minute: '2-digit' })}</time></div>`;
+  const admin = me().role === 'SUPER_ADMIN';
+  modal(`<div class="stack-m" id="waChat" data-id="${r.id}"><div class="row between"><h2>${esc(reqName(r.key))}${t ? ` · <span class="plate">${esc(t.reg)}</span>` : ''}</h2><button class="btn ghost sm" data-act="close" aria-label="Close">✕</button></div>
+    <div class="wa"><div class="wahd"><b>${esc(to.name)}</b><span>${esc(to.phone)} · from MizigoHub WhatsApp Business</span></div>
+      <div class="wabody" id="waBody">${r.chat.map(bub).join('')}${r.status === 'CHECKING' ? '<div class="wab in"><span>Checking the document…</span></div>' : ''}</div></div>
+    ${reqOpen(r) ? `<div class="stack-s"><b class="small">Demo: reply as ${esc(first)} with an attachment</b>
+      <div class="row">${WA_SAMPLES.map(([k, l]) => `<button class="btn ghost sm" type="button" data-act="wareply" data-id="${r.id}" data-kind="${k}">📎 ${esc(k === 'other' && REQ_DOCS[r.key].person ? 'Someone else’s' : l)}</button>`).join('')}
+      <label class="btn ghost sm" style="margin:0;cursor:pointer;position:relative">📷 Attach a real file<input type="file" accept="image/*,application/pdf" data-ch="wafile" data-id="${r.id}" class="sr" style="position:absolute;width:1px;height:1px;opacity:0"></label></div>
+      <p class="xs mute">In the live system the reply arrives from WhatsApp by itself. A real file you attach here passes the checks, because this demo can't read it; the samples show what happens with a wrong or bad copy.</p></div>
+      <div class="row"><a class="btn ghost sm" href="https://wa.me/${esc(waNum(to.phone))}?text=${encodeURIComponent(r.chat[0].text)}" target="_blank" rel="noopener">Send from my own WhatsApp</a>
+      <button class="btn ghost sm" type="button" data-act="waremind" data-id="${r.id}">Send a reminder</button>
+      ${admin && r.status === 'REVIEW' ? `<button class="btn ok sm" type="button" data-act="wareply" data-id="${r.id}" data-kind="good">Checked by hand — approve</button>` : ''}</div>` : ''}</div>`);
+  const b = document.getElementById('waBody'); if (b) b.scrollTop = b.scrollHeight;
+}
+function waReply(id, kind, file) {
+  const r = (S.docReqs || []).find((x) => x.id === id); if (!r || !reqOpen(r)) return;
+  const prev = r.status;
+  r.status = 'CHECKING'; r.chat.push({ from: 'them', text: (file && /^image\//.test(file.type) ? '📷 ' : '📄 ') + (file ? file.name : (WA_SAMPLES.find(([k]) => k === kind) || [, 'Document'])[1]), img: file && /^image\//.test(file.type) ? URL.createObjectURL(file) : null, at: Date.now() });
+  waModal(id);
+  setTimeout(() => {
+    r.chat.pop(); r.status = prev;
+    receiveReply(r, kind, file);
+    // A real photo URL lives only for this page visit; don't keep it in saved data.
+    const keep = r.chat.map((m) => m.img); r.chat.forEach((m) => { delete m.img; });
+    refresh();
+    r.chat.forEach((m, i) => { if (keep[i]) m.img = keep[i]; });
+    const open = document.getElementById('waChat'); if (open && open.dataset.id === id && !document.getElementById('modal').classList.contains('hidden')) waModal(id);
+    toast(r.status === 'VERIFIED' ? reqName(r.key) + ' verified.' : r.status === 'REVIEW' ? 'Passed to the MizigoHub team to check by hand.' : 'Wrong or unreadable document. Asked again on WhatsApp.');
+  }, 1100);
+}
+VIEWS.docreqs = function () {
+  const R = S.docReqs || [];
+  const n = (s) => R.filter((r) => r.status === s).length;
+  return `<div class="stack-m"><div><h1 style="font-size:30px">WhatsApp documents</h1><p class="mute">Every missing or expired paper gets a WhatsApp message to the truck owner, fleet manager or driver. Replies are read and checked automatically; after three bad tries the case comes to you.</p></div>
+    <div class="kpis">${kpi(n('SENT') + n('REJECTED'), 'Waiting for a reply')}${kpi(n('REVIEW'), 'Need a person to check')}${kpi(n('VERIFIED'), 'Verified')}${kpi(R.length, 'Requests sent')}</div>
+    <div class="list">${R.filter((r) => r.status === 'REVIEW').concat(R.filter((r) => r.status !== 'REVIEW')).map(reqRow).join('') || '<p class="empty">No requests yet.</p>'}</div></div>`;
+};
 // ================= PILOT SIGN-UPS (Phase 1 concierge) =================
 const PAPERS = [['logbook', 'Logbook'], ['ntsa', 'NTSA inspection'], ['ins', 'Commercial insurance'], ['git', 'Goods-in-transit cover'], ['c28', 'KRA transit licence (C28, cross-border only)'], ['gc', 'Driver Good Conduct']];
 function pilotModal() {
@@ -1397,6 +1573,9 @@ document.addEventListener('click', (e) => {
     case 'ccancel': b.customFor = null; b.gpsMsg = null; return render();
     case 'pass': return showPass(S.shipments.find((x) => x.id === id));
     case 'docs': return docsModal(id);
+    case 'wachat': return waModal(id);
+    case 'wareply': return waReply(id, el.dataset.kind);
+    case 'waremind': { const r = S.docReqs.find((x) => x.id === id); r.chat.push({ from: 'bot', text: 'Reminder: we still need ' + REQ_DOCS[r.key].look + '. Reply here with a photo or PDF.', at: Date.now() }); refresh(); waModal(id); return toast('Reminder sent on WhatsApp.'); }
     case 'addtruck': return addTruckModal();
     case 'adddriver': return addDriverModal();
     case 'next': { const sp = S.shipments.find((x) => x.id === id); advance(sp); refresh(); return toast(sp.stage === 2 ? 'Loaded. 70% released to the truck; shipper can now follow the cargo.' : sp.stage === 5 ? 'Delivered! Final 30% released. Check Return loads for a trip back.' : 'Updated: ' + STAGES[sp.stage - 1]); }
@@ -1445,6 +1624,7 @@ document.addEventListener('change', (e) => {
     if (el.value) S.drivers.forEach((x) => { if (x.truck === el.value) x.truck = null; });
     d.truck = el.value || null; refresh(); return toast(el.value ? d.name + ' paired with ' + S.trucks.find((t) => t.id === el.value).reg : d.name + ' unpaired.');
   }
+  if (k === 'wafile') { const f = el.files && el.files[0]; if (f) waReply(el.dataset.id, 'good', f); return; }
   if (k === 'phonedrv') { ui.phoneDriver = el.value; return render(); }
   if (k === 'phint') return updatePostHint();
 });
@@ -1498,7 +1678,7 @@ document.addEventListener('submit', (e) => {
     S.trucks.unshift(t);
     if (s.role === 'FLEET' && v('tDrv').trim()) S.drivers.push({ id: uid('DR'), name: v('tDrv').trim(), phone: v('tDrvPh').trim(), company: s.id, truck: t.id, licence: 'CE', licExp: isoDate(addDays(new Date(), 365)) });
     closeModal(); refresh(); docsModal(t.id);
-    return toast(reg + ' added. Now add its documents.');
+    return toast(reg + ' added. Add its documents here, or the owner can send them on WhatsApp.');
   }
   if (f.id === 'driverForm') {
     const err = document.getElementById('nErr');
@@ -1514,6 +1694,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal
 // ================= START =================
 S = loadState();
 S.custom = S.custom || [];
+syncDocRequests(); save();
 try { if (localStorage.getItem('mh-big')) document.body.classList.add('big'); } catch (x) {}
 document.getElementById('roleSel').innerHTML = Object.entries(ROLES).map(([k, r]) => `<option value="${k}">${esc(r.label)}</option>`).join('');
 document.getElementById('roleSel').addEventListener('change', syncAuth);
