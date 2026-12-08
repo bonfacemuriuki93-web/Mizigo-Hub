@@ -462,12 +462,34 @@ function seedBase() {
   const d = (n) => isoDate(addDays(new Date(), n));
   let lb = 0;
   const allDocs = (n, extra) => Object.assign({ logbook: 'LB-' + (480213 + 37 * ++lb), ntsa: d(n), ins: d(n + 40), git: d(n + 90) }, extra || {});
+  const kra = [], paid = [];
+  // Seed history: paid payouts with the 5% withheld and sent to KRA, plus VAT on MizigoHub's fee.
+  const hist = (n, sp, route, reg, company, part, amount, days, accountant) => {
+    const w = Math.round(amount * 0.05), at = Date.now() - days * 864e5, co = { 'CO-RVH': ['Rift Valley Hauliers Ltd', 'P051478236K'], 'CO-MCL': ['Mombasa Coastline Logistics', 'P051893320M'], 'CO-SBT': ['Simba Bulk Transporters', 'P052116497R'], 'CO-LBF': ['Lake Basin Freight Ltd', 'P052340178L'], 'CO-NMM': ['Nairobi Metro Movers Ltd', 'P052671945T'], 'CO-ELD': ['Eldoret Highland Haulage Ltd', 'P052098713C'] }[company];
+    const k = { id: 'KRA-H' + n, at: at + 36e5, prn: 'PRN' + (4100000000 + n * 7919), cert: 'WHT-' + (310000 + n * 37), type: 'WHT', payee: co[0], pin: co[1], base: amount, amount: w, ref: 'MZH-' + sp + ' · PO-H' + n };
+    kra.push(k);
+    paid.push({ id: 'PO-H' + n, sp: 'SP-' + sp, pass: 'MZH-' + sp, route, reg, company, owner: null, part, amount, wht: w, evidence: part === 'ADV' ? 'Loading and gate-out confirmed on the truck device' : 'ePOD signed by the receiver', status: 'PAID', at, paidAt: at + 36e5, ref: 'MZP-' + (500000 + n * 1237), by: accountant, kra: k.id, cert: k.cert });
+    if (part === 'ADV') { const pf = Math.round(amount / 0.7 / 0.92 * 0.08); kra.push({ id: 'KRA-V' + n, at, prn: 'PRN' + (4200000000 + n * 6007), cert: '', type: 'VAT', payee: 'MizigoHub', pin: 'MizigoHub PIN', base: pf, amount: Math.round(pf * 0.16), ref: 'MZH-' + sp + ' · platform fee' }); }
+  };
+  hist(1, 3950, 'Mombasa Port (Kilindini) → Nairobi ICD (Embakasi)', 'KDN 305X', 'CO-MCL', 'ADV', 74200, 9, 'Lucy Wairimu');
+  hist(2, 3951, 'Nakuru → Kisii', 'KDT 552C', 'CO-RVH', 'ADV', 23800, 8, 'Dennis Kiplagat');
+  hist(3, 3951, 'Nakuru → Kisii', 'KDT 552C', 'CO-RVH', 'BAL', 10200, 7, 'Dennis Kiplagat');
+  hist(4, 3960, 'Machakos → Kisumu', 'KDR 609M', 'CO-SBT', 'ADV', 80500, 6, 'Esther Mumbua');
+  hist(5, 3960, 'Machakos → Kisumu', 'KDR 609M', 'CO-SBT', 'BAL', 34500, 5, 'Esther Mumbua');
+  hist(6, 3972, 'Kisumu → Nairobi', 'KDK 218R', 'CO-LBF', 'ADV', 62400, 5, 'Rose Atieno');
+  hist(7, 3972, 'Kisumu → Nairobi', 'KDK 218R', 'CO-LBF', 'BAL', 26700, 3, 'Rose Atieno');
+  hist(8, 3979, 'Nairobi → Nyeri', 'KDM 477V', 'CO-NMM', 'ADV', 15800, 3, 'Martin Githinji');
+  hist(9, 3981, 'Eldoret → Nairobi', 'KDL 590P', 'CO-ELD', 'ADV', 67300, 2, 'Naomi Chebet');
   return {
     version: 10,
+    kra, 
     companies: [
       { id:'CO-RVH', name:'Rift Valley Hauliers Ltd', manager:'James Kariuki', phone:'+254 711 402 118', email:'fleet@riftvalleyhauliers.co.ke', base:'C-Nakuru', kra:'P051478236K', brs:'PVT-RJU7K2LQ', mgrId:'21550983', mgrRole:'Director (BRS)', payout: { method:'Bank (Equity)', acct:'A/C ••••4471' } },
       { id:'CO-MCL', name:'Mombasa Coastline Logistics', manager:'Amina Hassan', phone:'+254 722 650 341', email:'ops@coastline-logistics.co.ke', base:'C-Mombasa', kra:'P051893320M', brs:'PVT-MCL4D8QX', mgrId:'24409671', mgrRole:'Director (BRS)', payout: { method:'Bank (KCB)', acct:'A/C ••••7710' } },
       { id:'CO-SBT', name:'Simba Bulk Transporters', manager:'Peter Mwangi', phone:'+254 733 219 870', email:'transport@simbabulk.co.ke', base:'C-Machakos', kra:'P052116497R', brs:'PVT-SBT9X3AA', mgrId:'27718302', mgrRole:'Operations manager (director\'s authority letter on file)', payout: { method:'M-Pesa Paybill 247247', acct:'Acc ••••0912' } }
+      ,{ id:'CO-LBF', name:'Lake Basin Freight Ltd', manager:'Collins Otieno', phone:'+254 722 903 611', email:'ops@lakebasinfreight.co.ke', base:'C-Kisumu', kra:'P052340178L', brs:'PVT-LBF2M6TY', mgrId:'22784519', mgrRole:'Director (BRS)', payout: { method:'Bank (Co-op)', acct:'A/C ••••3382' } },
+      { id:'CO-NMM', name:'Nairobi Metro Movers Ltd', manager:'Grace Muthoni', phone:'+254 733 118 540', email:'dispatch@metromovers.co.ke', base:'C-Nairobi', kra:'P052671945T', brs:'PVT-NMM8K1QA', mgrId:'26340871', mgrRole:'Director (BRS)', payout: { method:'Bank (NCBA)', acct:'A/C ••••9015' } },
+      { id:'CO-ELD', name:'Eldoret Highland Haulage Ltd', manager:'Kipchirchir Koech', phone:'+254 711 225 706', email:'fleet@highlandhaulage.co.ke', base:'C-Uasin Gishu', kra:'P052098713C', brs:'PVT-ELD5P9WZ', mgrId:'20671394', mgrRole:'Director (BRS)', payout: { method:'M-Pesa Paybill 522522', acct:'Acc ••••6140' } }
     ],
     trucks: [
       { id:'TK1', axle:'DD', kpa:true, reg:'KDN 305X', type:'SKL', owner:'CO-MCL', licence:'DUAL', loc:'T-Mombasa Port (Kilindini)', status:'AVAILABLE', docs: allDocs(120, { c28: d(200), comesa: d(150), tlogbook: 'ZF 2231', kpa: d(150) }) },
@@ -484,6 +506,17 @@ function seedBase() {
       { id:'TK12', reg:'KDU 118E', type:'BOX10', owner:'IND', ownerId:'OO2', ownerName:'Joseph Otieno', licence:'LOCAL', loc:'C-Nairobi', status:'AVAILABLE', docs: allDocs(95, { gc: d(240) }) },
       { id:'TK14', axle:'SD', kpa:true, reg:'KDW 271F', type:'SKL20', owner:'CO-MCL', licence:'LOCAL', loc:'T-Mombasa Port (Kilindini)', status:'AVAILABLE', docs: allDocs(130, { tlogbook: 'ZE 5528', kpa: d(110) }) },
       { id:'TK13', reg:'KDV 640L', type:'TIP15', owner:'CO-RVH', licence:'LOCAL', loc:'C-Nakuru', status:'AVAILABLE', docs: { logbook: 'LB-482377', ntsa: d(-6), ins: d(150) } }
+      ,{ id:'TK15', axle:'SD', reg:'KDK 218R', type:'OPN30', owner:'CO-LBF', licence:'LOCAL', loc:'C-Kisumu', status:'AVAILABLE', docs: allDocs(140, { tlogbook: 'ZG 6120' }) },
+      { id:'TK16', reg:'KDL 740S', type:'BOX10', owner:'CO-LBF', licence:'LOCAL', loc:'C-Kisumu', status:'AVAILABLE', docs: allDocs(75) },
+      { id:'TK17', reg:'KDN 163G', type:'REF3', owner:'CO-LBF', licence:'LOCAL', loc:'C-Busia', status:'AVAILABLE', docs: allDocs(55) },
+      { id:'TK18', reg:'KDM 477V', type:'CAN3', owner:'CO-NMM', licence:'LOCAL', loc:'C-Nairobi', status:'AVAILABLE', docs: allDocs(100) },
+      { id:'TK19', reg:'KDP 305J', type:'NQR5', owner:'CO-NMM', licence:'LOCAL', loc:'C-Kiambu', status:'AVAILABLE', docs: allDocs(65) },
+      { id:'TK20', reg:'KDR 884D', type:'FLT14', owner:'CO-NMM', licence:'LOCAL', loc:'C-Nairobi', status:'AVAILABLE', docs: allDocs(120) },
+      { id:'TK21', axle:'SD', reg:'KDL 590P', type:'OPN30', owner:'CO-ELD', licence:'LOCAL', loc:'C-Uasin Gishu', status:'AVAILABLE', docs: allDocs(85, { tlogbook: 'ZH 2043' }) },
+      { id:'TK22', reg:'KDS 266B', type:'TIP15', owner:'CO-ELD', licence:'LOCAL', loc:'C-Uasin Gishu', status:'AVAILABLE', docs: allDocs(50) },
+      { id:'TK23', reg:'KDT 913N', type:'FRR7', owner:'CO-ELD', licence:'LOCAL', loc:'C-Nakuru', status:'AVAILABLE', docs: allDocs(70) },
+      { id:'TK24', reg:'KDU 702M', type:'BOX10', owner:'IND', ownerId:'OO3', ownerName:'Peter Kipkemboi', licence:'LOCAL', loc:'C-Uasin Gishu', status:'AVAILABLE', docs: allDocs(160, { gc: d(260) }) },
+      { id:'TK25', reg:'KDV 158Q', type:'PUC', owner:'IND', ownerId:'OO4', ownerName:'Lilian Chebet', licence:'LOCAL', loc:'C-Nairobi', status:'AVAILABLE', docs: allDocs(210, { gc: d(180) }) }
     ],
     drivers: [
       { id:'DR1', idNo:'23847561', name:'David Kamau', phone:'+254 712 118 204', company:'CO-MCL', truck:'TK1', licence:'CE', licExp: d(400), gcExp: d(300), kpaExp: d(120) },
@@ -495,23 +528,41 @@ function seedBase() {
       { id:'DR7', idNo:'26651832', name:'Paul Njoroge', phone:'+254 711 870 332', company:'CO-MCL', truck:'TK11', licence:'CE', licExp: d(260), gcExp: d(280), kpaExp: d(-5) },
       { id:'DR9', idNo:'29330587', name:'Fatuma Said', phone:'+254 718 446 902', company:'CO-MCL', truck:'TK14', licence:'CE', licExp: d(340), gcExp: d(260), kpaExp: d(140) },
       { id:'DR8', idNo:'33018456', name:'Kevin Odhiambo', phone:'+254 757 402 913', company:'CO-RVH', truck:null, licence:'CE', licExp: d(600), gcExp: null }
+      ,{ id:'DR10', idNo:'27410385', name:'Dennis Odongo', phone:'+254 712 760 133', company:'CO-LBF', truck:'TK15', licence:'CE', licExp: d(380), gcExp: d(240) },
+      { id:'DR11', idNo:'30228794', name:'Mercy Adhiambo', phone:'+254 701 994 220', company:'CO-LBF', truck:'TK16', licence:'C', licExp: d(290), gcExp: d(210) },
+      { id:'DR12', idNo:'28893016', name:'Evans Wekesa', phone:'+254 722 330 871', company:'CO-LBF', truck:'TK17', licence:'C', licExp: d(450), gcExp: d(330) },
+      { id:'DR13', idNo:'26117452', name:'Simon Maina', phone:'+254 733 405 962', company:'CO-NMM', truck:'TK18', licence:'C', licExp: d(520), gcExp: d(300) },
+      { id:'DR14', idNo:'31590278', name:'Joyce Wangari', phone:'+254 745 118 307', company:'CO-NMM', truck:'TK19', licence:'C', licExp: d(240), gcExp: d(190) },
+      { id:'DR15', idNo:'29045861', name:'Ibrahim Salat', phone:'+254 758 662 410', company:'CO-NMM', truck:'TK20', licence:'CE', licExp: d(610), gcExp: d(350) },
+      { id:'DR16', idNo:'24733190', name:'Kiprop Rono', phone:'+254 710 887 345', company:'CO-ELD', truck:'TK21', licence:'CE', licExp: d(330), gcExp: d(260) },
+      { id:'DR17', idNo:'32056417', name:'Faith Jepkosgei', phone:'+254 799 124 506', company:'CO-ELD', truck:'TK22', licence:'CE', licExp: d(270), gcExp: d(180) },
+      { id:'DR18', idNo:'27982603', name:'Victor Barasa', phone:'+254 723 551 098', company:'CO-ELD', truck:'TK23', licence:'C', licExp: d(400), gcExp: d(230) }
     ],
     shippers: [
       { id:'SH1', name:'Savannah Fresh Produce Ltd', phone:'+254 712 509 311', email:'dispatch@savannahfresh.co.ke', county:'C-Nakuru', source:'Sample account' },
       { id:'SH2', credit:{ limit: 2000000, since: '2026-09-01' }, name:'Kilindini Bonded Importers', phone:'+254 722 884 120', email:'logistics@kilindini-importers.co.ke', county:'C-Mombasa', source:'Sample account' },
       { id:'SH3', credit:{ limit: 1000000, since: '2026-10-12' }, name:'Athi River Steel & Cement Co.', phone:'+254 733 610 904', email:'supply@athiriversteel.co.ke', county:'C-Machakos', source:'Sample account' },
       { id:'SH4', name:'Eldoret Highland Grains', phone:'+254 701 334 789', email:'grain@eldorethighland.co.ke', county:'C-Uasin Gishu', source:'Sample account' }
+      ,{ id:'SH5', name:'Lake Victoria Fish Processors', phone:'+254 722 640 318', email:'logistics@lakevictoriafish.co.ke', county:'C-Kisumu', source:'Sample account' },
+      { id:'SH6', credit:{ limit: 1500000, since: '2026-11-03' }, name:'Nairobi Cold Chain Foods Ltd', phone:'+254 733 580 214', email:'supply@nairobicoldchain.co.ke', county:'C-Nairobi', source:'Sample account' },
+      { id:'SH7', name:'Mt. Kenya Building Supplies', phone:'+254 711 309 772', email:'orders@mtkenyabuild.co.ke', county:'C-Meru', source:'Sample account' }
     ],
     operators: [
       { id:'OO1', name:'Mary Wambui', phone:'+254 715 662 090', email:'mary.wambui.trucks@gmail.com', kra:'A009845521Z', idNo:'22983140' },
       { id:'OO2', name:'Joseph Otieno', phone:'+254 726 118 543', email:'otieno.transport@gmail.com', kra:'A010334872F', idNo:'27301954' }
+      ,{ id:'OO3', name:'Peter Kipkemboi', phone:'+254 720 481 905', email:'kipkemboi.haulage@gmail.com', kra:'A011220458B', idNo:'25390874' },
+      { id:'OO4', name:'Lilian Chebet', phone:'+254 748 226 130', email:'lilian.chebet.trucks@gmail.com', kra:'A011845236K', idNo:'30772941', payout:{ method:'Bank (Equity)', acct:'••••5207' } }
     ],
     accountants: [
       { id:'AC1', name:'Lucy Wairimu', phone:'+254 722 115 908', email:'accounts@coastline-logistics.co.ke', idNo:'26118450', company:'CO-MCL', approved:true },
       { id:'AC2', name:'Dennis Kiplagat', phone:'+254 711 640 227', email:'finance@riftvalleyhauliers.co.ke', idNo:'24470913', company:'CO-RVH', approved:true },
       { id:'AC3', name:'Esther Mumbua', phone:'+254 733 802 561', email:'accounts@simbabulk.co.ke', idNo:'28835174', company:'CO-SBT', approved:true }
+      ,{ id:'AC4', name:'Rose Atieno', phone:'+254 722 170 394', email:'accounts@lakebasinfreight.co.ke', idNo:'27655148', company:'CO-LBF', approved:true },
+      { id:'AC5', name:'Martin Githinji', phone:'+254 733 450 218', email:'finance@metromovers.co.ke', idNo:'29118736', company:'CO-NMM', approved:true },
+      { id:'AC6', name:'Naomi Chebet', phone:'+254 711 936 072', email:'accounts@highlandhaulage.co.ke', idNo:'30267415', company:'CO-ELD', approved:true }
     ],
     payouts: [
+      ...paid,
       { id:'PO-SEED2', sp:'SP-3988', pass:'MZH-3988', route:'Mombasa Port (Kilindini) → Nairobi ICD (Embakasi)', reg:'KDN 305X', company:'CO-MCL', owner:null, part:'BAL', amount:39100, evidence:'ePOD signed by the receiver', status:'PAID', at: Date.now() - 4 * 864e5, paidAt: Date.now() - 3.8 * 864e5, ref:'MZP-418270', by:'Lucy Wairimu' }
     ],
     dispatchers: [
@@ -519,6 +570,8 @@ function seedBase() {
       { id:'DP2', name:'Kevin Ouma', phone:'+254 757 880 213', base:'C-Nairobi', area:'Nairobi, Machakos, Kajiado', rating:4.5, jobs:21, clients:['TK9'], earned:0 },
       { id:'DP3', name:'Halima Abdi', phone:'+254 721 336 418', base:'C-Mombasa', area:'Mombasa, Kilifi, Kwale', rating:4.8, jobs:52, clients:[], earned:0 },
       { id:'DP4', name:'Brian Kiprop', phone:'+254 710 554 902', base:'C-Nakuru', area:'Nakuru, Eldoret, Kericho', rating:4.6, jobs:29, clients:[], earned:0 }
+      ,{ id:'DP5', name:'Mercy Wambui', phone:'+254 745 330 167', base:'C-Nairobi', area:'Nairobi, Kiambu, Thika', rating:4.6, jobs:33, clients:['TK25'], earned:0 },
+      { id:'DP6', name:'Joseph Barasa', phone:'+254 758 204 891', base:'C-Uasin Gishu', area:'Eldoret, Kitale, Kapsabet', rating:4.4, jobs:17, clients:['TK24'], earned:0 }
     ],
     roadside: [
       { id:'RS1', name:'Mtito Andei Truck Rescue', corridor:'Mombasa–Nairobi', lat:-2.69, lng:38.17, phone:'+254 720 300 410', tech:'Ali Juma' },
@@ -542,13 +595,23 @@ function seedBase() {
       ['Ballast for road works','bulk',15,'C-Machakos','C-Kajiado',31000,'TIP15','SH3'],
       ['Machinery spares (transit)','machinery',18,'T-Nairobi ICD (Embakasi)','T-Kampala ICD (Namanve)',171500,'FLB','SH2'],
       ['Sugar (bags) return trip','food',20,'C-Kisumu','C-Nakuru',67500,'OPN30','SH4'],
-      ['Furniture move','furniture',2,'C-Nairobi','C-Nyeri',23500,'CAN3','SH1']
+      ['Furniture move','furniture',2,'C-Nairobi','C-Nyeri',23500,'CAN3','SH1'],
+      ['Nile perch fillets (iced)','cold',3,'C-Kisumu','C-Nairobi',41500,'REF3','SH5'],
+      ['Frozen chicken & sausages','cold',3,'C-Nairobi','C-Mombasa',58000,'REF3','SH6'],
+      ['Roofing sheets & cement','build',14,'C-Nairobi','C-Meru',52500,'FLT14','SH7'],
+      ['Wheat flour (bags)','food',10,'C-Nakuru','C-Kisumu',55000,'BOX10','SH4'],
+      ['Beverages (crates, pallets)','general',7,'C-Nairobi','C-Kisii',46000,'FRR7','SH6'],
+      ['Quarry stones','bulk',15,'C-Uasin Gishu','C-Nakuru',38000,'TIP15','SH7'],
+      ['Soda ash (bags)','general',28,'C-Nakuru','T-Mombasa Port (Kilindini)',152500,'OPN30','SH3'],
+      ['Tilapia, whole (cold boxes)','cold',3,'C-Busia','C-Nairobi',39500,'REF3','SH5']
     ].map(([title,kind,tons,from,to,offer,type,shipper],i) => ({ id:'CG-' + (201 + i), title, kind, tons, from, to, offer, type, shipper, pricing: tons >= 7 ? 'RFQ' : 'FIXED', bids: [], status:'OPEN', truck:null, bookedBy:null, posted: Date.now() - i * 3600e3 })),
     shipments: [
       { id:'SP-4021', pass:'MZH-4021', shipper:'SH2', truck:'TK11', driver:'DR7', match: { at: Date.now() - 25 * 3600e3, by: 'SH2' }, from:'T-Mombasa Port (Kilindini)', to:'T-Malaba One-Stop Border', kind:'container', tons:26, price:265000, credit: { principal: 265000, fee: 6625, status: 'OPEN', dueAt: null }, pay: 'CREDIT', stage:2, dispatcher:null, created: Date.now() - 26 * 3600e3, log:['Loaded at Kilindini'] }
     ],
     breakdowns: [],
     leads: [
+      { id:'LD-003', name:'Kisii Highlands Movers', phone:'+254 733 770 142', base:'C-Kisii', trucks:4, types:['CAN3','NQR5'], routes:'Kisii–Nairobi, Kisii–Kisumu', papers:['logbook','ntsa','ins'], pay:'M-Pesa', at: Date.now() - 3 * 864e5 },
+      { id:'LD-004', name:'Nyanza Bulk Carriers', phone:'+254 722 889 340', base:'C-Kisumu', trucks:9, types:['OPN30','TIP30'], routes:'Kisumu–Mombasa, Kisumu–Kampala', papers:['logbook','ntsa','ins','git'], pay:'Bank', at: Date.now() - 4 * 864e5 },
       { id:'LD-001', name:'Hassan Abdi', phone:'+254 722 418 220', base:'C-Mombasa', trucks:3, types:['SKL','FLB'], routes:'Mombasa–Nairobi, Mombasa–Malaba', papers:['logbook','ntsa','ins','git'], pay:'M-Pesa', at: Date.now() - 2 * 864e5 },
       { id:'LD-002', name:'Wanjiru Transporters', phone:'+254 711 905 334', base:'C-Nakuru', trucks:7, types:['FRR7','BOX10','OPN30'], routes:'Nakuru–Nairobi, Eldoret–Kisumu', papers:['logbook','ntsa','ins'], pay:'Bank', at: Date.now() - 864e5 }
     ],
