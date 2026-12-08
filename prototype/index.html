@@ -430,7 +430,7 @@ const DOCS = {
 };
 
 // ================= MONEY RULES (from your final decisions) =================
-const FEES = { platform: 0.08, dispatcher: 0.035, agent: 0.02, advance: 0.70, balance: 0.30, maxDiscount: 0.06, transitExtra: 0.10, workDaysPerMonth: 26 };
+const FEES = { credit30: 0.025, platform: 0.08, dispatcher: 0.035, agent: 0.02, advance: 0.70, balance: 0.30, maxDiscount: 0.06, transitExtra: 0.10, workDaysPerMonth: 26 };
 
 const ROLES = {
   SHIPPER:        { label:'Shipper / cargo owner', desc:'Book a verified truck, post cargo, and follow your goods once loaded.' },
@@ -463,7 +463,7 @@ function seedBase() {
   let lb = 0;
   const allDocs = (n, extra) => Object.assign({ logbook: 'LB-' + (480213 + 37 * ++lb), ntsa: d(n), ins: d(n + 40), git: d(n + 90) }, extra || {});
   return {
-    version: 8,
+    version: 9,
     companies: [
       { id:'CO-RVH', name:'Rift Valley Hauliers Ltd', manager:'James Kariuki', phone:'+254 711 402 118', email:'fleet@riftvalleyhauliers.co.ke', base:'C-Nakuru', kra:'P051478236K', brs:'PVT-RJU7K2LQ', mgrId:'21550983', mgrRole:'Director (BRS)', payout: { method:'Bank (Equity)', acct:'A/C ••••4471' } },
       { id:'CO-MCL', name:'Mombasa Coastline Logistics', manager:'Amina Hassan', phone:'+254 722 650 341', email:'ops@coastline-logistics.co.ke', base:'C-Mombasa', kra:'P051893320M', brs:'PVT-MCL4D8QX', mgrId:'24409671', mgrRole:'Director (BRS)', payout: { method:'Bank (KCB)', acct:'A/C ••••7710' } },
@@ -498,8 +498,8 @@ function seedBase() {
     ],
     shippers: [
       { id:'SH1', name:'Savannah Fresh Produce Ltd', phone:'+254 712 509 311', email:'dispatch@savannahfresh.co.ke', county:'C-Nakuru', source:'Sample account' },
-      { id:'SH2', name:'Kilindini Bonded Importers', phone:'+254 722 884 120', email:'logistics@kilindini-importers.co.ke', county:'C-Mombasa', source:'Sample account' },
-      { id:'SH3', name:'Athi River Steel & Cement Co.', phone:'+254 733 610 904', email:'supply@athiriversteel.co.ke', county:'C-Machakos', source:'Sample account' },
+      { id:'SH2', credit:{ limit: 2000000, since: '2026-09-01' }, name:'Kilindini Bonded Importers', phone:'+254 722 884 120', email:'logistics@kilindini-importers.co.ke', county:'C-Mombasa', source:'Sample account' },
+      { id:'SH3', credit:{ limit: 1000000, since: '2026-10-12' }, name:'Athi River Steel & Cement Co.', phone:'+254 733 610 904', email:'supply@athiriversteel.co.ke', county:'C-Machakos', source:'Sample account' },
       { id:'SH4', name:'Eldoret Highland Grains', phone:'+254 701 334 789', email:'grain@eldorethighland.co.ke', county:'C-Uasin Gishu', source:'Sample account' }
     ],
     operators: [
@@ -545,7 +545,7 @@ function seedBase() {
       ['Furniture move','furniture',2,'C-Nairobi','C-Nyeri',23500,'CAN3','SH1']
     ].map(([title,kind,tons,from,to,offer,type,shipper],i) => ({ id:'CG-' + (201 + i), title, kind, tons, from, to, offer, type, shipper, pricing: tons >= 7 ? 'RFQ' : 'FIXED', bids: [], status:'OPEN', truck:null, bookedBy:null, posted: Date.now() - i * 3600e3 })),
     shipments: [
-      { id:'SP-4021', pass:'MZH-4021', shipper:'SH2', truck:'TK11', driver:'DR7', match: { at: Date.now() - 25 * 3600e3, by: 'SH2' }, from:'T-Mombasa Port (Kilindini)', to:'T-Malaba One-Stop Border', kind:'container', tons:26, price:265000, stage:2, dispatcher:null, created: Date.now() - 26 * 3600e3, log:['Loaded at Kilindini, seal armed'] }
+      { id:'SP-4021', pass:'MZH-4021', shipper:'SH2', truck:'TK11', driver:'DR7', match: { at: Date.now() - 25 * 3600e3, by: 'SH2' }, from:'T-Mombasa Port (Kilindini)', to:'T-Malaba One-Stop Border', kind:'container', tons:26, price:265000, credit: { principal: 265000, fee: 6625, status: 'OPEN', dueAt: null }, pay: 'CREDIT', stage:2, dispatcher:null, created: Date.now() - 26 * 3600e3, log:['Loaded at Kilindini'] }
     ],
     breakdowns: [],
     leads: [
@@ -571,10 +571,10 @@ function uid(p) { return p + '-' + Math.random().toString(36).slice(2, 7).toUppe
 function digits(s) { return String(s || '').replace(/\D/g, '').slice(-9); }
 
 // ================= STATE (saved in this browser) =================
-const STORE_KEY = 'mizigohub-demo-v8';
+const STORE_KEY = 'mizigohub-demo-v9';
 let S = null;
 function loadState() {
-  try { const raw = localStorage.getItem(STORE_KEY); if (raw) { const s = JSON.parse(raw); if (s && s.version === 8) return s; } } catch (e) {}
+  try { const raw = localStorage.getItem(STORE_KEY); if (raw) { const s = JSON.parse(raw); if (s && s.version === 9) return s; } } catch (e) {}
   return seedData();
 }
 function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) {} }
@@ -914,7 +914,7 @@ function quote(q) {
     lines.push([days + ' working days × ' + kes(type.dayRate) + '/day', base]);
   }
   let total = base;
-  if (q.mode === 'TRANSIT') { const x = base * FEES.transitExtra; total += x; lines.push(['Transit handling (seals, border time) +10%', x]); }
+  if (q.mode === 'TRANSIT') { const x = base * FEES.transitExtra; total += x; lines.push(['Transit handling (border time, paperwork) +10%', x]); }
   if (q.positionKm > 80) { const x = (q.positionKm - 80) * type.ratePerKm * 0.5; total += x; lines.push(['Truck positioning (' + q.positionKm + ' km away)', x]); }
   if (q.term === 'TRIP' && isContainer(q.kind, q.type) && q.cont && q.cont.mode !== 'DROP') { const leg = emptyLeg(q.type, q.to, q.cont.depot || nearestDepot(q.to)); total += leg.cost; lines.push(['Empty container back to depot (' + leg.km + ' km)', leg.cost]); }
   const dp = q.term === 'TRIP' ? 0 : discountFor(q.term, q.n);
@@ -1031,9 +1031,18 @@ function matchFail(sp, why) {
 const STAGES = ['Truck assigned', 'Loaded & gate-out', 'Arrived at drop-off', 'Delivered (ePOD)'];
 // Escrow can be funded by M-Pesa (STK push to the payer's phone) or by bank: each booking gets its own payment reference
 // so PesaLink (instant, up to KES 999,999) or RTGS (same day, larger amounts) transfers match automatically.
+// 30-day terms. How the market does it: carriers and drivers are never made to wait. A finance partner (invoice discounting /
+// supply-chain finance) funds the escrow for an approved shipper, up to a credit limit the partner sets. The signed ePOD is the
+// acknowledged delivery receipt a lender needs, and the shipper pays the partner 30 days after delivery with a fee on top.
+// Banks cap this at 80-90 day tenors and want an undertaking from the buyer to pay the lender directly. MizigoHub holds no credit risk.
+const CREDIT_DAYS = 30;
 const PAY_METHODS = { MPESA: 'M-Pesa', BANK: 'Bank transfer (PesaLink / RTGS)' };
-const payHtml = (id, cur) => `<div class="field"><label for="${id}">Escrow paid by</label><select id="${id}" ${id === 'bPay' ? 'data-ch="bpay"' : ''}>${Object.entries(PAY_METHODS).map(([k, l]) => `<option value="${k}" ${cur === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>`;
+const creditFee = (price) => Math.round(price * FEES.credit30);
+const creditUsed = (shId) => S.shipments.filter((x) => x.shipper === shId && x.credit && x.credit.status === 'OPEN').reduce((a, x) => a + x.credit.principal, 0);
+const creditAvail = (shId) => { const sh = S.shippers.find((x) => x.id === shId); return sh && sh.credit ? Math.max(0, sh.credit.limit - creditUsed(shId)) : 0; };
+const payHtml = (id, cur, shId) => { const sh = shId && S.shippers.find((x) => x.id === shId), cr = sh && sh.credit; return `<div class="field"><label for="${id}">Escrow paid by</label><select id="${id}" ${id === 'bPay' ? 'data-ch="bpay"' : ''}>${Object.entries(PAY_METHODS).map(([k, l]) => `<option value="${k}" ${cur === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}${cr ? `<option value="CREDIT" ${cur === 'CREDIT' ? 'selected' : ''}>Pay in ${CREDIT_DAYS} days (credit available ${esc(kes(creditAvail(shId)))})</option>` : ''}</select></div>`; };
 function payLine(method, price, payer) {
+  if (method === 'CREDIT') return 'Escrow funded by our finance partner for ' + (payer || 'the shipper') + ' on ' + CREDIT_DAYS + '-day terms (simulated) \u2014 ' + kes(price) + '. The shipper pays the partner ' + CREDIT_DAYS + ' days after the ePOD, plus a ' + (FEES.credit30 * 100).toFixed(1) + '% fee of ' + kes(creditFee(price));
   if (method === 'BANK') return 'Escrow funded by ' + (payer ? payer + ' by ' : '') + (price <= 999999 ? 'PesaLink bank transfer' : 'RTGS bank transfer') + ' to the booking\u2019s own reference MZB-' + Math.floor(100000 + Math.random() * 900000) + ' (simulated) \u2014 ' + kes(price);
   return 'Escrow funded by ' + (payer ? payer + ' by M-Pesa' : 'M-Pesa') + ' (simulated) \u2014 ' + kes(price);
 }
@@ -1042,7 +1051,7 @@ function createShipment(o) {
   const drv = driverOf(t);
   const sp = { id: uid('SP'), pass: 'MZH-' + Math.floor(1000 + Math.random() * 9000), shipper: o.shipper, truck: t.id, driver: drv ? drv.id : null,
     from: o.from, to: o.to, kind: o.kind, tons: o.tons, price: o.price, stage: 1, dispatcher: o.dispatcher || null, created: Date.now(),
-    term: o.term || 'TRIP', cont: o.cont || null, agent: o.agent || null, agentFee: o.agent ? Math.round(o.price * FEES.agent) : 0, pay: o.pay || 'MPESA', log: [payLine(o.pay, o.price)] };
+    term: o.term || 'TRIP', cont: o.cont || null, credit: o.pay === 'CREDIT' ? { principal: o.price, fee: creditFee(o.price), status: 'OPEN', dueAt: null } : null, agent: o.agent || null, agentFee: o.agent ? Math.round(o.price * FEES.agent) : 0, pay: o.pay || 'MPESA', log: [payLine(o.pay, o.price, (S.shippers.find((x) => x.id === o.shipper) || {}).name)] };
   if (sp.agent) { const ag = S.dispatchers.find((d) => d.id === sp.agent); const shp = S.shippers.find((x) => x.id === sp.shipper); const byAgent = o.fund === 'AGENT'; sp.funder = byAgent ? 'AGENT' : 'OWNER';
     sp.log[0] = payLine(o.pay, o.price + sp.agentFee, byAgent ? 'freight agent ' + (ag ? ag.name : '') + ' on behalf of ' + (shp ? shp.name : 'the cargo owner') : (shp ? shp.name : 'the cargo owner')) + ' (job ' + kes(o.price) + ' + 2% agent fee ' + kes(sp.agentFee) + ')'; sp.log.push('Cargo posted by freight agent ' + (ag ? ag.name : '') + ' for ' + (shp ? shp.name : 'the owner')); }
   if (isReturn(sp)) sp.log.push('Empty to be returned to ' + pname(sp.cont.depot) + ' by ' + niceDate(sp.cont.by) + '. Last 30% held until the depot EIR.');
@@ -1054,6 +1063,7 @@ function advance(sp, label) {
   if (sp.stage >= lastStage(sp) || sp.hold) return;
   sp.stage += 1;
   const s = split(sp.price, !!sp.dispatcher);
+  if (sp.stage === 4 && sp.credit) { sp.credit.dueAt = Date.now() + CREDIT_DAYS * 864e5; sp.log.push('ePOD signed: the ' + CREDIT_DAYS + '-day clock starts. ' + kes(sp.credit.principal + sp.credit.fee) + ' (job + fee) is due to the finance partner on ' + niceDate(isoDate(new Date(sp.credit.dueAt))) + '.'); }
   if (sp.stage === 2) {
     sp.log.push('Loaded & gate-out — 70% of truck share released: ' + kes(s.advance));
     addPayout(sp, 'ADV', s.advance);
@@ -1127,7 +1137,7 @@ function resolveBreakdown(bd, how) {
 // ================= BREAKDOWN: SWAP THE PRIME MOVER, TRAILER STAYS LOADED =================
 // Allowed in Kenya. Local cargo: any roadworthy, insured prime mover of the same owner (or hired with the owner's letter)
 // can pull the loaded trailer on. Transit / bonded cargo is a customs "transhipment after breakdown" (EAC SCT Procedures
-// Manual 2.3.1): report to the nearest customs office, an officer comes to verify and reseal, and the change is recorded
+// Manual 2.3.1): report to the nearest customs office, an officer comes to verify the cargo, and the change is recorded
 // so the destination and border offices are notified. The replacement must hold a KRA transit goods licence.
 const ALLOWED_SWAP_WHY = ['Engine or gearbox failure', 'Accident damage to the prime mover', 'Electrical fault the roadside partner can\u2019t fix'];
 function swapCandidates(bd) {
@@ -1148,11 +1158,11 @@ function swapModal(bdId) {
   const bd = S.breakdowns.find((x) => x.id === bdId), t = S.trucks.find((x) => x.id === bd.truck), sp = S.shipments.find((x) => x.id === bd.shipment);
   const transit = isTransitPlace(sp.from) || isTransitPlace(sp.to), trl = (t.docs || {}).tlogbook, list = swapCandidates(bd);
   modal(`<form id="swapForm" data-id="${bd.id}" class="stack-m"><div class="row between"><h2>Swap the prime mover</h2><button type="button" class="btn ghost sm" data-act="close">\u2715</button></div>
-    <p class="small">Trailer <span class="plate">${esc(trl || '')}</span> stays loaded and sealed. A different prime mover hitches it and finishes gate pass <b class="mono">${esc(sp.pass)}</b>. <span class="plate">${esc(t.reg)}</span> stays behind for repair.</p>
+    <p class="small">Trailer <span class="plate">${esc(trl || '')}</span> stays loaded. A different prime mover hitches it and finishes gate pass <b class="mono">${esc(sp.pass)}</b>. <span class="plate">${esc(t.reg)}</span> stays behind for repair.</p>
     <div class="field"><label for="swPm">Replacement prime mover (nearest first)</label><select id="swPm">${list.map((c) => `<option value="${c.x.id}" ${c.why.length ? 'disabled' : ''}>${esc(c.x.reg)} \u00b7 ${esc(truckOwnerName(c.x))} \u00b7 ${c.d} km away \u00b7 ${esc(AXLES[c.x.axle] || 'axle not set')}${c.why.length ? ' \u2014 ' + esc(c.why.join('; ')) : c.same ? ' \u2014 same owner \u2713' : ' \u2014 other owner: hire letter needed'}</option>`).join('') || '<option value="">No prime mover is free</option>'}</select></div>
     <div class="field"><label for="swWhy">Why the truck can\u2019t continue</label><select id="swWhy">${ALLOWED_SWAP_WHY.map((x) => `<option>${esc(x)}</option>`).join('')}</select></div>
     <label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" id="swHire" style="width:20px;min-height:20px;margin-top:2px"> <span class="small">If the replacement belongs to another owner: their hire or authority letter is attached, and its goods-in-transit cover includes this load</span></label>
-    <div class="note ${transit ? 'warn' : 'info'} small" style="display:grid;gap:4px"><b>${transit ? 'Transit cargo: customs must approve the swap first' : 'Local cargo'}</b>${transit ? `<span>1. Report the breakdown to the nearest KRA customs office (near ${esc(bd.near)}). MizigoHub files the report with the gate pass and container details.</span><span>2. A customs officer comes to the truck, checks the seals and cargo, and reseals if needed.</span><span>3. The officer records the change. KRA then tells the border and destination offices, and the electronic cargo seal stays on the trailer.</span><span>Until the officer records it, the trailer must not move.</span>` : `<span>The driver photographs the seal and the trailer coupling before and after the swap. The shipper is told, and the gate pass shows the new prime mover with the same trailer.</span>`}</div>
+    <div class="note ${transit ? 'warn' : 'info'} small" style="display:grid;gap:4px"><b>${transit ? 'Transit cargo: customs must approve the swap first' : 'Local cargo'}</b>${transit ? `<span>1. Report the breakdown to the nearest KRA customs office (near ${esc(bd.near)}). MizigoHub files the report with the gate pass and container details.</span><span>2. A customs officer comes to the truck and checks the cargo. KRA handles the seals and tracking.</span><span>3. The officer records the change. KRA then tells the border and destination offices.</span><span>Until the officer records it, the trailer must not move.</span>` : `<span>The driver photographs the trailer coupling before and after the swap. The shipper is told, and the gate pass shows the new prime mover with the same trailer.</span>`}</div>
     <p class="xs mute">The replacement needs a valid NTSA inspection, insurance and goods-in-transit cover, and a vetted driver${transit ? ', and a KRA transit goods licence' : ''}. The truck owner keeps the 70% already paid. The last 30% is split by distance between the two prime movers when they belong to different owners.</p>
     <div class="row"><button class="btn pri" type="submit" ${list.some((c) => !c.why.length) ? '' : 'disabled'}>${transit ? 'Report to customs and request the swap' : 'Swap now'}</button><button type="button" class="btn ghost" data-act="close">Cancel</button></div></form>`);
 }
@@ -1165,7 +1175,7 @@ function doSwap(bd, newId) {
   sp.swapFrom = t.id; sp.truck = n.id; const d = driverOf(n); sp.driver = d ? d.id : null; sp.hold = false; sp.swap.status = 'DONE';
   n.status = 'ON_TRIP'; n.loc = bd.nearId || n.loc; t.status = 'MAINTENANCE_HOLD';
   bd.status = 'RESOLVED';
-  sp.log.push('Prime mover swapped: ' + n.reg + ' now pulls trailer ' + trl.tl + ' (' + (sp.swap.transit ? 'customs verified, seal ' + sp.swap.seal : 'seal and coupling photographed') + '). ' + t.reg + ' left for repair.' + (sp.swap.same ? '' : ' Last 30% split by distance between the two owners.'));
+  sp.log.push('Prime mover swapped: ' + n.reg + ' now pulls trailer ' + trl.tl + ' (' + (sp.swap.transit ? 'customs verified' : 'coupling photographed') + '). ' + t.reg + ' left for repair.' + (sp.swap.same ? '' : ' Last 30% split by distance between the two owners.'));
 }
 // ================= SESSION & SCOPE =================
 const VIEWS = {};
@@ -1400,7 +1410,7 @@ function updateBook() {
   document.getElementById('bRoute').innerHTML = b.from === b.to ? 'Pickup and drop-off are the same place — pick a different drop-off.' :
     `<b>${esc(pname(b.from))} → ${esc(pname(b.to))}</b> · about <b>${dist} km</b> by road. <a href="${esc(mapUrl)}" target="_blank" rel="noopener">Open in Google Maps ↗</a>`;
   const fk = place(b.from).kind;
-  document.getElementById('bKpa').innerHTML = (b.mode === 'TRANSIT' && (fk === 'port' || fk === 'icd')) ? `<div class="note warn small"><b>Port / ICD pickup checklist</b> (KPA &amp; KRA — confirm current rules before launch): customs entry passed in KRA iCMS · delivery order from the shipping line · port charges paid · truck and driver registered for port gate access · loading slot booked · RECTS e-seal fitted for transit cargo.</div>` : '';
+  document.getElementById('bKpa').innerHTML = (b.mode === 'TRANSIT' && (fk === 'port' || fk === 'icd')) ? `<div class="note warn small"><b>Port / ICD pickup checklist</b> (KPA &amp; KRA — confirm current rules before launch): customs entry passed in KRA iCMS · delivery order from the shipping line · port charges paid · truck and driver registered for port gate access · loading slot booked. KRA fits and tracks the electronic seal for transit cargo.</div>` : '';
 
   const rec = (CARGO_KINDS.find((k) => k.id === b.kind) || CARGO_KINDS[0]).rec;
   const card = (ty) => {
@@ -1441,7 +1451,7 @@ function updateQuoteCard() {
     ${av && !q.over ? (() => { const t = av.t, d = driverOf(t), o = operatorOf(t), trl = hasTrailer(t) && (t.docs || {}).tlogbook, who = d || o; return `<div class="note info small" style="display:grid;gap:4px;color:var(--ink)"><b>Truck that will come</b><span><span class="plate">${esc(t.reg)}</span>${trl ? ' + <span class="plate">' + esc(trl) + '</span>' : ''} \u00b7 ${esc(truckOwnerName(t))}</span><span>${d ? 'Driver ' + esc(d.name) : 'Owner drives: ' + esc(o ? o.name : truckOwnerName(t))} \u00b7 ID ${esc(maskId(who && who.idNo))} ${who && idOk(who, d ? 'driver' : 'owner') ? '\u2713 ID checked' : ''}</span>${trl ? `<span class="xs">Trailer ${esc(trl)} is registered to ${esc(t.reg)} in MizigoHub by ${t.owner === 'IND' ? 'the owner' : 'the fleet manager'}. You check both plates and the driver again at loading.</span>` : ''}</div>`; })() : ''}
     ${q.over ? `<p class="note bad small">${esc(q.type.name)} carries up to ${q.type.capT} t. Choose a bigger truck or reduce the weight.</p>` : ''}
     ${!av ? (usesKpa(b.from, b.to) && availableNear(b.type, b.from, b.mode, false, bSize())[0] ? '<p class="note warn small">This trip enters a KPA port or ICD, and no free truck of this type has a valid KPA truck and driver port pass right now. Post your cargo so pass-holding trucks can offer.</p>' : '<p class="note warn small">No verified truck of this type is free for this route. Try another truck type, or post your cargo so truck owners can offer.</p>') : av.dist > 80 ? `<p class="note warn small">Nearest free truck is ${av.dist} km from pickup; positioning is included above.</p>` : `<p class="small" style="color:#6EE7B7">Verified truck ready ${av.dist} km from pickup.</p>`}
-    <div class="paydk">${payHtml('bPay', b.pay || 'MPESA')}</div>
+    <div class="paydk">${payHtml('bPay', b.pay || 'MPESA', s.role === 'SHIPPER' ? s.id : null)}${b.pay === 'CREDIT' ? `<p class="xs" style="color:#CBD5E1;margin-top:-6px">Pay later: nothing leaves your account today. Our finance partner funds the escrow, the truck is paid as normal, and you pay ${kes(q.total + creditFee(q.total))} (the job plus a ${(FEES.credit30 * 100).toFixed(1)}% fee of ${kes(creditFee(q.total))}) ${CREDIT_DAYS} days after the ePOD.${q.total > creditAvail(s.id) ? ' <b style="color:#FCA5A5">This is above your available credit.</b>' : ''}</p>` : ''}</div>
     <button class="btn pri block" type="button" data-act="bbook" ${ok ? '' : 'disabled'}>${s.role === 'SHIPPER' ? 'Book & pay into escrow' : 'Book'}</button>
     <p class="tiny" style="color:#94A3B8">Your money stays in escrow. The truck is paid 70% when your goods are loaded and 30% ${retC ? 'once the depot\'s EIR shows the empty container is back' : 'after you confirm delivery'}.</p>`;
 }
@@ -1452,6 +1462,7 @@ function bookNow() {
   const q = quote({ ...b, positionKm: av.dist });
   const cont = isContainer(b.kind, b.type) && b.term === 'TRIP' ? contFrom('b', b.to) : null;
   if (cont && cont.no && !/^[A-Z]{4}\d{7}$/.test(cont.no)) return toast('Container numbers are 4 letters and 7 digits, like MSKU1234567.');
+  if (b.pay === 'CREDIT' && q.total > creditAvail(me().id)) return toast('This booking (' + kes(q.total) + ') is above your available credit (' + kes(creditAvail(me().id)) + '). Pay by M-Pesa or bank, or settle an open invoice first.');
   const sp = createShipment({ shipper: me().id, truck: av.t.id, from: b.from, to: b.to, kind: b.kind, tons: Number(b.tons), price: q.total, term: b.term, cont, pay: b.pay });
   save();
   showPass(sp, 'Booked! Your gate pass is ready.');
@@ -1474,7 +1485,7 @@ VIEWS.post = function () {
         <div><label for="pType">Truck needed</label><select id="pType" data-ch="phint">${TRUCK_TYPES.map((t) => `<option value="${t.id}" ${t.id === 'BOX10' ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></div>
         <div><label for="pAxle">Prime mover needed (trailers only)</label><select id="pAxle"><option value="ANY">Any</option>${Object.entries(AXLES).map(([k, l]) => `<option value="${k}">${esc(l)} only</option>`).join('')}</select></div>
         <div><label for="pOffer">Your price (KES)</label><input id="pOffer" type="number" min="1000" step="500" inputmode="numeric"></div>
-        ${payHtml('pPay', 'MPESA')}
+        ${payHtml('pPay', 'MPESA', me().role === 'SHIPPER' ? me().id : null)}
       </div>
       <div id="pCont" class="card soft hidden"></div>
       ${agent ? agentFormHtml() : ''}
@@ -1512,6 +1523,7 @@ function acceptBid(postId, bidId) {
   const p = S.posts.find((x) => x.id === postId); if (!p || p.status !== 'OPEN') return;
   const b = p.bids.find((x) => x.id === bidId); if (!b) return;
   const viaDisp = S.dispatchers.some((d) => d.id === b.by);
+  if (p.pay === 'CREDIT' && b.amount > creditAvail(p.shipper)) { toast('This bid (' + kes(b.amount) + ') is above your available credit (' + kes(creditAvail(p.shipper)) + '). Settle an open invoice or pick a lower bid.'); return; }
   const sp = createShipment({ shipper: p.shipper, truck: b.truck, from: p.from, to: p.to, kind: p.kind, tons: p.tons, price: b.amount, dispatcher: viaDisp ? b.by : null, cont: p.cont, agent: p.agent, pay: p.pay, fund: p.onBehalf ? p.onBehalf.fund : null });
   p.status = 'BOOKED'; p.truck = b.truck; p.bookedBy = b.byName; p.won = b.amount;
   sp.log.push('Bid accepted from ' + b.byName + ' at ' + kes(b.amount) + ' (' + p.bids.length + ' bids)');
@@ -1531,9 +1543,20 @@ function bidModal(postId) {
       <p id="bdErr" class="note bad small hidden"></p>
       <button class="btn pri" type="submit">${mine ? 'Update my bid' : 'Submit bid'}</button>` : `<p class="note warn">None of your trucks can take this load right now. It needs a free, verified ${mode === 'TRANSIT' ? 'transit-licensed ' : ''}truck for at least ${esc(p.tons)} t, with valid papers${me().role === 'FLEET' ? ' and a vetted, paired driver' : ''}.</p>`}</form>`);
 }
+function creditCard(shId) {
+  const sh = S.shippers.find((x) => x.id === shId) || {}, inv = S.shipments.filter((x) => x.shipper === shId && x.credit);
+  const row = (x) => { const c = x.credit, due = c.dueAt ? Math.ceil((c.dueAt - Date.now()) / 864e5) : null; return `<div class="item" style="padding:8px 10px"><div class="main"><b class="small">${esc(pname(x.from))} \u2192 ${esc(pname(x.to))}</b><span class="xs mute">${esc(x.pass)} \u00b7 job ${kes(c.principal)} + fee ${kes(c.fee)}</span></div><div class="side">${c.status === 'PAID' ? pill('ok', 'Paid ' + ago(c.paidAt)) : c.dueAt ? `${pill(due < 0 ? 'bad' : due <= 7 ? 'warn' : 'info', due < 0 ? -due + ' d overdue' : 'Due in ' + due + ' d')}<button class="btn ok sm" type="button" data-act="paycredit" data-id="${x.id}">Pay ${kes(c.principal + c.fee)}</button>` : pill('info', 'Due ' + CREDIT_DAYS + ' d after delivery')}</div></div>`; };
+  if (!sh.credit) return `<section class="card stack-s"><h3>Pay in ${CREDIT_DAYS} days</h3>${sh.creditApp ? `<p class="small">${pill('warn', 'Application with our finance partner')} They usually reply in 2 working days.</p>` : `<p class="small mute">Big shippers can book now and pay ${CREDIT_DAYS} days after delivery. Our finance partner funds the escrow, the truck is paid on time, and you pay a ${(FEES.credit30 * 100).toFixed(1)}% fee. They check your company before setting a credit limit.</p><button class="btn dk sm" type="button" data-act="applycredit" style="justify-self:start">Apply for ${CREDIT_DAYS}-day terms</button><p class="xs mute">You\u2019ll need your KRA PIN certificate, certificate of incorporation, 6 months of bank statements, and two trade references.</p>`}</section>`;
+  const used = creditUsed(shId);
+  return `<section class="card stack-s"><div class="row between"><h3>Pay in ${CREDIT_DAYS} days</h3>${pill('ok', 'Approved')}</div>
+    <div class="kpis">${kpi(kes(sh.credit.limit), 'Credit limit')}${kpi(kes(used), 'Used (open invoices)')}${kpi(kes(Math.max(0, sh.credit.limit - used)), 'Available')}</div>
+    <p class="xs mute">Book with "Pay in ${CREDIT_DAYS} days" as the payment method. Pay the invoice by M-Pesa, PesaLink or RTGS to the partner\u2019s reference. Paying on time frees your limit; late payment pauses new credit bookings.</p>
+    <div class="list">${inv.map(row).join('') || '<p class="empty">No credit bookings yet.</p>'}</div></section>`;
+}
 VIEWS.track = function () {
   const mine = S.shipments.filter((x) => x.shipper === me().id);
-  return `<div class="stack-m"><div><h1 style="font-size:30px">My shipments</h1><p class="mute" style="margin-top:6px">You can follow your cargo live as soon as it is loaded.</p></div>
+  return `<div class="stack-m"><div><h1 style="font-size:30px">My shipments</h1><p class="mute" style="margin-top:6px">You can follow your cargo live from loading until the receiver signs for it.</p></div>
+    ${creditCard(me().id)}
     ${mine.length ? mine.map((sp) => shipmentCard(sp, true)).join('') : '<div class="empty">No shipments yet. <button class="btn dk sm" data-act="tab" data-tab="book">Book a truck</button></div>'}</div>`;
 };
 function shipmentCard(sp, shipperView) {
@@ -1649,11 +1672,11 @@ VIEWS.returns = function () {
 VIEWS.alerts = function () {
   const s = me();
   const list = S.breakdowns.filter((b) => s.role === 'SUPER_ADMIN' || b.company === s.id);
-  return `<div class="stack-m"><div><h1 style="font-size:30px">Breakdowns</h1><p class="mute">Company trucks alert their fleet manager. Independent trucks are connected to the nearest verified roadside partner. If a truck can't move within 2 hours, send a relief truck, or for a trailer, hitch it to another prime mover (transit cargo needs customs to verify and reseal first).</p></div>
+  return `<div class="stack-m"><div><h1 style="font-size:30px">Breakdowns</h1><p class="mute">Company trucks alert their fleet manager. Independent trucks are connected to the nearest verified roadside partner. If a truck can't move within 2 hours, send a relief truck, or for a trailer, hitch it to another prime mover (transit cargo needs customs to verify it first).</p></div>
     <div class="list">${list.map((b) => { const t = S.trucks.find((x) => x.id === b.truck) || {}; const rs = S.roadside.find((r) => r.id === b.partner); const co = S.companies.find((c) => c.id === b.company);
       return `<div class="item"><div class="main"><div class="row"><span class="plate">${esc(t.reg)}</span>${b.status === 'OPEN' ? pill('bad', 'Open') : pill('ok', 'Resolved')}<span class="small mute">${ago(b.at)} · near ${esc(b.near)}</span></div>
       <span class="small">${b.route === 'FLEET' ? 'Alert sent to fleet manager ' + esc(co ? co.manager + ' (' + co.phone + ')' : '') : rs ? 'Roadside partner: <b>' + esc(rs.name) + '</b> — ' + esc(rs.tech) + ', ' + esc(rs.phone) + ' · about ' + b.partnerKm + ' km away' : ''}</span></div>
-      <div class="side">${b.status === 'OPEN' ? `<button class="btn ok sm" data-act="fix" data-id="${b.id}" data-how="FIX">Fixed on the road</button>${b.shipment ? `<button class="btn dk sm" data-act="fix" data-id="${b.id}" data-how="RELIEF">Send relief truck</button>` : ''}${b.shipment && hasTrailer(t) && !(b.swapReq) ? `<button class="btn dk sm" data-act="swap" data-id="${b.id}">Swap prime mover (trailer stays)</button>` : ''}${b.swapReq ? `<span class="small">${pill('warn', 'Waiting for customs')}</span><button class="btn ok sm" data-act="custok" data-id="${b.id}">Demo: customs verified &amp; resealed</button>` : ''}` : ''}</div></div>`; }).join('') || '<p class="empty">No breakdowns reported.</p>'}</div></div>`;
+      <div class="side">${b.status === 'OPEN' ? `<button class="btn ok sm" data-act="fix" data-id="${b.id}" data-how="FIX">Fixed on the road</button>${b.shipment ? `<button class="btn dk sm" data-act="fix" data-id="${b.id}" data-how="RELIEF">Send relief truck</button>` : ''}${b.shipment && hasTrailer(t) && !(b.swapReq) ? `<button class="btn dk sm" data-act="swap" data-id="${b.id}">Swap prime mover (trailer stays)</button>` : ''}${b.swapReq ? `<span class="small">${pill('warn', 'Waiting for customs')}</span><button class="btn ok sm" data-act="custok" data-id="${b.id}">Demo: customs verified the cargo</button>` : ''}` : ''}</div></div>`; }).join('') || '<p class="empty">No breakdowns reported.</p>'}</div></div>`;
 };
 
 // ================= FREIGHT AGENT: CARGO POSTED FOR A CLIENT =================
@@ -1735,7 +1758,8 @@ VIEWS.overview = function () {
   const blocked = S.trucks.filter((t) => compliance(t).blocked);
   const exp = S.trucks.filter((t) => compliance(t).expiring.length);
   return `<div class="stack-l"><div><h1 style="font-size:30px">Platform overview</h1><p class="mute">Everything on MizigoHub in one place. Figures come from the sample data plus anything done in this demo.</p></div>
-    <div class="kpis">${kpi(kes(gmv), 'Booked freight value')}${kpi(kes(fees), 'MizigoHub fees (8%)')}${kpi(kes(held), 'Money held in escrow')}${kpi(sh.filter(isActive).length, 'Active trips')}</div>
+    <div class="kpis">${kpi(kes(gmv), 'Booked freight value')}${kpi(kes(fees), 'MizigoHub fees (8%)')}${kpi(kes(held), 'Money held in escrow')}${kpi(sh.filter(isActive).length, 'Active trips')}${kpi(kes(S.shippers.reduce((a, x) => a + creditUsed(x.id), 0)), 'Owed to finance partner (their risk)')}</div>
+    ${S.shippers.some((x) => x.creditApp) ? `<section class="card stack-s"><h3>${CREDIT_DAYS}-day terms: applications</h3>${S.shippers.filter((x) => x.creditApp).map((x) => `<div class="row between"><span class="small"><b>${esc(x.name)}</b> applied ${ago(x.creditApp.at)}. The finance partner has checked their documents.</span><button class="btn ok sm" data-act="approvecredit" data-id="${x.id}" data-limit="500000">Demo: partner approves KES 500,000</button></div>`).join('')}</section>` : ''}
     <div class="grid2"><section class="card stack-s"><h3>Trucks blocked (${blocked.length})</h3>${blocked.map((t) => `<div class="small"><span class="plate">${esc(t.reg)}</span> ${esc(compliance(t).reasons.join(', '))}</div>`).join('') || '<p class="small mute">None.</p>'}<button class="btn ghost sm" data-act="tab" data-tab="trucks">Review documents</button></section>
     <section class="card stack-s"><h3>Documents expiring in 30 days (${exp.length})</h3>${exp.map((t) => `<div class="small"><span class="plate">${esc(t.reg)}</span> ${esc(compliance(t).expiring.map((d) => DOCS[d.key].name + ' (' + d.label.toLowerCase() + ')').join(', '))}</div>`).join('') || '<p class="small mute">None.</p>'}</section></div>
     <section class="card stack-s"><h3>Escrow ledger</h3><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr style="text-align:left;border-bottom:1px solid var(--line)"><th style="padding:8px">Gate pass</th><th>Route</th><th class="right">Total</th><th class="right">Fee 8%</th><th class="right">Dispatcher</th><th class="right">Truck 70%</th><th class="right">Truck 30%</th></tr></thead><tbody>
@@ -2017,6 +2041,7 @@ function bookPostModal(postId, truckId) {
 function bookPost(postId, truckId, viaDispatcher) {
   const p = S.posts.find((x) => x.id === postId);
   if (!p || p.status !== 'OPEN') return;
+  if (p.pay === 'CREDIT' && p.offer > creditAvail(p.shipper)) { toast('The shipper\u2019s available credit is below this job. They need to pay another way or settle an open invoice.'); return; }
   const sp = createShipment({ shipper: p.shipper, truck: truckId, from: p.from, to: p.to, kind: p.kind, tons: p.tons, price: p.offer, dispatcher: viaDispatcher ? me().id : null, cont: p.cont, agent: p.agent, pay: p.pay, fund: p.onBehalf ? p.onBehalf.fund : null });
   p.status = 'BOOKED'; p.truck = truckId; p.bookedBy = me().name;
   save();
@@ -2173,7 +2198,10 @@ document.addEventListener('click', (e) => {
     case 'chdriver': return driverModal(id);
     case 'swap': return swapModal(id);
     case 'chtruck': return primeMoverModal(id);
-    case 'custok': { const bd = S.breakdowns.find((x) => x.id === id), sp = S.shipments.find((x) => x.id === bd.shipment); sp.swap.seal = 'KRA-' + Math.floor(1e6 + Math.random() * 9e6); sp.log.push('Customs officer verified the cargo at the breakdown site and resealed (' + sp.swap.seal + '). Transhipment recorded; border and destination offices notified.'); doSwap(bd, bd.swapReq); bd.swapReq = null; refresh(); return toast('Customs approved. ' + S.trucks.find((x) => x.id === sp.truck).reg + ' now pulls the trailer.'); }
+    case 'applycredit': { const sh = S.shippers.find((x) => x.id === me().id); sh.creditApp = { at: Date.now() }; refresh(); return toast('Application sent to our finance partner.'); }
+    case 'paycredit': { const sp = S.shipments.find((x) => x.id === id); sp.credit.status = 'PAID'; sp.credit.paidAt = Date.now(); sp.log.push('Shipper paid the finance partner ' + kes(sp.credit.principal + sp.credit.fee) + '. Credit limit freed.'); refresh(); return toast('Paid. Your credit limit is free again.'); }
+    case 'approvecredit': { const sh = S.shippers.find((x) => x.id === id); sh.credit = { limit: Number(el.dataset.limit), since: isoDate(new Date()) }; delete sh.creditApp; refresh(); return toast(sh.name + ' approved for ' + kes(sh.credit.limit) + ' on ' + CREDIT_DAYS + '-day terms.'); }
+    case 'custok': { const bd = S.breakdowns.find((x) => x.id === id), sp = S.shipments.find((x) => x.id === bd.shipment); sp.log.push('Customs officer verified the cargo at the breakdown site. Transhipment recorded; border and destination offices notified.'); doSwap(bd, bd.swapReq); bd.swapReq = null; refresh(); return toast('Customs approved. ' + S.trucks.find((x) => x.id === sp.truck).reg + ' now pulls the trailer.'); }
     case 'adsample': { ui.agentDocs = ui.agentDocs || {}; AGENT_DOCS.forEach((d) => { ui.agentDocs[d.key] = d.key + '-scan.pdf'; const st = document.getElementById('adSt-' + d.key); if (st) st.textContent = '\u2713 ' + d.key + '-scan.pdf'; }); return toast('Sample files attached.'); }
     case 'aoconfirm': { const p = S.posts.find((x) => x.id === id); p.status = 'OPEN'; p.posted = Date.now(); p.onBehalf.confirmedAt = Date.now(); refresh(); return toast(p.onBehalf.name + ' confirmed. The load is on the cargo board.'); }
     case 'aodecline': { const p = S.posts.find((x) => x.id === id); p.status = 'DECLINED'; refresh(); return toast('Not published. MizigoHub will review this post.'); }
@@ -2241,7 +2269,7 @@ document.addEventListener('change', (e) => {
     if (el.dataset.f === 'mode' || el.dataset.f === 'depot' || el.dataset.f === 'size') return k === 'bcont' ? updateBook() : updatePostHint();
     return;
   }
-  if (k === 'bpay') { bookState().pay = el.value; return; }
+  if (k === 'bpay') { bookState().pay = el.value; return updateQuoteCard(); }
   if (k === 'adoc') { const f = el.files && el.files[0]; if (f) { ui.agentDocs = ui.agentDocs || {}; ui.agentDocs[el.dataset.k] = f.name; const st = document.getElementById('adSt-' + el.dataset.k); if (st) st.textContent = '\u2713 ' + f.name; } return; }
   if (k === 'wafile') { const f = el.files && el.files[0]; if (f) waReply(el.dataset.id, 'good', f, el.dataset.via); return; }
   if (k === 'phonedrv') { ui.phoneDriver = el.value; return render(); }
@@ -2313,7 +2341,7 @@ document.addEventListener('submit', (e) => {
     if (!c.same && !document.getElementById('swHire').checked) return toast(c.x.reg + ' belongs to another owner. Attach their hire or authority letter first.');
     const transit = isTransitPlace(sp.from) || isTransitPlace(sp.to);
     sp.swap = { to: c.x.id, why: v('swWhy'), transit, same: c.same, at: Date.now(), status: transit ? 'CUSTOMS' : 'DONE' };
-    if (transit) { bd.swapReq = c.x.id; c.x.status = 'RESERVED'; sp.log.push('Breakdown (' + v('swWhy').toLowerCase() + ') reported to the nearest KRA customs office near ' + bd.near + '. Swap to ' + c.x.reg + ' requested; the trailer stays put until an officer verifies and reseals.'); closeModal(); refresh(); return toast('Reported to customs. ' + c.x.reg + ' is on its way; the trailer moves once the officer approves.'); }
+    if (transit) { bd.swapReq = c.x.id; c.x.status = 'RESERVED'; sp.log.push('Breakdown (' + v('swWhy').toLowerCase() + ') reported to the nearest KRA customs office near ' + bd.near + '. Swap to ' + c.x.reg + ' requested; the trailer stays put until an officer verifies the cargo.'); closeModal(); refresh(); return toast('Reported to customs. ' + c.x.reg + ' is on its way; the trailer moves once the officer approves.'); }
     doSwap(bd, c.x.id); closeModal(); refresh(); return toast(c.x.reg + ' now pulls the trailer. The shipper has been told.');
   }
   if (f.id === 'chDriverForm') {

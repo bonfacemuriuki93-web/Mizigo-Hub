@@ -239,7 +239,7 @@ const kes = (n) => 'KES ' + Math.round(Number(n) || 0).toLocaleString('en-KE');
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // Money rules carried over from prototype/index.html: 8% platform fee off the top,
-// truck share paid 70% at loading (waybill + seal verified) and 30% on signed ePOD.
+// truck share paid 70% at loading (waybill verified) and 30% on signed ePOD.
 const FEES = { platform: 0.08, advance: 0.70, git: 0.0015, gitCommission: 0.15 };
 
 const LOAD = {
@@ -261,11 +261,11 @@ const BIDS = [
 
 // Route points used to draw the live map, Mombasa to Nairobi (towns, not checkpoints). Times assume a 06:10 gate-out.
 const CPS = [
-  { name: 'Kilindini Port gate-out', km: 0, lat: -4.06, lng: 39.65, time: '06:10', note: 'ECTS seal armed · KPA gate pass scanned', kind: 'gate' },
+  { name: 'Kilindini Port gate-out', km: 0, lat: -4.06, lng: 39.65, time: '06:10', note: 'KPA gate pass scanned', kind: 'gate' },
   { name: 'Mariakani', km: 35, lat: -3.86, lng: 39.47, time: '07:25', note: 'On schedule', kind: 'town' },
   { name: 'Voi', km: 160, lat: -3.39, lng: 38.56, time: '10:05', note: 'On schedule · 62 km/h average', kind: 'town' },
   { name: 'Mtito Andei', km: 235, lat: -2.69, lng: 38.17, time: '11:40', note: 'Driver rest stop, 30 min (logged)', kind: 'town' },
-  { name: 'Emali', km: 350, lat: -2.08, lng: 37.47, time: '14:05', note: 'Seal status: intact', kind: 'town' },
+  { name: 'Emali', km: 350, lat: -2.08, lng: 37.47, time: '14:05', note: 'On schedule', kind: 'town' },
   { name: 'Athi River', km: 455, lat: -1.45, lng: 36.98, time: '15:50', note: '30 km to the drop-off', kind: 'town' },
   { name: 'Industrial Area, Nairobi', km: 485, lat: -1.31, lng: 36.85, time: '16:45', note: 'Arrived at consignee gate', kind: 'end' }
 ];
@@ -333,7 +333,7 @@ const SCENES = [
   { key: 'post', title: 'Shipper posts a load', who: 'Shipper web portal', screen: 'app.mizigohub.africa/shipper/loads/new' },
   { key: 'bids', title: 'Verified fleets bid', who: 'Shipper web portal', screen: 'app.mizigohub.africa/shipper/loads/LD-7314/bids' },
   { key: 'pay', title: 'Accept bid, fund escrow', who: 'Shipper web portal', screen: 'app.mizigohub.africa/shipper/checkout/LD-7314' },
-  { key: 'load', title: 'Driver loads & seals', who: 'Truck device (in-cab)', screen: null },
+  { key: 'load', title: 'Driver confirms loading', who: 'Truck device (in-cab)', screen: null },
   { key: 'track', title: 'Live trip tracking', who: 'Shipper web portal', screen: 'app.mizigohub.africa/shipper/track/MZH-7314' },
   { key: 'epod', title: 'ePOD releases payment', who: 'Truck device + escrow', screen: null },
   { key: 'fleet', title: 'Fleet owner: return load', who: 'Fleet owner web portal', screen: 'fleet.mizigohub.africa/dashboard' },
@@ -344,9 +344,9 @@ const DEMO_OTP = '482910';
 // ================= STATE =================
 const fresh = () => ({
   step: 0, posted: false, bidsShown: [], accepted: null, paid: false, payMethod: 'MPESA',
-  loadChecks: { container: false, seal: false, waybill: false }, photo: false, loaded: false,
+  loadChecks: { container: false, count: false, waybill: false }, photo: false, loaded: false,
   km: 0, tracking: false, arrived: false,
-  podChecks: { seal: false, count: false, damage: false }, signed: false, otp: '', delivered: false,
+  podChecks: { count: false, damage: false }, signed: false, otp: '', delivered: false,
   backhaul: null, calc: { trucks: 300, trips: 4, fare: 95000 }, feed: []
 });
 let D = fresh();
@@ -372,7 +372,7 @@ function startBids(instant) {
 }
 function accept(id) { if (D.paid) return; const b = BIDS.find((x) => x.id === id); if (!b || b.blocked) return; startBids(true); D.accepted = id; }
 function pay() { if (!D.accepted) accept('B3'); D.paid = true; }
-function confirmLoad() { if (!D.paid) pay(); D.loadChecks = { container: true, seal: true, waybill: true }; D.photo = true; D.loaded = true; }
+function confirmLoad() { if (!D.paid) pay(); D.loadChecks = { container: true, count: true, waybill: true }; D.photo = true; D.loaded = true; }
 function addFeed(text) { D.feed.unshift({ text, at: CPS.find((c) => c.km <= D.km && c.km >= D.km - 1)?.time || '' }); }
 function startTrack() {
   if (!D.loaded) confirmLoad();
@@ -397,7 +397,7 @@ function finishTrack() {
   D.km = LOAD.km; D.tracking = false; D.arrived = true;
   D.feed = CPS.slice(1).reverse().map((c) => ({ text: (c.kind === 'end' ? 'Arrived: ' : 'Passed ') + c.name + '. ' + c.note + '.', at: c.time }));
 }
-function deliver() { if (!D.arrived) finishTrack(); D.podChecks = { seal: true, count: true, damage: true }; D.signed = true; D.otp = '482910'; D.delivered = true; }
+function deliver() { if (!D.arrived) finishTrack(); D.podChecks = { count: true, damage: true }; D.signed = true; D.otp = '482910'; D.delivered = true; }
 function takeBackhaul(id) { if (!D.delivered) deliver(); D.backhaul = id; }
 
 // Entering a step completes everything the story needs before it, so any step can be opened directly.
@@ -443,8 +443,8 @@ const NARR = {
   post: ['Kilindini Bonded Importers needs a 40ft container moved to Nairobi', 'Loads from 7 t up go out for bids (RFQ). Small 1 to 3 t jobs use a fixed rate card instead. <b>The shipper sees a guide price before posting</b>, so bids stay honest.'],
   bids: ['Only verified trucks can bid', 'Every truck is checked for NTSA inspection, insurance, goods-in-transit cover and a licensed driver. <b>The cheapest bid here is blocked</b> because its cover is about to expire. That is the trust a KES 6.8M cargo needs.'],
   pay: ['The shipper accepts and pays into escrow by M-Pesa or bank', 'Money sits in escrow, not with the trucker. <b>Insurance is built into the price</b>, and MizigoHub earns 8% plus a commission on the cover.'],
-  load: ['The driver confirms loading on the phone', 'Container number, ECTS seal and a waybill photo are captured at the port gate. <b>That releases 70% of the truck\'s share at once</b>, which pays for fuel. No more fuel loans.'],
-  track: ['The shipper follows the truck live', 'Live GPS position, ETA and seal status from loading until the receiver signs the ePOD. <b>The shipper gets WhatsApp updates without calling the driver.</b>'],
+  load: ['The driver confirms loading on the phone', 'Container number, cargo count and a waybill photo are captured at the port gate. <b>That releases 70% of the truck\'s share at once</b>, which pays for fuel. No more fuel loans.'],
+  track: ['The shipper follows the truck live', 'Live GPS position and ETA from loading until the receiver signs the ePOD. <b>The shipper gets WhatsApp updates without calling the driver.</b>'],
   epod: ['A signed ePOD releases the rest of the money', 'The receiver signs on the driver\'s phone and confirms with a one-time code. <b>The last 30% is paid the same minute</b>, and the KRA eTIMS invoice goes out automatically.'],
   fleet: ['Before the truck unloads, it already has a load home', 'Up to 40% of trucks return empty. <b>The backhaul engine offers return loads near the drop-off</b>, so the fleet owner nearly doubles the round trip\'s income.'],
   econ: ['How MizigoHub makes money', 'Revenue on every trip from the platform fee and insurance commission, with no trucks owned. Move the sliders to see what the business looks like at scale.']
@@ -495,7 +495,7 @@ VIEWS.intro = () => `<div class="stack-l">
   <div class="grid3">
     <div class="card stack-s"><span class="pill or">Shipper</span><h3>Post, compare, pay into escrow</h3><p class="small mute">Manufacturers, importers, clearing agents and distributors, working from a desktop browser.</p></div>
     <div class="card stack-s"><span class="pill info">Fleet owner</span><h3>Bid, assign trucks, take return loads</h3><p class="small mute">Transport companies with 2 to 50+ trucks, plus owner-operators.</p></div>
-    <div class="card stack-s"><span class="pill ok">Truck device</span><h3>In-cab phone or tablet</h3><p class="small mute">Loading checks, seal status, photo and signature ePOD, SOS. Works offline.</p></div>
+    <div class="card stack-s"><span class="pill ok">Truck device</span><h3>In-cab phone or tablet</h3><p class="small mute">Loading checks, photo and signature ePOD, SOS. Works offline.</p></div>
   </div></div>`;
 
 VIEWS.post = () => {
@@ -512,7 +512,7 @@ VIEWS.post = () => {
       <div><label for="fWhen">Pickup time</label><input id="fWhen" value="${esc(LOAD.pickup)}" readonly></div>
       <div><label for="fClose">Bidding closes</label><select id="fClose" disabled><option>In 2 hours</option><option>In 30 minutes</option><option>Tonight 20:00</option></select></div>
     </div>
-    <div class="row small" style="gap:16px"><span>✓ Customs: T810 / C2 entry passed</span><span>✓ ECTS seal required</span><span>✓ Goods-in-transit cover added</span></div>
+    <div class="row small" style="gap:16px"><span>✓ Customs: T810 / C2 entry passed</span><span>✓ KRA handles the electronic seal</span><span>✓ Goods-in-transit cover added</span></div>
     ${D.posted ? `<p class="note ok">Load <b class="mono">${LOAD.ref}</b> is live. 23 verified fleets with 40ft trailers near Kilindini were notified by app and WhatsApp.</p><button class="btn dk" type="button" data-act="next">See the bids →</button>` : `<button class="btn pri block" type="button" data-act="post" style="min-height:52px">Post load for bids</button>`}
   </form>
   <aside class="card dark stack-m"><h3>Guide price</h3><p class="small mute">Based on recent 40ft moves, Mombasa → Nairobi (${LOAD.km} km)</p>
@@ -589,14 +589,14 @@ function escrowCard() {
 function phone(inner, title) {
   return `<div class="phone"><div class="notch"></div><div class="scr"><div class="sb"><span>06:0${D.loaded ? 9 : 2}</span><span>MizigoHub · Truck</span><span>4G ▮▮▮</span></div>${title ? `<h3>${esc(title)}</h3>` : ''}${inner}</div></div>`;
 }
-const CONTAINER_PHOTO = `<svg viewBox="0 0 320 110" width="100%" height="110" aria-label="Photo of loaded container"><rect width="320" height="110" fill="#1F2937"/><rect x="0" y="80" width="320" height="30" fill="#374151"/><rect x="30" y="22" width="250" height="62" fill="#B45309"/><g stroke="#92400E" stroke-width="3">${Array.from({ length: 12 }, (_, i) => `<line x1="${42 + i * 20}" y1="24" x2="${42 + i * 20}" y2="82"/>`).join('')}</g><text x="155" y="48" fill="#FDE68A" font-family="monospace" font-size="12" text-anchor="middle">MSKU 718204-3 · 40HC</text><rect x="246" y="56" width="16" height="10" fill="#F59E0B"/><text x="254" y="74" fill="#fff" font-size="8" text-anchor="middle">SEAL</text><circle cx="70" cy="92" r="10" fill="#0F172A"/><circle cx="240" cy="92" r="10" fill="#0F172A"/></svg>`;
+const CONTAINER_PHOTO = `<svg viewBox="0 0 320 110" width="100%" height="110" aria-label="Photo of loaded container"><rect width="320" height="110" fill="#1F2937"/><rect x="0" y="80" width="320" height="30" fill="#374151"/><rect x="30" y="22" width="250" height="62" fill="#B45309"/><g stroke="#92400E" stroke-width="3">${Array.from({ length: 12 }, (_, i) => `<line x1="${42 + i * 20}" y1="24" x2="${42 + i * 20}" y2="82"/>`).join('')}</g><text x="155" y="48" fill="#FDE68A" font-family="monospace" font-size="12" text-anchor="middle">MSKU 718204-3 · 40HC</text><rect x="246" y="56" width="16" height="10" fill="#F59E0B"/><text x="254" y="74" fill="#fff" font-size="8" text-anchor="middle">MSKU</text><circle cx="70" cy="92" r="10" fill="#0F172A"/><circle cx="240" cy="92" r="10" fill="#0F172A"/></svg>`;
 VIEWS.load = () => {
-  const m = money(), c = D.loadChecks, all = c.container && c.seal && c.waybill && D.photo;
+  const m = money(), c = D.loadChecks, all = c.container && c.count && c.waybill && D.photo;
   return `<div class="split"><div>${phone(`
     <div class="card stack-s" style="padding:12px"><div class="row between"><span class="xs mute">Gate pass</span><b class="mono" style="color:var(--or2)">MZH-7314</b></div><div class="small"><b>Kilindini Berth 19 → Industrial Area</b><br>${LOAD.tons} t · 40ft · <span class="plate">${esc(won().plate)}</span></div></div>
     <p class="small strong">Loading checklist</p>
     <label class="check"><input type="checkbox" data-act="lc" data-k="container" ${c.container ? 'checked' : ''} ${D.loaded ? 'disabled' : ''}> Container MSKU 718204-3 matches</label>
-    <label class="check"><input type="checkbox" data-act="lc" data-k="seal" ${c.seal ? 'checked' : ''} ${D.loaded ? 'disabled' : ''}> ECTS seal KE-448210 armed</label>
+    <label class="check"><input type="checkbox" data-act="lc" data-k="count" ${c.count ? 'checked' : ''} ${D.loaded ? 'disabled' : ''}> Cargo count matches the delivery order</label>
     <label class="check"><input type="checkbox" data-act="lc" data-k="waybill" ${c.waybill ? 'checked' : ''} ${D.loaded ? 'disabled' : ''}> Waybill & T810 entry received</label>
     <div class="photo ${D.photo ? 'taken' : ''}" role="button" tabindex="0" data-act="photo">${D.photo ? CONTAINER_PHOTO : '📷 Tap to photo the loaded container'}</div>
     ${D.loaded ? `<p class="note ok small">✓ Loaded at 06:04. ${kes(m.advance)} sent to ${esc(won().co)}.</p>` : `<button class="btn pri block" type="button" data-act="confirmload" ${all ? '' : 'disabled'} style="min-height:54px">Confirm loaded & leave port</button>`}
@@ -605,7 +605,7 @@ VIEWS.load = () => {
     <div class="card stack-s"><h3>What just happened</h3><ul class="small" style="margin:0;padding-left:18px;display:grid;gap:4px">
       <li>Loading proof is stored with a time and GPS stamp.</li>
       <li>${D.loaded ? `<b>${kes(m.advance)}</b> (70% of the fleet's ${kes(m.truck)}) paid out by M-Pesa B2C.` : '70% of the fleet\'s share is released once all four items are done.'}</li>
-      <li>The shipper got a WhatsApp message: "Your cargo is loaded and sealed."</li></ul>
+      <li>The shipper got a WhatsApp message: "Your cargo is loaded."</li></ul>
       ${D.loaded ? '<button class="btn pri" type="button" data-act="next">Track the trip →</button>' : ''}</div></div></div>`;
 };
 
@@ -639,7 +639,7 @@ function etaText() { const left = LOAD.km - D.km; if (left <= 0) return 'Arrived
 VIEWS.track = () => `<div class="split"><section class="stack-m">
     <div class="row between"><div><h2>Shipment MZH-7314 <span class="plate">${esc(won().plate)}</span></h2><p class="small mute">Driver ${esc(won().driver)} · ${esc(won().co)} · ${esc(LOAD.title)}</p></div><span class="pill ${D.arrived ? 'ok' : 'or'}" id="tStatus">${D.arrived ? 'Arrived' : 'In transit'}</span></div>
     <div class="mapwrap" id="mapBox">${mapSvg()}</div>
-    <div class="kpis"><div class="kpi"><b id="tKm">${Math.round(D.km)} km</b><span>of ${LOAD.km} km</span></div><div class="kpi"><b id="tEta">${D.arrived ? '16:45' : '16:45'}</b><span id="tEtaL">${etaText()}</span></div><div class="kpi"><b>Intact</b><span>ECTS seal KE-448210</span></div><div class="kpi"><b id="tWb">${Math.round(D.km / LOAD.km * 100)}%</b><span>Of the trip done</span></div></div>
+    <div class="kpis"><div class="kpi"><b id="tKm">${Math.round(D.km)} km</b><span>of ${LOAD.km} km</span></div><div class="kpi"><b id="tEta">${D.arrived ? '16:45' : '16:45'}</b><span id="tEtaL">${etaText()}</span></div><div class="kpi"><b>Live</b><span>GPS until the ePOD</span></div><div class="kpi"><b id="tWb">${Math.round(D.km / LOAD.km * 100)}%</b><span>Of the trip done</span></div></div>
     <div class="row">${D.arrived ? '<button class="btn pri" type="button" data-act="next">Deliver with ePOD →</button>' : `<button class="btn ghost" type="button" data-act="${D.tracking ? 'skiptrack' : 'track'}" id="trackBtn">${D.tracking ? '⏭ Skip to arrival' : '▶ Start tracking'}</button>`}</div>
   </section>
   <aside class="stack-m"><div class="card stack-s"><h3>Trip progress to ePOD</h3><div class="tl" id="tl"></div></div>
@@ -663,13 +663,12 @@ function renderTrackParts(full) {
 }
 
 VIEWS.epod = () => {
-  const m = money(), c = D.podChecks, ok = c.seal && c.count && c.damage && D.signed && D.otp === DEMO_OTP;
+  const m = money(), c = D.podChecks, ok = c.count && c.damage && D.signed && D.otp === DEMO_OTP;
   return `<div class="split"><div>${phone(D.delivered ? `
     <div class="note ok" style="text-align:center"><div style="font-size:40px">✓</div><b>Delivered at 16:58</b><br><span class="small">ePOD signed by Wanjiru Muthoni</span></div>
     <div class="card stack-s" style="padding:12px"><div class="lines"><div><span>Final 30% paid</span><span><b>${kes(m.balance)}</b></span></div><div><span>Trip total to fleet</span><span>${kes(m.truck)}</span></div></div></div>
     <div class="note or small"><b>Return load found!</b> Export tea, Nairobi ICD → Kilindini, ${kes(RETURNS[0].price)}. Your manager is reviewing it.</div>`
     : `<div class="card stack-s" style="padding:12px"><span class="xs mute">Deliver to</span><b class="small">Kilindini Bonded Importers, Lunga Lunga Rd</b><span class="xs mute">Receiver: Wanjiru Muthoni (stores)</span></div>
-    <label class="check"><input type="checkbox" data-act="pc" data-k="seal" ${c.seal ? 'checked' : ''}> Seal KE-448210 intact at arrival</label>
     <label class="check"><input type="checkbox" data-act="pc" data-k="count" ${c.count ? 'checked' : ''}> 1 × 40ft container, count matches</label>
     <label class="check"><input type="checkbox" data-act="pc" data-k="damage" ${c.damage ? 'checked' : ''}> No visible damage</label>
     <div><div class="row between"><span class="small strong">Receiver signs here</span><button class="btn ghost sm" type="button" data-act="autosign" style="min-height:30px">Sign for me</button></div><canvas class="sig" id="sig" width="600" height="240"></canvas></div>
@@ -700,7 +699,7 @@ function drawAutoSig(ctx) {
   for (let x = 60; x <= 520; x += 6) ctx.lineTo(x, 140 + Math.sin(x / 18) * 34 * Math.cos(x / 70) - (x > 300 ? 10 : 0));
   ctx.stroke(); ctx.beginPath(); ctx.moveTo(90, 190); ctx.lineTo(500, 186); ctx.stroke();
 }
-function updatePodBtn() { const c = D.podChecks, b = document.getElementById('podBtn'); if (b) b.disabled = !(c.seal && c.count && c.damage && D.signed && D.otp === DEMO_OTP); }
+function updatePodBtn() { const c = D.podChecks, b = document.getElementById('podBtn'); if (b) b.disabled = !(c.count && c.damage && D.signed && D.otp === DEMO_OTP); }
 
 VIEWS.fleet = () => {
   const b = won(), m = money(), r = RETURNS.find((x) => x.id === D.backhaul);
@@ -842,9 +841,9 @@ const AUTO = {
   post: [[2600, () => { post(); render(); toast('Load posted. Verified fleets near Kilindini are being notified.'); }], [2200, null]],
   bids: [[6200, null], [1200, () => { if (!D.accepted) { accept('B3'); render(); toast('Bid accepted: ' + won().co + ', ' + kes(won().price)); } }], [2400, null]],
   pay: [[2600, () => { pay(); flashEscrow(); toast((D.payMethod === 'MPESA' ? 'M-Pesa' : 'Bank') + ' payment received. Funds held in escrow.'); }], [3000, null]],
-  load: [[1300, () => { D.loadChecks.container = true; render(); }], [700, () => { D.loadChecks.seal = true; render(); }], [700, () => { D.loadChecks.waybill = true; render(); }], [900, () => { D.photo = true; render(); }], [1500, () => { confirmLoad(); flashEscrow(); toast(kes(money().advance) + ' released to the fleet for fuel.'); }], [3000, null]],
+  load: [[1300, () => { D.loadChecks.container = true; render(); }], [700, () => { D.loadChecks.count = true; render(); }], [700, () => { D.loadChecks.waybill = true; render(); }], [900, () => { D.photo = true; render(); }], [1500, () => { confirmLoad(); flashEscrow(); toast(kes(money().advance) + ' released to the fleet for fuel.'); }], [3000, null]],
   track: [[500, () => startTrack()], [14500, null], [2200, null]],
-  epod: [[1500, () => { D.podChecks = { seal: true, count: true, damage: true }; render(); }], [1300, () => { document.querySelector('[data-act=autosign]')?.click(); }], [1000, () => { D.otp = '482910'; const o = document.getElementById('otp'); if (o) o.value = D.otp; updatePodBtn(); }], [1400, () => { deliver(); flashEscrow(); toast('ePOD signed. Final ' + kes(money().balance) + ' paid to the fleet.'); }], [3500, null]],
+  epod: [[1500, () => { D.podChecks = { count: true, damage: true }; render(); }], [1300, () => { document.querySelector('[data-act=autosign]')?.click(); }], [1000, () => { D.otp = '482910'; const o = document.getElementById('otp'); if (o) o.value = D.otp; updatePodBtn(); }], [1400, () => { deliver(); flashEscrow(); toast('ePOD signed. Final ' + kes(money().balance) + ' paid to the fleet.'); }], [3500, null]],
   fleet: [[3500, () => { if (!D.backhaul) { takeBackhaul('R1'); render(); toast('Return load booked for ' + won().plate + '.'); } }], [4500, null]],
   econ: [[1, () => stopAuto()]]
 };
