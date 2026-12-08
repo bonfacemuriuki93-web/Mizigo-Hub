@@ -504,8 +504,10 @@ function seedBase() {
       { id:'PO-SEED2', sp:'SP-3988', pass:'MZH-3988', route:'Mombasa Port (Kilindini) → Nairobi ICD (Embakasi)', reg:'KDN 305X', company:'CO-MCL', owner:null, part:'BAL', amount:39100, evidence:'ePOD signed by the receiver', status:'PAID', at: Date.now() - 4 * 864e5, paidAt: Date.now() - 3.8 * 864e5, ref:'MZP-418270', by:'Lucy Wairimu' }
     ],
     dispatchers: [
-      { id:'DP1', name:'Faith Wanjiru', phone:'+254 768 120 455', clients:['TK7','TK12'], earned:0 },
-      { id:'DP2', name:'Kevin Ouma', phone:'+254 757 880 213', clients:['TK9'], earned:0 }
+      { id:'DP1', name:'Faith Wanjiru', phone:'+254 768 120 455', base:'C-Kisumu', area:'Kisumu, Kakamega, Busia', rating:4.7, jobs:38, clients:['TK7','TK12'], earned:0 },
+      { id:'DP2', name:'Kevin Ouma', phone:'+254 757 880 213', base:'C-Nairobi', area:'Nairobi, Machakos, Kajiado', rating:4.5, jobs:21, clients:['TK9'], earned:0 },
+      { id:'DP3', name:'Halima Abdi', phone:'+254 721 336 418', base:'C-Mombasa', area:'Mombasa, Kilifi, Kwale', rating:4.8, jobs:52, clients:[], earned:0 },
+      { id:'DP4', name:'Brian Kiprop', phone:'+254 710 554 902', base:'C-Nakuru', area:'Nakuru, Eldoret, Kericho', rating:4.6, jobs:29, clients:[], earned:0 }
     ],
     roadside: [
       { id:'RS1', name:'Mtito Andei Truck Rescue', corridor:'Mombasa–Nairobi', lat:-2.69, lng:38.17, phone:'+254 720 300 410', tech:'Ali Juma' },
@@ -1013,7 +1015,7 @@ function myTrucks() {
   const s = me();
   if (s.role === 'FLEET') return S.trucks.filter((t) => t.owner === s.id);
   if (s.role === 'OWNER_OPERATOR') return S.trucks.filter((t) => t.ownerId === s.id);
-  if (s.role === 'DISPATCHER') { const dp = S.dispatchers.find((d) => d.id === s.id); return S.trucks.filter((t) => t.owner === 'IND' || (dp && dp.clients.includes(t.id))); }
+  if (s.role === 'DISPATCHER') { const dp = S.dispatchers.find((d) => d.id === s.id); return S.trucks.filter((t) => dp && dp.clients.includes(t.id)); }
   if (s.role === 'SUPER_ADMIN') return S.trucks;
   return [];
 }
@@ -1361,8 +1363,9 @@ VIEWS.mytruck = function () {
     ${trucks.map((t) => `<div class="layout"><div class="list">${truckCard(t, `<button class="btn ghost sm" data-act="docs" data-id="${t.id}">Update documents</button>`)}</div><div>${phone(null, t.id)}</div></div>`).join('') || '<p class="empty">No truck yet.</p>'}
     <div><button class="btn dk" data-act="addtruck">+ Add a truck</button></div>
     ${reqSection(myReqs(), 'If a paper is missing or expired we message you on WhatsApp. Reply with a photo or PDF and we check it automatically.')}
-    <section class="card stack-m"><h2>Hire a remote dispatcher</h2><p class="small mute">Too busy driving to look for loads? A dispatcher finds cargo for you and earns 3.5% of each job they match, paid when your truck is loaded.</p>
-      <div class="list">${S.dispatchers.map((dp) => { const on = hired.includes(dp); return `<div class="item"><div class="main"><b>${esc(dp.name)}</b><span class="small mute">${esc(dp.phone)} · manages ${dp.clients.length} truck(s)</span></div><div class="side"><button class="btn ${on ? 'ok' : 'ghost'} sm" data-act="hire" data-id="${dp.id}">${on ? 'Hired ✓ (stop)' : 'Hire'}</button></div></div>`; }).join('')}</div></section></div>`;
+    <section class="card stack-m"><h2>Find cargo near you</h2><p class="small mute">Three ways: look on the <button type="button" class="linkbtn" data-act="tab" data-tab="board">cargo board</button> yourself, pick a dispatcher below, or let MizigoHub pick one near your truck. A dispatcher earns 3.5% of each job they match, paid when your truck is loaded. They see your truck's type, location and whether it is free, never your ID, documents or payments.</p>
+      ${hired.length ? `<p class="note ok small">Your dispatcher: <b>${hired.map((d) => esc(d.name)).join(', ')}</b>. They're looking for loads near ${esc(pname((trucks[0] || {}).loc))}.</p>` : `<div><button class="btn pri" data-act="autohire">Let MizigoHub pick a dispatcher near me</button></div>`}
+      <div class="list">${S.dispatchers.map((dp) => ({ dp, d: trucks[0] ? km(trucks[0].loc, dp.base || 'C-Nairobi') : 0 })).sort((a, b) => a.d - b.d).map(({ dp, d }) => { const on = hired.includes(dp); return `<div class="item"><div class="main"><b>${esc(dp.name)}</b> <span class="small">\u2605 ${esc(dp.rating || '—')} · ${esc(dp.jobs || 0)} jobs</span><span class="small mute">Covers ${esc(dp.area || pname(dp.base))} · ${d} km from your truck · manages ${dp.clients.length} truck(s)</span></div><div class="side"><button class="btn ${on ? 'ok' : 'ghost'} sm" data-act="hire" data-id="${dp.id}">${on ? 'Hired ✓ (stop)' : 'Hire'}</button></div></div>`; }).join('')}</div></section></div>`;
 };
 
 // ================= CARGO BOARD / RETURN LOADS =================
@@ -1403,18 +1406,23 @@ VIEWS.alerts = function () {
 };
 
 // ================= DISPATCHER =================
+const DESK_KM = 150;
 VIEWS.desk = function () {
-  const open = S.posts.filter((p) => p.status === 'OPEN');
+  const mine = myTrucks();
+  const near = (p) => Math.min(...mine.map((t) => km(t.loc, p.from)).concat(1e9));
+  const open = S.posts.filter((p) => p.status === 'OPEN' && near(p) <= DESK_KM).sort((a, b) => near(a) - near(b));
   const sel = open.find((p) => p.id === ui.deskPost) || open[0];
   const dp = S.dispatchers.find((d) => d.id === me().id) || { clients: [] };
   let trucks = [];
   if (sel) trucks = myTrucks().filter((t) => canCarry(t, postMode(sel)) && typeById(t.type).capT >= sel.tons).map((t) => ({ t, d: km(t.loc, sel.from) })).sort((a, b) => a.d - b.d);
   const fee = sel ? Math.round(sel.offer * FEES.dispatcher) : 0;
-  return `<div class="stack-m"><div><h1 style="font-size:30px">Matching desk</h1><p class="mute">Your job: connect trucks to cargo, and cargo to trucks. You earn 3.5% of each job, paid in full as soon as the truck is loaded.</p></div>
-    <div class="grid2" style="align-items:start"><section class="card stack-s"><h3>1. Pick cargo (${open.length} open)</h3>
-      <div class="list" style="max-height:620px;overflow:auto">${open.map((p) => `<button type="button" class="truck ${sel && p.id === sel.id ? 'on' : ''}" data-act="deskpost" data-id="${p.id}"><span class="t">${esc(p.title)}</span><span class="u">${esc(pname(p.from))} → ${esc(pname(p.to))} · ${esc(p.tons)} t</span><span class="a">${kes(p.offer)} · you earn ${kes(p.offer * FEES.dispatcher)}</span></button>`).join('') || '<p class="empty">No open cargo.</p>'}</div></section>
+  if (!mine.length) return `<div class="stack-m"><h1 style="font-size:30px">Matching desk</h1><p class="note info">No trucks yet. Owner-operators hire you from their truck page, or MizigoHub assigns you to trucks near ${esc(pname(dp.base || 'C-Nairobi'))}. Their trucks and nearby cargo appear here.</p></div>`;
+  return `<div class="stack-m"><div><h1 style="font-size:30px">Matching desk</h1><p class="mute">You see only the trucks that hired you and cargo within ${DESK_KM} km of them. You earn 3.5% of each job, paid in full as soon as the truck is loaded.</p></div>
+    <section class="card stack-s"><h3>My trucks (${mine.length})</h3><div class="list">${mine.map((t) => { const c = compliance(t); return `<div class="item" style="padding:10px 12px"><div class="main"><div class="row"><span class="plate">${esc(t.reg)}</span><b>${esc(typeById(t.type).name)}</b>${c.blocked ? pill('bad', 'Not bookable yet') : t.status === 'AVAILABLE' ? pill('ok', 'Free') : pill('warn', 'On a trip')}</div><span class="small mute">${esc(truckOwnerName(t))} · at ${esc(pname(t.loc))}</span></div></div>`; }).join('')}</div><p class="xs mute">Owners' ID, KRA PIN, documents and payments stay private. You see only what you need to match loads.</p></section>
+    <div class="grid2" style="align-items:start"><section class="card stack-s"><h3>1. Cargo near my trucks (${open.length})</h3>
+      <div class="list" style="max-height:620px;overflow:auto">${open.map((p) => `<button type="button" class="truck ${sel && p.id === sel.id ? 'on' : ''}" data-act="deskpost" data-id="${p.id}"><span class="t">${esc(p.title)}</span><span class="u">${esc(pname(p.from))} → ${esc(pname(p.to))} · ${esc(p.tons)} t · ${near(p)} km from your nearest truck</span><span class="a">${kes(p.offer)} · you earn ${kes(p.offer * FEES.dispatcher)}</span></button>`).join('') || '<p class="empty">No open cargo near your trucks right now.</p>'}</div></section>
     <section class="card stack-s"><h3>2. Pick a verified truck</h3>${sel ? `<p class="small mute">For <b>${esc(sel.title)}</b> · nearest first · only trucks with valid papers and enough capacity.</p>
-      <div class="list">${trucks.map(({ t, d }) => `<div class="item"><div class="main"><div class="row"><span class="plate">${esc(t.reg)}</span><b>${esc(typeById(t.type).name)}</b>${dp.clients.includes(t.id) ? pill('or', 'My client') : ''}</div><span class="small mute">${esc(truckOwnerName(t))} · ${d} km from pickup</span></div><div class="side"><button class="btn pri sm" data-act="connect" data-post="${sel.id}" data-truck="${t.id}">Connect (earn ${kes(fee)})</button></div></div>`).join('') || '<p class="empty">No eligible truck is free for this cargo right now.</p>'}</div>` : ''}</section></div></div>`;
+      <div class="list">${trucks.map(({ t, d }) => `<div class="item"><div class="main"><div class="row"><span class="plate">${esc(t.reg)}</span><b>${esc(typeById(t.type).name)}</b></div><span class="small mute">${esc(truckOwnerName(t))} · ${d} km from pickup</span></div><div class="side"><button class="btn pri sm" data-act="connect" data-post="${sel.id}" data-truck="${t.id}">Connect (earn ${kes(fee)})</button></div></div>`).join('') || '<p class="empty">No eligible truck is free for this cargo right now.</p>'}</div>` : ''}</section></div></div>`;
 };
 VIEWS.earnings = function () {
   const dp = S.dispatchers.find((d) => d.id === me().id) || { earned: 0 };
@@ -1857,6 +1865,7 @@ document.addEventListener('click', (e) => {
       advance(sp); refresh(); return toast(sp.stage === 2 ? 'Loaded. 70% released to the truck; shipper can now follow the cargo.' : sp.stage === 5 && isReturn(sp) ? 'Delivered! The last 30% is held until the empty is returned to ' + pname(sp.cont.depot) + '.' : sp.stage === 6 ? 'EIR checked. Empty returned, final ' + kes(sp.balancePaid) + ' released.' : sp.stage === 5 ? 'Delivered! Final 30% released. Check Return loads for a trip back.' : 'Updated: ' + STAGES[sp.stage - 1]); }
     case 'sos': { const t = S.trucks.find((x) => x.id === id); const sp = S.shipments.find((x) => x.truck === id && isActive(x)); const bd = sos(sp, t); refresh(); return toast(bd.route === 'FLEET' ? 'Help requested. Your fleet manager has been alerted.' : 'Help requested. Nearest verified roadside partner is on the way.'); }
     case 'fix': { const bd = S.breakdowns.find((x) => x.id === id); const m = resolveBreakdown(bd, el.dataset.how); refresh(); return toast(m); }
+    case 'autohire': { const ids = myTrucks().map((t) => t.id); if (!ids.length) return toast('Add your truck first.'); const t0 = S.trucks.find((t) => t.id === ids[0]); const best = [...S.dispatchers].sort((a, b) => (km(t0.loc, a.base || 'C-Nairobi') - (a.rating || 4) * 40) - (km(t0.loc, b.base || 'C-Nairobi') - (b.rating || 4) * 40))[0]; best.clients = best.clients.concat(ids.filter((x) => !best.clients.includes(x))); refresh(); return toast(best.name + ' (\u2605 ' + best.rating + ', ' + km(t0.loc, best.base) + ' km away) now finds loads for your truck.'); }
     case 'hire': { const dp = S.dispatchers.find((x) => x.id === id); const ids = myTrucks().map((t) => t.id); const on = ids.some((t) => dp.clients.includes(t)); dp.clients = on ? dp.clients.filter((t) => !ids.includes(t)) : dp.clients.concat(ids); refresh(); return toast(on ? 'Dispatcher stopped.' : dp.name + ' now finds loads for your truck.'); }
     case 'boardmode': ui.boardMode = el.dataset.v; return render();
     case 'truckfilter': ui.truckFilter = el.dataset.v; return render();
