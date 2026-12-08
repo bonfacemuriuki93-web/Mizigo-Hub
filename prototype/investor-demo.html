@@ -583,7 +583,7 @@ function escrowCard() {
       <div class="bucket"><span class="dot" style="background:#FB923C"></span><span>MizigoHub fee 8%</span><b class="num">${D.delivered ? kes(m.platform) : '—'}</b></div>
       <div class="bucket"><span class="dot" style="background:#64748B"></span><span>Still held</span><b class="num">${D.paid ? kes(held) : '—'}</b></div>
     </div>
-    <p class="xs mute">GIT premium (${kes(m.git)}) goes straight to the underwriter. Fleet payouts by M-Pesa B2C or bank.</p></aside>`;
+    <p class="xs mute">GIT premium (${kes(m.git)}) goes straight to the underwriter. Fleet payouts go to the fleet company's own bank or Paybill account, never to a person.</p></aside>`;
 }
 
 function phone(inner, title) {
@@ -604,7 +604,7 @@ VIEWS.load = () => {
   <div class="stack-m">${escrowCard()}
     <div class="card stack-s"><h3>What just happened</h3><ul class="small" style="margin:0;padding-left:18px;display:grid;gap:4px">
       <li>Loading proof is stored with a time and GPS stamp.</li>
-      <li>${D.loaded ? `<b>${kes(m.advance)}</b> (70% of the fleet's ${kes(m.truck)}) paid out by M-Pesa B2C.` : '70% of the fleet\'s share is released once all four items are done.'}</li>
+      <li>${D.loaded ? `<b>${kes(m.advance)}</b> (70% of the fleet's ${kes(m.truck)}) paid into the fleet company's account after its accountant approves.` : '70% of the fleet\'s share is released once all four items are done.'}</li>
       <li>The shipper got a WhatsApp message: "Your cargo is loaded."</li></ul>
       ${D.loaded ? '<button class="btn pri" type="button" data-act="next">Track the trip →</button>' : ''}</div></div></div>`;
 };
