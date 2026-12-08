@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MizigoHub — Investor demo</title>
-<meta name="claude:search" content="A guided, clickable investor demo of a freight marketplace. Follow one shipping container by road from a port to an inland warehouse: post a load, compare bids from verified truck fleets, fund escrow, track the truck past weighbridges, sign a digital proof of delivery and book a return load. Navy and orange dispatch look with a phone-style driver app, escrow wallet, route map and unit-economics calculator. Similar to a load board or trucking TMS walkthrough.">
+<meta name="claude:search" content="A guided, clickable investor demo of a freight marketplace. Follow one shipping container by road from a port to an inland warehouse: post a load, compare bids from verified truck fleets, fund escrow, track the truck live to delivery, sign a digital proof of delivery and book a return load. Navy and orange dispatch look with a phone-style driver app, escrow wallet, route map and unit-economics calculator. Similar to a load board or trucking TMS walkthrough.">
 <meta name="description" content="A guided, clickable walk-through of MizigoHub: a shipper posts a Mombasa to Nairobi container load, verified fleets bid, escrow is funded by M-Pesa, the trip is tracked through Mariakani and Athi River, the ePOD releases payment and the truck gets a return load.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -259,14 +259,14 @@ const BIDS = [
   { id: 'B5', co: 'Rift Valley Hauliers', plate: 'KDG 044R', rating: 4.5, ontime: 91, trips: 133, price: 158000, eta: 'Miritini yard · ready 06:15', delay: 5100, driver: 'Samuel Kiprono', manager: 'James Kariuki', base: 'Nakuru', fleet: 22 }
 ];
 
-// Northern Corridor checkpoints, Mombasa to Nairobi. Times assume a 06:10 gate-out.
+// Route points used to draw the live map, Mombasa to Nairobi (towns, not checkpoints). Times assume a 06:10 gate-out.
 const CPS = [
   { name: 'Kilindini Port gate-out', km: 0, lat: -4.06, lng: 39.65, time: '06:10', note: 'ECTS seal armed · KPA gate pass scanned', kind: 'gate' },
-  { name: 'Mariakani weighbridge', km: 35, lat: -3.86, lng: 39.47, time: '07:25', note: 'Weighed 44.8 t gross · within legal limit · cleared', kind: 'wb' },
+  { name: 'Mariakani', km: 35, lat: -3.86, lng: 39.47, time: '07:25', note: 'On schedule', kind: 'town' },
   { name: 'Voi', km: 160, lat: -3.39, lng: 38.56, time: '10:05', note: 'On schedule · 62 km/h average', kind: 'town' },
   { name: 'Mtito Andei', km: 235, lat: -2.69, lng: 38.17, time: '11:40', note: 'Driver rest stop, 30 min (logged)', kind: 'town' },
   { name: 'Emali', km: 350, lat: -2.08, lng: 37.47, time: '14:05', note: 'Seal status: intact', kind: 'town' },
-  { name: 'Athi River weighbridge', km: 455, lat: -1.45, lng: 36.98, time: '15:50', note: 'Weigh-in-motion pass · cleared', kind: 'wb' },
+  { name: 'Athi River', km: 455, lat: -1.45, lng: 36.98, time: '15:50', note: '30 km to the drop-off', kind: 'town' },
   { name: 'Industrial Area, Nairobi', km: 485, lat: -1.31, lng: 36.85, time: '16:45', note: 'Arrived at consignee gate', kind: 'end' }
 ];
 
@@ -444,7 +444,7 @@ const NARR = {
   bids: ['Only verified trucks can bid', 'Every truck is checked for NTSA inspection, insurance, goods-in-transit cover and a licensed driver. <b>The cheapest bid here is blocked</b> because its cover is about to expire. That is the trust a KES 6.8M cargo needs.'],
   pay: ['The shipper accepts and pays into escrow by M-Pesa or bank', 'Money sits in escrow, not with the trucker. <b>Insurance is built into the price</b>, and MizigoHub earns 8% plus a commission on the cover.'],
   load: ['The driver confirms loading on the phone', 'Container number, ECTS seal and a waybill photo are captured at the port gate. <b>That releases 70% of the truck\'s share at once</b>, which pays for fuel. No more fuel loans.'],
-  track: ['The shipper follows the truck live', 'GPS plus checkpoint events: Mariakani and Athi River weighbridges, seal status, rest stops. <b>The shipper gets WhatsApp updates without calling the driver.</b>'],
+  track: ['The shipper follows the truck live', 'Live GPS position, ETA and seal status from loading until the receiver signs the ePOD. <b>The shipper gets WhatsApp updates without calling the driver.</b>'],
   epod: ['A signed ePOD releases the rest of the money', 'The receiver signs on the driver\'s phone and confirms with a one-time code. <b>The last 30% is paid the same minute</b>, and the KRA eTIMS invoice goes out automatically.'],
   fleet: ['Before the truck unloads, it already has a load home', 'Up to 40% of trucks return empty. <b>The backhaul engine offers return loads near the drop-off</b>, so the fleet owner nearly doubles the round trip\'s income.'],
   econ: ['How MizigoHub makes money', 'Revenue on every trip from the platform fee and insurance commission, with no trucks owned. Move the sliders to see what the business looks like at scale.']
@@ -495,7 +495,7 @@ VIEWS.intro = () => `<div class="stack-l">
   <div class="grid3">
     <div class="card stack-s"><span class="pill or">Shipper</span><h3>Post, compare, pay into escrow</h3><p class="small mute">Manufacturers, importers, clearing agents and distributors, working from a desktop browser.</p></div>
     <div class="card stack-s"><span class="pill info">Fleet owner</span><h3>Bid, assign trucks, take return loads</h3><p class="small mute">Transport companies with 2 to 50+ trucks, plus owner-operators.</p></div>
-    <div class="card stack-s"><span class="pill ok">Truck device</span><h3>In-cab phone or tablet</h3><p class="small mute">Loading checks, seal and weighbridge status, photo and signature ePOD, SOS. Works offline.</p></div>
+    <div class="card stack-s"><span class="pill ok">Truck device</span><h3>In-cab phone or tablet</h3><p class="small mute">Loading checks, seal status, photo and signature ePOD, SOS. Works offline.</p></div>
   </div></div>`;
 
 VIEWS.post = () => {
@@ -631,7 +631,7 @@ function mapSvg() {
     <path id="donePath" d="${path}" fill="none" stroke="#EA580C" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="${(1 - D.km / LOAD.km).toFixed(4)}"/>
     ${CPS.map((c, i) => { const [x, y] = pts[i]; const done = D.km >= c.km; const left = i === CPS.length - 1 || c.kind === 'wb' && i > 2; const dy = c.name.startsWith('Athi') ? 14 : c.name.startsWith('Industrial') ? -4 : 4; return `<g><circle cx="${x}" cy="${y}" r="${c.kind === 'wb' ? 8 : 6}" fill="${done ? '#047857' : '#fff'}" stroke="${c.kind === 'wb' ? '#B45309' : '#0B192C'}" stroke-width="2.5"/>${c.kind === 'wb' ? `<text x="${x}" y="${y + 3.5}" font-size="9" font-weight="800" text-anchor="middle" fill="${done ? '#fff' : '#B45309'}">W</text>` : ''}<text x="${left ? x + 14 : x - 14}" y="${y + dy}" font-size="12.5" font-weight="700" fill="#0B192C" text-anchor="${left ? 'start' : 'end'}">${esc(c.name.replace(' gate-out', '').replace(', Nairobi', ''))}</text></g>`; }).join('')}
     <g id="truck" transform="translate(${tx.toFixed(1)} ${ty.toFixed(1)})"><circle r="16" fill="#EA580C" opacity=".18"/><circle r="10" fill="#EA580C" stroke="#fff" stroke-width="3"/></g>
-    <text x="24" y="404" font-size="11" fill="#64748B">Schematic map · not to scale · W = weighbridge</text></svg>`;
+    <text x="24" y="404" font-size="11" fill="#64748B">Schematic map · not to scale</text></svg>`;
 }
 const wbDone = () => CPS.filter((c) => c.kind === 'wb' && D.km >= c.km).length;
 function cpState(c, i) { const next = CPS.findIndex((x) => x.km > D.km); return D.km >= c.km ? 'done' : i === next ? 'now' : ''; }
@@ -639,10 +639,10 @@ function etaText() { const left = LOAD.km - D.km; if (left <= 0) return 'Arrived
 VIEWS.track = () => `<div class="split"><section class="stack-m">
     <div class="row between"><div><h2>Shipment MZH-7314 <span class="plate">${esc(won().plate)}</span></h2><p class="small mute">Driver ${esc(won().driver)} · ${esc(won().co)} · ${esc(LOAD.title)}</p></div><span class="pill ${D.arrived ? 'ok' : 'or'}" id="tStatus">${D.arrived ? 'Arrived' : 'In transit'}</span></div>
     <div class="mapwrap" id="mapBox">${mapSvg()}</div>
-    <div class="kpis"><div class="kpi"><b id="tKm">${Math.round(D.km)} km</b><span>of ${LOAD.km} km</span></div><div class="kpi"><b id="tEta">${D.arrived ? '16:45' : '16:45'}</b><span id="tEtaL">${etaText()}</span></div><div class="kpi"><b>Intact</b><span>ECTS seal KE-448210</span></div><div class="kpi"><b id="tWb">${wbDone()} of 2</b><span>Weighbridges cleared on route</span></div></div>
+    <div class="kpis"><div class="kpi"><b id="tKm">${Math.round(D.km)} km</b><span>of ${LOAD.km} km</span></div><div class="kpi"><b id="tEta">${D.arrived ? '16:45' : '16:45'}</b><span id="tEtaL">${etaText()}</span></div><div class="kpi"><b>Intact</b><span>ECTS seal KE-448210</span></div><div class="kpi"><b id="tWb">${Math.round(D.km / LOAD.km * 100)}%</b><span>Of the trip done</span></div></div>
     <div class="row">${D.arrived ? '<button class="btn pri" type="button" data-act="next">Deliver with ePOD →</button>' : `<button class="btn ghost" type="button" data-act="${D.tracking ? 'skiptrack' : 'track'}" id="trackBtn">${D.tracking ? '⏭ Skip to arrival' : '▶ Start tracking'}</button>`}</div>
   </section>
-  <aside class="stack-m"><div class="card stack-s"><h3>Checkpoints</h3><div class="tl" id="tl"></div></div>
+  <aside class="stack-m"><div class="card stack-s"><h3>Trip progress to ePOD</h3><div class="tl" id="tl"></div></div>
     <div class="card stack-s"><h3>WhatsApp updates to shipper</h3><div class="feed" id="feed"></div></div></aside></div>`;
 function renderTrackParts(full) {
   const truck = document.getElementById('truck'); if (!truck) return;
@@ -651,13 +651,13 @@ function renderTrackParts(full) {
   document.getElementById('donePath').setAttribute('stroke-dashoffset', (1 - D.km / LOAD.km).toFixed(4));
   document.getElementById('tKm').textContent = Math.round(D.km) + ' km';
   document.getElementById('tEtaL').textContent = etaText();
-  document.getElementById('tWb').textContent = wbDone() + ' of 2';
+  document.getElementById('tWb').textContent = Math.round(D.km / LOAD.km * 100) + '%';
   const tl = document.getElementById('tl');
   const tlHtml = CPS.map((c, i) => `<div class="cp ${cpState(c, i)}"><span class="b"></span><div><b class="small">${esc(c.name)}</b><div class="xs mute">${D.km >= c.km ? esc(c.note) : 'km ' + c.km}</div></div><span class="xs mute num">${D.km >= c.km ? c.time : ''}</span></div>`).join('');
   if (full || !tl.innerHTML) tl.innerHTML = tlHtml;
   else tl.innerHTML = tlHtml;
   if (full || !document.getElementById('feed').innerHTML) {
-    document.getElementById('feed').innerHTML = D.feed.map((f) => `<div class="msg">${esc(f.text)}<small>MizigoHub · ${esc(f.at)}</small></div>`).join('') || '<p class="small mute">Updates appear here as the truck passes each checkpoint.</p>';
+    document.getElementById('feed').innerHTML = D.feed.map((f) => `<div class="msg">${esc(f.text)}<small>MizigoHub · ${esc(f.at)}</small></div>`).join('') || '<p class="small mute">Updates appear here as the truck moves, until the receiver signs the ePOD.</p>';
     if (full) { const svg = document.getElementById('mapBox'); svg.innerHTML = mapSvg(); }
   }
 }
