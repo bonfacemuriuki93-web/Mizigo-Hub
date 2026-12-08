@@ -267,6 +267,7 @@ const SCENES = [
   { key: 'econ', title: 'The economics', who: 'For investors', screen: null }
 ];
 
+const DEMO_OTP = '482910';
 // ================= STATE =================
 const fresh = () => ({
   step: 0, posted: false, bidsShown: [], accepted: null, paid: false, payMethod: 'MPESA',
@@ -276,7 +277,7 @@ const fresh = () => ({
   backhaul: null, calc: { trucks: 300, trips: 4, fare: 85000 }, feed: []
 });
 let D = fresh();
-let timers = [], trackTimer = null, autoOn = false, autoTimer = null;
+let timers = [], trackTimer = null, trackStart = null, autoOn = false, autoTimer = null;
 
 const won = () => BIDS.find((b) => b.id === D.accepted) || BIDS.find((b) => b.best);
 function money() {
@@ -289,14 +290,14 @@ function money() {
 }
 
 // ================= ACTIONS =================
-function clearTimers() { timers.forEach(clearTimeout); timers = []; if (trackTimer) { clearInterval(trackTimer); trackTimer = null; } D.tracking = false; }
+function clearTimers() { timers.forEach(clearTimeout); timers = []; clearTimeout(trackStart); trackStart = null; if (trackTimer) { clearInterval(trackTimer); trackTimer = null; } D.tracking = false; }
 function post() { if (D.posted) return; D.posted = true; }
 function startBids(instant) {
   post();
   if (instant) { D.bidsShown = BIDS.map((b) => b.id); return; }
   BIDS.forEach((b) => { if (D.bidsShown.includes(b.id)) return; timers.push(setTimeout(() => { if (!D.bidsShown.includes(b.id)) { D.bidsShown.push(b.id); if (cur().key === 'bids') render(); } }, b.delay)); });
 }
-function accept(id) { const b = BIDS.find((x) => x.id === id); if (!b || b.blocked) return; startBids(true); D.accepted = id; }
+function accept(id) { if (D.paid) return; const b = BIDS.find((x) => x.id === id); if (!b || b.blocked) return; startBids(true); D.accepted = id; }
 function pay() { if (!D.accepted) accept('B3'); D.paid = true; }
 function confirmLoad() { if (!D.paid) pay(); D.loadChecks = { container: true, seal: true, waybill: true }; D.photo = true; D.loaded = true; }
 function addFeed(text) { D.feed.unshift({ text, at: CPS.find((c) => c.km <= D.km && c.km >= D.km - 1)?.time || '' }); }
@@ -352,13 +353,13 @@ function completeCurrent() {
 const cur = () => SCENES[D.step];
 function go(i, fromNav) {
   i = Math.max(0, Math.min(SCENES.length - 1, i));
-  if (cur().key === 'track' && i !== D.step && trackTimer) finishTrack();
+  if (cur().key === 'track' && i !== D.step) { clearTimeout(trackStart); trackStart = null; if (trackTimer) finishTrack(); }
   ensureBefore(i);
   D.step = i;
-  history.replaceState(null, '', '#step-' + (i + 1));
+  history.replaceState(null, '', i ? '#step-' + i : '#intro');
   render();
   if (cur().key === 'bids' && D.bidsShown.length < BIDS.length) startBids(false);
-  if (cur().key === 'track' && !D.arrived && !trackTimer) timers.push(setTimeout(startTrack, 600));
+  if (cur().key === 'track' && !D.arrived && !trackTimer) trackStart = setTimeout(startTrack, 600);
   if (fromNav) window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 function railHtml() {
@@ -377,7 +378,7 @@ const NARR = {
 };
 function narr() {
   const s = cur(), [h, why] = NARR[s.key];
-  const hint = { post: 'Try it: edit the form, then press Post load for bids.', bids: 'Try it: wait for bids, then accept one.', pay: 'Try it: pick M-Pesa or bank, then press Pay.', load: 'Try it: tick each item on the phone and take the photo.', track: 'Watch the truck move, or press Skip to arrival.', epod: 'Try it: tick the checks, sign with your mouse, then submit.', fleet: 'Try it: take one of the return loads.' }[s.key];
+  const hint = { post: 'Try it: review the sample load, then press Post load for bids.', bids: 'Try it: wait for bids, then accept one.', pay: 'Try it: pick M-Pesa or bank, then press Pay.', load: 'Try it: tick each item on the phone and take the photo.', track: 'Watch the truck move, or press Skip to arrival.', epod: 'Try it: tick the checks, sign with your mouse, then submit.', fleet: 'Try it: take one of the return loads.' }[s.key];
   return `<div class="narr"><div><span class="who">${esc(s.who)}</span><h2 style="margin-top:4px">${esc(h)}</h2><p class="why">${why}</p>${hint ? `<p class="xs mute" style="margin-top:6px">${esc(hint)}</p>` : ''}</div>
     <span class="pill dk">Step ${D.step} of ${SCENES.length - 1}</span></div>`;
 }
@@ -386,7 +387,13 @@ function screen(inner) {
   if (!s.screen) return inner;
   return `<div class="screen"><div class="bar"><div class="row" style="gap:10px"><span class="dots"><i></i><i></i><i></i></span><span class="url">${esc(s.screen)}</span></div><span class="small mute">${s.key === 'fleet' ? 'Signed in: ' + esc(won().manager) + ' · ' + esc(won().co) : 'Signed in: Amina Yusuf · Kilindini Bonded Importers'}</span></div><div class="body">${inner}</div></div>`;
 }
+function focusKey(el) { if (!el || el === document.body) return null; if (el.id) return '#' + el.id; const a = el.dataset.act; if (!a) return null; return '[data-act="' + a + '"]' + (el.dataset.id ? '[data-id="' + el.dataset.id + '"]' : '') + (el.dataset.k ? '[data-k="' + el.dataset.k + '"]' : '') + (el.dataset.i ? '[data-i="' + el.dataset.i + '"]' : ''); }
 function render() {
+  const fk = focusKey(document.activeElement);
+  renderInner();
+  if (fk) { const n = document.querySelector(fk); if (n && n !== document.activeElement) n.focus({ preventScroll: true }); }
+}
+function renderInner() {
   document.getElementById('rail').innerHTML = railHtml();
   document.getElementById('stage').innerHTML = narr() + screen(VIEWS[cur().key]());
   document.getElementById('prevBtn').disabled = D.step === 0;
@@ -420,14 +427,14 @@ VIEWS.post = () => {
   return `<div class="split"><form class="card stack-m" id="postForm" onsubmit="return false">
     <div class="row between"><h2>Post a load</h2><span class="pill info">RFQ · bids from verified fleets</span></div>
     <div class="grid2">
-      <div><label for="fTitle">Cargo</label><input id="fTitle" value="${esc(LOAD.title)}" ${D.posted ? 'disabled' : ''}></div>
-      <div><label for="fType">Truck needed</label><select id="fType" ${D.posted ? 'disabled' : ''}><option>40ft container trailer</option><option>20ft container trailer</option><option>30 t open-body trailer</option><option>14 t flatbed</option></select></div>
-      <div><label for="fFrom">Pickup</label><input id="fFrom" value="${esc(LOAD.from)}" ${D.posted ? 'disabled' : ''}></div>
-      <div><label for="fTo">Drop-off</label><input id="fTo" value="${esc(LOAD.to)}" ${D.posted ? 'disabled' : ''}></div>
-      <div><label for="fTons">Weight (tons)</label><input id="fTons" type="number" value="${LOAD.tons}" ${D.posted ? 'disabled' : ''}></div>
-      <div><label for="fVal">Cargo value (KES, for insurance)</label><input id="fVal" value="6,800,000" ${D.posted ? 'disabled' : ''}></div>
-      <div><label for="fWhen">Pickup time</label><input id="fWhen" value="${esc(LOAD.pickup)}" ${D.posted ? 'disabled' : ''}></div>
-      <div><label for="fClose">Bidding closes</label><select id="fClose" ${D.posted ? 'disabled' : ''}><option>In 2 hours</option><option>In 30 minutes</option><option>Tonight 20:00</option></select></div>
+      <div><label for="fTitle">Cargo</label><input id="fTitle" value="${esc(LOAD.title)}" readonly></div>
+      <div><label for="fType">Truck needed</label><select id="fType" disabled><option>40ft container trailer</option><option>20ft container trailer</option><option>30 t open-body trailer</option><option>14 t flatbed</option></select></div>
+      <div><label for="fFrom">Pickup</label><input id="fFrom" value="${esc(LOAD.from)}" readonly></div>
+      <div><label for="fTo">Drop-off</label><input id="fTo" value="${esc(LOAD.to)}" readonly></div>
+      <div><label for="fTons">Weight (tons)</label><input id="fTons" type="number" value="${LOAD.tons}" readonly></div>
+      <div><label for="fVal">Cargo value (KES, for insurance)</label><input id="fVal" value="6,800,000" readonly></div>
+      <div><label for="fWhen">Pickup time</label><input id="fWhen" value="${esc(LOAD.pickup)}" readonly></div>
+      <div><label for="fClose">Bidding closes</label><select id="fClose" disabled><option>In 2 hours</option><option>In 30 minutes</option><option>Tonight 20:00</option></select></div>
     </div>
     <div class="row small" style="gap:16px"><span>✓ Customs: T810 / C2 entry passed</span><span>✓ ECTS seal required</span><span>✓ Goods-in-transit cover added</span></div>
     ${D.posted ? `<p class="note ok">Load <b class="mono">${LOAD.ref}</b> is live. 23 verified fleets with 40ft trailers near Kilindini were notified by app and WhatsApp.</p><button class="btn dk" type="button" data-act="next">See the bids →</button>` : `<button class="btn pri block" type="button" data-act="post" style="min-height:52px">Post load for bids</button>`}
@@ -474,14 +481,15 @@ VIEWS.pay = () => {
     <div class="lines">
       <div><span>Freight, Kilindini → Industrial Area (accepted bid)</span><span>${kes(m.fare)}</span></div>
       <div><span>Goods-in-transit cover (Britam, 0.15% of KES 6.8M) — <i>sample underwriter</i></span><span>${kes(m.git)}</span></div>
-      <div class="tot"><span>Total to pay into escrow</span><span>${kes(m.total)}</span></div></div>
+      <div class="tot"><span>Total to pay</span><span>${kes(m.total)}</span></div></div>
+    <p class="xs mute">${kes(m.fare)} is held in escrow for the fleet. The ${kes(m.git)} premium is passed to the underwriter.</p>
     <fieldset style="border:0;padding:0;margin:0" class="stack-s"><legend class="small strong" style="margin-bottom:6px">Pay with</legend>
       <div class="grid2">
         <label class="check"><input type="radio" name="pm" value="MPESA" data-act="pm" ${D.payMethod === 'MPESA' ? 'checked' : ''} ${D.paid ? 'disabled' : ''}> <span><b>M-Pesa Paybill</b><br><span class="xs mute">STK push to 0722 884 120</span></span></label>
         <label class="check"><input type="radio" name="pm" value="BANK" data-act="pm" ${D.payMethod === 'BANK' ? 'checked' : ''} ${D.paid ? 'disabled' : ''}> <span><b>Bank / PesaLink</b><br><span class="xs mute">NCBA escrow account</span></span></label>
       </div></fieldset>
-    ${D.paid ? `<p class="note ok">✓ ${kes(m.total)} received by ${D.payMethod === 'MPESA' ? 'M-Pesa (ref. TKL8H2Q4ZP)' : 'PesaLink'} and held in escrow. Gate pass <b class="mono">MZH-7314</b> sent to the driver.</p><button class="btn pri" type="button" data-act="next">Go to the driver's phone →</button>`
-      : `<button class="btn pri block" type="button" data-act="pay" style="min-height:52px">Pay ${kes(m.total)} into escrow</button><p class="xs mute">Corporate accounts can also pay on 30-day terms. MizigoHub fronts the fleet's advance and invoices monthly (later phase).</p>`}
+    ${D.paid ? `<p class="note ok">✓ ${kes(m.total)} received by ${D.payMethod === 'MPESA' ? 'M-Pesa (ref. TKL8H2Q4ZP)' : 'PesaLink'}: ${kes(m.fare)} held in escrow, ${kes(m.git)} to the underwriter. Gate pass <b class="mono">MZH-7314</b> sent to the driver.</p><button class="btn pri" type="button" data-act="next">Go to the driver's phone →</button>`
+      : `<button class="btn pri block" type="button" data-act="pay" style="min-height:52px">Pay ${kes(m.total)}</button><p class="xs mute">Corporate accounts can also pay on 30-day terms. MizigoHub fronts the fleet's advance and invoices monthly (later phase).</p>`}
   </section>
   ${escrowCard()}</div>`;
 };
@@ -550,12 +558,13 @@ function mapSvg() {
     <g id="truck" transform="translate(${tx.toFixed(1)} ${ty.toFixed(1)})"><circle r="16" fill="#EA580C" opacity=".18"/><circle r="10" fill="#EA580C" stroke="#fff" stroke-width="3"/></g>
     <text x="24" y="404" font-size="11" fill="#64748B">Schematic map · not to scale · W = weighbridge</text></svg>`;
 }
+const wbDone = () => CPS.filter((c) => c.kind === 'wb' && D.km >= c.km).length;
 function cpState(c, i) { const next = CPS.findIndex((x) => x.km > D.km); return D.km >= c.km ? 'done' : i === next ? 'now' : ''; }
 function etaText() { const left = LOAD.km - D.km; if (left <= 0) return 'Arrived 16:45'; const h = left / 72; return `${Math.round(left)} km to go · ETA 16:45`; }
 VIEWS.track = () => `<div class="split"><section class="stack-m">
     <div class="row between"><div><h2>Shipment MZH-7314 <span class="plate">${esc(won().plate)}</span></h2><p class="small mute">Driver ${esc(won().driver)} · ${esc(won().co)} · ${esc(LOAD.title)}</p></div><span class="pill ${D.arrived ? 'ok' : 'or'}" id="tStatus">${D.arrived ? 'Arrived' : 'In transit'}</span></div>
     <div class="mapwrap" id="mapBox">${mapSvg()}</div>
-    <div class="kpis"><div class="kpi"><b id="tKm">${Math.round(D.km)} km</b><span>of ${LOAD.km} km</span></div><div class="kpi"><b id="tEta">${D.arrived ? '16:45' : '16:45'}</b><span id="tEtaL">${etaText()}</span></div><div class="kpi"><b>Intact</b><span>ECTS seal KE-448210</span></div><div class="kpi"><b>2 of 2</b><span>Weighbridges cleared on route</span></div></div>
+    <div class="kpis"><div class="kpi"><b id="tKm">${Math.round(D.km)} km</b><span>of ${LOAD.km} km</span></div><div class="kpi"><b id="tEta">${D.arrived ? '16:45' : '16:45'}</b><span id="tEtaL">${etaText()}</span></div><div class="kpi"><b>Intact</b><span>ECTS seal KE-448210</span></div><div class="kpi"><b id="tWb">${wbDone()} of 2</b><span>Weighbridges cleared on route</span></div></div>
     <div class="row">${D.arrived ? '<button class="btn pri" type="button" data-act="next">Deliver with ePOD →</button>' : `<button class="btn ghost" type="button" data-act="${D.tracking ? 'skiptrack' : 'track'}" id="trackBtn">${D.tracking ? '⏭ Skip to arrival' : '▶ Start tracking'}</button>`}</div>
   </section>
   <aside class="stack-m"><div class="card stack-s"><h3>Checkpoints</h3><div class="tl" id="tl"></div></div>
@@ -567,6 +576,7 @@ function renderTrackParts(full) {
   document.getElementById('donePath').setAttribute('stroke-dashoffset', (1 - D.km / LOAD.km).toFixed(4));
   document.getElementById('tKm').textContent = Math.round(D.km) + ' km';
   document.getElementById('tEtaL').textContent = etaText();
+  document.getElementById('tWb').textContent = wbDone() + ' of 2';
   const tl = document.getElementById('tl');
   const tlHtml = CPS.map((c, i) => `<div class="cp ${cpState(c, i)}"><span class="b"></span><div><b class="small">${esc(c.name)}</b><div class="xs mute">${D.km >= c.km ? esc(c.note) : 'km ' + c.km}</div></div><span class="xs mute num">${D.km >= c.km ? c.time : ''}</span></div>`).join('');
   if (full || !tl.innerHTML) tl.innerHTML = tlHtml;
@@ -578,7 +588,7 @@ function renderTrackParts(full) {
 }
 
 VIEWS.epod = () => {
-  const m = money(), c = D.podChecks, ok = c.seal && c.count && c.damage && D.signed && D.otp.length === 6;
+  const m = money(), c = D.podChecks, ok = c.seal && c.count && c.damage && D.signed && D.otp === DEMO_OTP;
   return `<div class="split"><div>${phone(D.delivered ? `
     <div class="note ok" style="text-align:center"><div style="font-size:40px">✓</div><b>Delivered at 16:58</b><br><span class="small">ePOD signed by Wanjiru Muthoni</span></div>
     <div class="card stack-s" style="padding:12px"><div class="lines"><div><span>Final 30% paid</span><span><b>${kes(m.balance)}</b></span></div><div><span>Trip total to fleet</span><span>${kes(m.truck)}</span></div></div></div>
@@ -602,26 +612,27 @@ VIEWS.epod = () => {
 function setupSig() {
   const cv = document.getElementById('sig'); if (!cv) return;
   const ctx = cv.getContext('2d'); ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.strokeStyle = '#0B192C';
-  if (D.signed) drawAutoSig(ctx);
-  let down = false;
+  if (D.sigData) { const img = new Image(); img.onload = () => ctx.drawImage(img, 0, 0); img.src = D.sigData; }
+  else if (D.signed) drawAutoSig(ctx);
+  let down = false, moved = false;
   const pt = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
-  cv.addEventListener('pointerdown', (e) => { down = true; cv.setPointerCapture(e.pointerId); const [x, y] = pt(e); ctx.beginPath(); ctx.moveTo(x, y); });
-  cv.addEventListener('pointermove', (e) => { if (!down) return; const [x, y] = pt(e); ctx.lineTo(x, y); ctx.stroke(); });
-  cv.addEventListener('pointerup', () => { if (down) { down = false; D.signed = true; updatePodBtn(); } });
+  cv.addEventListener('pointerdown', (e) => { down = true; cv.setPointerCapture(e.pointerId); const [x, y] = pt(e); moved = false; ctx.beginPath(); ctx.moveTo(x, y); });
+  cv.addEventListener('pointermove', (e) => { if (!down) return; const [x, y] = pt(e); ctx.lineTo(x, y); ctx.stroke(); moved = true; });
+  cv.addEventListener('pointerup', () => { if (down) { down = false; if (moved) { D.signed = true; D.sigData = cv.toDataURL(); updatePodBtn(); } } });
 }
 function drawAutoSig(ctx) {
   ctx.beginPath(); ctx.moveTo(60, 160);
   for (let x = 60; x <= 520; x += 6) ctx.lineTo(x, 140 + Math.sin(x / 18) * 34 * Math.cos(x / 70) - (x > 300 ? 10 : 0));
   ctx.stroke(); ctx.beginPath(); ctx.moveTo(90, 190); ctx.lineTo(500, 186); ctx.stroke();
 }
-function updatePodBtn() { const c = D.podChecks, b = document.getElementById('podBtn'); if (b) b.disabled = !(c.seal && c.count && c.damage && D.signed && D.otp.length === 6); }
+function updatePodBtn() { const c = D.podChecks, b = document.getElementById('podBtn'); if (b) b.disabled = !(c.seal && c.count && c.damage && D.signed && D.otp === DEMO_OTP); }
 
 VIEWS.fleet = () => {
   const b = won(), m = money(), r = RETURNS.find((x) => x.id === D.backhaul);
   const retNet = r ? Math.round(r.price * (1 - FEES.platform)) : 0;
   return `<div class="stack-l">
     <div class="row between"><div><h2>${esc(b.co)}</h2><p class="small mute">Manager: ${esc(b.manager)} · ${b.fleet} trucks · ${esc(b.base)}</p></div><span class="pill ok">All papers valid</span></div>
-    <div class="kpis"><div class="kpi"><b>${kes(1240000 + m.truck + retNet)}</b><span>Paid out this month</span></div><div class="kpi"><b>3 days</b><span>Average wait for payment (was 45+)</span></div><div class="kpi"><b>${r ? b.fleet - 1 : b.fleet - 2} of ${b.fleet}</b><span>Trucks loaded or booked</span></div><div class="kpi"><b>${r ? '2,910' : '2,425'} km</b><span>Empty km avoided this month</span></div></div>
+    <div class="kpis"><div class="kpi"><b>${kes(1240000 + m.truck)}</b><span>Paid out this month</span></div><div class="kpi"><b>3 days</b><span>Average wait for payment (was 45+)</span></div><div class="kpi"><b>${r ? b.fleet - 1 : b.fleet - 2} of ${b.fleet}</b><span>Trucks loaded or booked</span></div><div class="kpi"><b>${r ? '2,910' : '2,425'} km</b><span>Empty km avoided this month</span></div></div>
     <section class="alert stack-m"><div class="row between"><div><span class="pill or">Return load alert</span><h3 style="margin-top:6px"><span class="plate">${esc(b.plate)}</span> is unloading in Nairobi. ${r ? 'Return load booked.' : '3 loads go back to the Coast.'}</h3><p class="small" style="color:var(--ink2)">Matched within 25 km of the drop-off, for a 40ft trailer, before the truck is empty.</p></div></div>
       <div class="list" style="display:grid;gap:10px">${RETURNS.map((x) => `<div class="ret ${D.backhaul === x.id ? 'taken' : ''}"><div class="stack-s"><div class="row" style="gap:8px"><b>${esc(x.title)}</b>${x.id === 'R1' ? '<span class="pill ok">Best match</span>' : ''}</div><span class="small">${esc(x.from)} → ${esc(x.to)} · ${x.tons} t</span><span class="xs mute">${x.near} km from drop-off · ${esc(x.when)} · ${esc(x.who)}</span></div>
         <div class="right stack-s"><b style="font-family:Archivo;font-size:20px" class="num">${kes(x.price)}</b>${D.backhaul === x.id ? '<span class="pill dk">Booked ✓</span>' : D.backhaul ? '' : `<button class="btn dk sm" type="button" data-act="backhaul" data-id="${x.id}">Take this load</button>`}</div></div>`).join('')}</div></section>
@@ -703,7 +714,7 @@ document.addEventListener('click', (e) => {
   else if (a === 'confirmload') { confirmLoad(); flashEscrow(); toast(kes(money().advance) + ' released to the fleet for fuel.'); }
   else if (a === 'track') { startTrack(); render(); }
   else if (a === 'skiptrack') { finishTrack(); render(); }
-  else if (a === 'autosign') { D.signed = true; const cv = document.getElementById('sig'); if (cv) { const ctx = cv.getContext('2d'); ctx.clearRect(0, 0, cv.width, cv.height); drawAutoSig(ctx); } updatePodBtn(); }
+  else if (a === 'autosign') { D.signed = true; const cv = document.getElementById('sig'); if (cv) { const ctx = cv.getContext('2d'); ctx.clearRect(0, 0, cv.width, cv.height); drawAutoSig(ctx); D.sigData = cv.toDataURL(); } updatePodBtn(); }
   else if (a === 'deliver') { deliver(); flashEscrow(); toast('ePOD signed. Final ' + kes(money().balance) + ' paid to the fleet.'); }
   else if (a === 'backhaul') { takeBackhaul(el.dataset.id); render(); toast('Return load booked for ' + won().plate + '.'); }
 });
@@ -719,6 +730,7 @@ document.addEventListener('input', (e) => {
   if (a === 'calc') { D.calc[el.dataset.k] = Number(el.value); updateCalc(); }
 });
 document.addEventListener('keydown', (e) => {
+  if (e.target.matches('[role=button][data-act]') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.target.click(); return; }
   if (e.target.closest('input,select,textarea')) return;
   if (e.key === 'ArrowRight') { stopAuto(); next(); }
   else if (e.key === 'ArrowLeft') { stopAuto(); go(D.step - 1, true); }
@@ -730,12 +742,12 @@ document.addEventListener('keydown', (e) => {
 const AUTO = {
   intro: [[3500, null]],
   post: [[2600, () => { post(); render(); toast('Load posted. Verified fleets near Kilindini are being notified.'); }], [2200, null]],
-  bids: [[6200, null], [1200, () => { accept('B3'); render(); toast('Bid accepted: Mombasa Coastline Logistics, ' + kes(104000)); }], [2400, null]],
-  pay: [[2600, () => { pay(); flashEscrow(); toast('M-Pesa payment received. Funds held in escrow.'); }], [3000, null]],
+  bids: [[6200, null], [1200, () => { if (!D.accepted) { accept('B3'); render(); toast('Bid accepted: ' + won().co + ', ' + kes(won().price)); } }], [2400, null]],
+  pay: [[2600, () => { pay(); flashEscrow(); toast((D.payMethod === 'MPESA' ? 'M-Pesa' : 'Bank') + ' payment received. Funds held in escrow.'); }], [3000, null]],
   load: [[1300, () => { D.loadChecks.container = true; render(); }], [700, () => { D.loadChecks.seal = true; render(); }], [700, () => { D.loadChecks.waybill = true; render(); }], [900, () => { D.photo = true; render(); }], [1500, () => { confirmLoad(); flashEscrow(); toast(kes(money().advance) + ' released to the fleet for fuel.'); }], [3000, null]],
   track: [[500, () => startTrack()], [14500, null], [2200, null]],
   epod: [[1500, () => { D.podChecks = { seal: true, count: true, damage: true }; render(); }], [1300, () => { document.querySelector('[data-act=autosign]')?.click(); }], [1000, () => { D.otp = '482910'; const o = document.getElementById('otp'); if (o) o.value = D.otp; updatePodBtn(); }], [1400, () => { deliver(); flashEscrow(); toast('ePOD signed. Final ' + kes(money().balance) + ' paid to the fleet.'); }], [3500, null]],
-  fleet: [[3500, () => { takeBackhaul('R1'); render(); toast('Return load booked for ' + won().plate + '.'); }], [4500, null]],
+  fleet: [[3500, () => { if (!D.backhaul) { takeBackhaul('R1'); render(); toast('Return load booked for ' + won().plate + '.'); } }], [4500, null]],
   econ: [[1, () => stopAuto()]]
 };
 function runAutoStep() {
@@ -754,7 +766,7 @@ function stopAuto() { autoOn = false; clearTimeout(autoTimer); const b = documen
 
 // ================= START =================
 const m = /#step-(\d+)/.exec(location.hash);
-go(m ? Number(m[1]) - 1 : 0);
+go(m ? Number(m[1]) : 0);
 }
 </script>
 </body>
