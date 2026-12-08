@@ -355,7 +355,6 @@ const placeById = (id) => ALL_PLACES.find((p) => p.id === id);
 // World Bank Mombasa–Nairobi container haulage USD 850–1,250 (~KES 110k–162k), Nairobi zone-1 flat rates (pickup 2,000, 5T canter 5,000),
 // day hire (pickup ~9,300, canter/FRR ~17,400) and Nairobi–Nakuru FRR from KES 30,000. Other types are estimates scaled from these.
 const TRUCK_TYPES = [
-  { id:'TUK', name:'0.5T Cargo tuk-tuk', group:'Pickup & van', capT:0.5, ratePerKm:35, minCharge:1500, dayRate:4000, use:'Small parcels, last-mile in towns' },
   { id:'VAN1', name:'1T Cargo van', group:'Pickup & van', capT:1, ratePerKm:55, minCharge:2500, dayRate:7000, use:'Parcels, e-commerce, documents, small stock' },
   { id:'PU15', name:'1.5T Pickup (open)', group:'Pickup & van', capT:1.5, ratePerKm:70, minCharge:2000, dayRate:9300, use:'Hardware, cement bags, crates' },
   { id:'PUC', name:'1.5T Canopy pickup', group:'Pickup & van', capT:1.5, ratePerKm:75, minCharge:2500, dayRate:9500, use:'Cartons, electronics, weather-sensitive goods' },
@@ -368,12 +367,11 @@ const TRUCK_TYPES = [
   { id:'TIP15', name:'15T Tipper', group:'Tipper', capT:15, ratePerKm:220, minCharge:10000, dayRate:30000, use:'Sand, ballast, murram, quarry stones' },
   { id:'OPN30', name:'30T Open-body trailer', group:'Open & flatbed', capT:30, ratePerKm:280, minCharge:30000, dayRate:45000, use:'Cement, clinker, bagged produce, steel' },
   { id:'TIP30', name:'30T Tipper trailer', group:'Tipper', capT:30, ratePerKm:290, minCharge:30000, dayRate:48000, use:'Bulk clinker, coal, mining aggregates' },
-  { id:'C20', name:'20ft Container trailer', group:'Container', capT:24, ratePerKm:255, minCharge:28000, dayRate:42000, use:'One 20ft container (up to ~24T)' },
-  { id:'C40', name:'40ft Container trailer', group:'Container', capT:30, ratePerKm:290, minCharge:32000, dayRate:46000, use:'One 40ft or two 20ft containers' },
+  { id:'SKL', name:'Skeleton trailer (20ft or 40ft container)', group:'Container', capT:30, ratePerKm:290, minCharge:32000, dayRate:46000, use:'Container chassis with twist-locks: one 40ft, or one or two 20ft' },
+  { id:'FLB', name:'Flatbed trailer (20ft or 40ft container)', group:'Container', capT:30, ratePerKm:295, minCharge:32000, dayRate:47000, use:'Flat deck with twist-locks: containers, or loose cargo like steel and machinery' },
   { id:'TNK36', name:'36,000L Fuel tanker', group:'Tanker', capT:30, ratePerKm:320, minCharge:35000, dayRate:55000, use:'Diesel, petrol, jet fuel, edible oil' },
   { id:'CUR28', name:'28T Curtain-sider (tautliner)', group:'Box & cold', capT:28, ratePerKm:280, minCharge:30000, dayRate:45000, use:'Palletised FMCG, beverages, paper' },
   { id:'REF30', name:'30T Refrigerated trailer', group:'Box & cold', capT:30, ratePerKm:350, minCharge:38000, dayRate:60000, use:'Export produce, frozen goods, supermarket stock' },
-  { id:'SKL40', name:'40ft Skeleton trailer', group:'Container', capT:30, ratePerKm:280, minCharge:30000, dayRate:44000, use:'Containers only (20ft or 40ft), no deck' },
   { id:'LOW60', name:'60T Lowbed / lowloader', group:'Specialised', capT:60, ratePerKm:480, minCharge:60000, dayRate:90000, use:'Excavators, transformers, abnormal loads' },
   { id:'BLK30', name:'30T Cement / bulk powder tanker', group:'Tanker', capT:30, ratePerKm:300, minCharge:32000, dayRate:50000, use:'Bulk cement, fly ash, lime, flour' },
   { id:'WAT20', name:'20,000L Water bowser', group:'Tanker', capT:20, ratePerKm:190, minCharge:9000, dayRate:30000, use:'Water supply, construction sites, events' },
@@ -385,21 +383,21 @@ const typeById = (id) => TRUCK_TYPES.find((t) => t.id === id);
 
 // What is being transported -> recommended truck types (all trucks stay selectable).
 const CARGO_KINDS = [
-  { id:'parcels', name:'Small parcels & e-commerce', rec:['TUK','VAN1','PUC'] },
+  { id:'parcels', name:'Small parcels & e-commerce', rec:['VAN1','PUC','PU15'] },
   { id:'general', name:'General goods / cartons', rec:['CAN3','NQR5','FRR7','BOX10','PUC'] },
   { id:'pallets', name:'Palletised FMCG & beverages', rec:['CUR28','FRR7','BOX10'] },
   { id:'food', name:'Farm produce & grain (bags)', rec:['FRR7','BOX10','OPN30','FLT14','CAN3'] },
   { id:'cold', name:'Chilled / frozen goods', rec:['REF3','REF30'] },
   { id:'build', name:'Building materials (cement, steel, timber)', rec:['FLT14','OPN30','PU15'] },
   { id:'bulk', name:'Sand, ballast & quarry', rec:['TIP15','TIP30'] },
-  { id:'container', name:'Shipping container', rec:['C20','C40','SKL40'] },
+  { id:'container', name:'Shipping container', rec:['SKL','FLB'] },
   { id:'fuel', name:'Fuel & liquids', rec:['TNK36'] },
   { id:'gas', name:'LPG (bulk gas)', rec:['LPG20'] },
   { id:'water', name:'Water', rec:['WAT20'] },
   { id:'powder', name:'Bulk cement & powders', rec:['BLK30'] },
   { id:'vehicles', name:'Cars & vehicles', rec:['CAR8'] },
   { id:'livestock', name:'Livestock', rec:['LIV10'] },
-  { id:'machinery', name:'Machinery & equipment', rec:['FLT14','OPN30','LOW60'] },
+  { id:'machinery', name:'Machinery & equipment', rec:['FLT14','FLB','OPN30','LOW60'] },
   { id:'furniture', name:'Furniture & household move', rec:['CAN3','NQR5','BOX10','PUC'] }
 ];
 
@@ -437,10 +435,10 @@ const ROLES = {
 function seedBids(S0) {
   const dd = (n) => isoDate(addDays(new Date(), n));
   const setCont = (title, c) => { const p = S0.posts.find((x) => x.title === title); if (p) p.cont = c; };
-  setCont('20ft bonded electronics container', { mode: 'RETURN', depot: 'D-Nairobi — ICD Embakasi empty yard', no: 'MSKU4471209', by: dd(13) });
-  setCont('Tea for export (40ft)', { mode: 'DROP' });
-  setCont('Machinery spares (transit)', { mode: 'RETURN', depot: 'D-Kampala — Namanve empty depot', no: 'CMAU8810342', by: dd(16) });
-  const s0 = S0.shipments.find((x) => x.id === 'SP-4021'); if (s0) { S0.payouts.unshift({ id:'PO-SEED1', sp:'SP-4021', pass:'MZH-4021', route:'Mombasa Port (Kilindini) → Malaba One-Stop Border', reg:'KDJ 330H', company:'CO-MCL', owner:null, part:'ADV', amount:170660, evidence:'Loading and gate-out confirmed on the truck device', status:'AWAITING', at: Date.now() - 20 * 36e5, paidAt:null, ref:null, by:null }); s0.cont = { mode: 'RETURN', depot: 'D-Mombasa — Changamwe empty depot', no: 'MSCU7302215', by: dd(12) }; s0.log.unshift('Empty to be returned to Mombasa — Changamwe empty depot. Last 30% held until the depot EIR.'); }
+  setCont('20ft bonded electronics container', { mode: 'RETURN', size: 20, depot: 'D-Nairobi — ICD Embakasi empty yard', no: 'MSKU4471209', by: dd(13) });
+  setCont('Tea for export (40ft)', { mode: 'DROP', size: 40 });
+  setCont('Machinery spares (transit)', { mode: 'RETURN', size: 40, depot: 'D-Kampala — Namanve empty depot', no: 'CMAU8810342', by: dd(16) });
+  const s0 = S0.shipments.find((x) => x.id === 'SP-4021'); if (s0) { S0.payouts.unshift({ id:'PO-SEED1', sp:'SP-4021', pass:'MZH-4021', route:'Mombasa Port (Kilindini) → Malaba One-Stop Border', reg:'KDJ 330H', company:'CO-MCL', owner:null, part:'ADV', amount:170660, evidence:'Loading and gate-out confirmed on the truck device', status:'AWAITING', at: Date.now() - 20 * 36e5, paidAt:null, ref:null, by:null }); s0.cont = { mode: 'RETURN', size: 40, depot: 'D-Mombasa — Changamwe empty depot', no: 'MSCU7302215', by: dd(12) }; s0.log.unshift('Empty to be returned to Mombasa — Changamwe empty depot. Last 30% held until the depot EIR.'); }
   const mk = (post, truck, amt, by, byName, h) => { const p = S0.posts.find((x) => x.id === post); if (p) p.bids.push({ id: 'BD-' + post + truck, truck, amount: amt, by, byName, at: Date.now() - h * 36e5 }); };
   mk('CG-202', 'TK6', 118000, 'CO-SBT', 'Simba Bulk Transporters', 3);
   mk('CG-202', 'TK1', 112500, 'CO-MCL', 'Mombasa Coastline Logistics', 2);
@@ -460,17 +458,17 @@ function seedBase() {
       { id:'CO-SBT', name:'Simba Bulk Transporters', manager:'Peter Mwangi', phone:'+254 733 219 870', base:'C-Machakos', kra:'P052116497R', brs:'PVT-SBT9X3AA', mgrId:'27718302', mgrRole:'Operations manager (director\'s authority letter on file)', payout: { method:'M-Pesa Paybill 247247', acct:'Acc ••••0912' } }
     ],
     trucks: [
-      { id:'TK1', reg:'KDN 305X', type:'C40', owner:'CO-MCL', licence:'DUAL', loc:'T-Mombasa Port (Kilindini)', status:'AVAILABLE', docs: allDocs(120, { c28: d(200), comesa: d(150), tlogbook: 'ZF 2231' }) },
+      { id:'TK1', reg:'KDN 305X', type:'SKL', owner:'CO-MCL', licence:'DUAL', loc:'T-Mombasa Port (Kilindini)', status:'AVAILABLE', docs: allDocs(120, { c28: d(200), comesa: d(150), tlogbook: 'ZF 2231' }) },
       { id:'TK2', reg:'KDL 912M', type:'BOX10', owner:'CO-RVH', licence:'LOCAL', loc:'C-Nakuru', status:'AVAILABLE', docs: allDocs(60) },
       { id:'TK3', reg:'KDP 718B', type:'OPN30', owner:'CO-RVH', licence:'LOCAL', loc:'C-Uasin Gishu', status:'AVAILABLE', docs: allDocs(18, { tlogbook: 'ZF 7752' }) },
       { id:'TK4', reg:'KDM 912K', type:'TNK36', owner:'CO-MCL', licence:'DUAL', loc:'C-Mombasa', status:'AVAILABLE', docs: allDocs(90, { c28: d(300), comesa: d(210), epra: d(140), nema: d(11), tlogbook: 'ZE 8817' }), rec: { joint: 'Stanbic Bank Kenya Ltd' }, trec: { joint: 'Stanbic Bank Kenya Ltd' } },
       { id:'TK5', reg:'KDR 609M', type:'FLT14', owner:'CO-SBT', licence:'LOCAL', loc:'C-Machakos', status:'AVAILABLE', docs: { logbook: 'LB-481090', ntsa: d(80), ins: d(120) } },
-      { id:'TK6', reg:'KDS 194P', type:'C20', owner:'CO-SBT', licence:'TRANSIT', loc:'T-Nairobi ICD (Embakasi)', status:'AVAILABLE', docs: allDocs(70, { c28: d(-4), comesa: d(100), tlogbook: 'ZD 1094' }), trec: { name: 'Coast Trailer Leasing Ltd', kra: 'P051002876B' } },
+      { id:'TK6', reg:'KDS 194P', type:'FLB', owner:'CO-SBT', licence:'TRANSIT', loc:'T-Nairobi ICD (Embakasi)', status:'AVAILABLE', docs: allDocs(70, { c28: d(-4), comesa: d(100), tlogbook: 'ZD 1094' }), trec: { name: 'Coast Trailer Leasing Ltd', kra: 'P051002876B' } },
       { id:'TK7', reg:'KDL 884W', type:'CAN3', owner:'IND', ownerId:'OO2', ownerName:'Joseph Otieno', licence:'LOCAL', loc:'C-Kisumu', status:'AVAILABLE', docs: allDocs(150, { gc: d(240) }) },
       { id:'TK8', reg:'KCZ 441T', type:'TIP15', owner:'CO-SBT', licence:'LOCAL', loc:'C-Machakos', status:'AVAILABLE', docs: allDocs(45), rec: { name: 'Joseph Kiprotich Rotich', kra: 'A006771243P' } },
       { id:'TK9', reg:'KDQ 207A', type:'PU15', owner:'IND', ownerId:'OO1', ownerName:'Mary Wambui', licence:'LOCAL', loc:'C-Nairobi', status:'AVAILABLE', docs: allDocs(200, { gc: d(90) }) },
       { id:'TK10', reg:'KDT 552C', type:'REF3', owner:'CO-RVH', licence:'LOCAL', loc:'C-Nairobi', status:'AVAILABLE', docs: allDocs(30) },
-      { id:'TK11', reg:'KDJ 330H', type:'C40', owner:'CO-MCL', licence:'TRANSIT', loc:'T-Mombasa Port (Kilindini)', status:'ON_TRIP', docs: allDocs(110, { c28: d(180), comesa: d(160), tlogbook: 'ZG 4410' }) },
+      { id:'TK11', reg:'KDJ 330H', type:'SKL', owner:'CO-MCL', licence:'TRANSIT', loc:'T-Mombasa Port (Kilindini)', status:'ON_TRIP', docs: allDocs(110, { c28: d(180), comesa: d(160), tlogbook: 'ZG 4410' }) },
       { id:'TK12', reg:'KDU 118E', type:'BOX10', owner:'IND', ownerId:'OO2', ownerName:'Joseph Otieno', licence:'LOCAL', loc:'C-Nairobi', status:'AVAILABLE', docs: allDocs(95, { gc: d(240) }) },
       { id:'TK13', reg:'KDV 640L', type:'TIP15', owner:'CO-RVH', licence:'LOCAL', loc:'C-Nakuru', status:'AVAILABLE', docs: { logbook: 'LB-482377', ntsa: d(-6), ins: d(150) } }
     ],
@@ -514,7 +512,7 @@ function seedBase() {
     ],
     posts: [
       ['Fresh Hass avocados (crates)','food',8,"C-Murang'a",'C-Mombasa',70000,'BOX10','SH1'],
-      ['20ft bonded electronics container','container',22,'T-Mombasa Port (Kilindini)','T-Nairobi ICD (Embakasi)',114500,'C20','SH2'],
+      ['20ft bonded electronics container','container',22,'T-Mombasa Port (Kilindini)','T-Nairobi ICD (Embakasi)',114500,'SKL','SH2'],
       ['Steel bars & wire coils','build',28,'C-Machakos','C-Kisumu',125000,'OPN30','SH3'],
       ['White maize & beans (bags)','food',24,'C-Uasin Gishu','C-Nairobi',96000,'OPN30','SH4'],
       ['Diesel (AGO) bulk','fuel',30,'C-Mombasa','T-Malaba One-Stop Border',192500,'TNK36','SH2'],
@@ -522,11 +520,11 @@ function seedBase() {
       ['Hardware parcels','general',1,'C-Nairobi','C-Kiambu',3000,'PU15','SH3'],
       ['Export cut roses (cold boxes)','cold',3,'C-Nakuru','T-Nairobi ICD (Embakasi)',27500,'REF3','SH1'],
       ['Cement (palletised bags)','build',30,'C-Machakos','C-Bungoma',140500,'OPN30','SH3'],
-      ['Tea for export (40ft)','container',26,'C-Kericho','T-Mombasa Port (Kilindini)',184500,'C40','SH4'],
+      ['Tea for export (40ft)','container',26,'C-Kericho','T-Mombasa Port (Kilindini)',184500,'FLB','SH4'],
       ['Solar panels & inverters','general',5,'C-Nairobi','C-Meru',45500,'BOX10','SH2'],
       ['Sorghum & millet (bags)','food',16,'C-Busia','C-Nairobi',102500,'OPN30','SH4'],
       ['Ballast for road works','bulk',15,'C-Machakos','C-Kajiado',31000,'TIP15','SH3'],
-      ['Machinery spares (transit)','machinery',18,'T-Nairobi ICD (Embakasi)','T-Kampala ICD (Namanve)',171500,'C40','SH2'],
+      ['Machinery spares (transit)','machinery',18,'T-Nairobi ICD (Embakasi)','T-Kampala ICD (Namanve)',171500,'FLB','SH2'],
       ['Sugar (bags) return trip','food',20,'C-Kisumu','C-Nakuru',67500,'OPN30','SH4'],
       ['Furniture move','furniture',2,'C-Nairobi','C-Nyeri',23500,'CAN3','SH1']
     ].map(([title,kind,tons,from,to,offer,type,shipper],i) => ({ id:'CG-' + (201 + i), title, kind, tons, from, to, offer, type, shipper, pricing: tons >= 7 ? 'RFQ' : 'FIXED', bids: [], status:'OPEN', truck:null, bookedBy:null, posted: Date.now() - i * 3600e3 })),
@@ -535,7 +533,7 @@ function seedBase() {
     ],
     breakdowns: [],
     leads: [
-      { id:'LD-001', name:'Hassan Abdi', phone:'+254 722 418 220', base:'C-Mombasa', trucks:3, types:['C40','SKL40'], routes:'Mombasa–Nairobi, Mombasa–Malaba', papers:['logbook','ntsa','ins','git'], pay:'M-Pesa', at: Date.now() - 2 * 864e5 },
+      { id:'LD-001', name:'Hassan Abdi', phone:'+254 722 418 220', base:'C-Mombasa', trucks:3, types:['SKL','FLB'], routes:'Mombasa–Nairobi, Mombasa–Malaba', papers:['logbook','ntsa','ins','git'], pay:'M-Pesa', at: Date.now() - 2 * 864e5 },
       { id:'LD-002', name:'Wanjiru Transporters', phone:'+254 711 905 334', base:'C-Nakuru', trucks:7, types:['FRR7','BOX10','OPN30'], routes:'Nakuru–Nairobi, Eldoret–Kisumu', papers:['logbook','ntsa','ins'], pay:'Bank', at: Date.now() - 864e5 }
     ],
     custom: []
@@ -582,7 +580,7 @@ function km(aId, bId) { const a = place(aId), b = place(bId); const d = rawKm(a.
 
 // ================= COMPLIANCE ENGINE =================
 // Articulated rigs: the prime mover and the trailer each have their own registration and logbook.
-const TRAILER_TYPES = ['OPN30', 'TIP30', 'C20', 'C40', 'TNK36', 'CUR28', 'REF30', 'SKL40', 'LOW60', 'BLK30', 'LPG20', 'CAR8'];
+const TRAILER_TYPES = ['OPN30', 'TIP30', 'SKL', 'FLB', 'TNK36', 'CUR28', 'REF30', 'LOW60', 'BLK30', 'LPG20', 'CAR8'];
 const hasTrailer = (t) => TRAILER_TYPES.includes(t.type);
 // The account that claims the truck: the fleet company or the owner-operator, with its KRA PIN.
 function truckAccount(t) {
@@ -639,8 +637,10 @@ function compliance(t) {
   const own = ownership(t);
   if (own.bad.some((x) => x.state === 'nopin')) coreBad.push('nopin');
   const oo = operatorOf(t); if (oo && !idOk(oo, 'owner')) coreBad.push('ownerid');
+  const trl = hasTrailer(t) && (t.docs || {}).tlogbook, twin = trl && S.trucks.find((x) => x.id !== t.id && hasTrailer(x) && (x.docs || {}).tlogbook && x.docs.tlogbook.replace(/\s/g, '') === trl.replace(/\s/g, ''));
+  if (twin) { coreBad.push('twin'); t._twin = twin.reg; }
   const blocked = coreBad.length > 0 || (t.licence === 'TRANSIT' && transitBad.length > 0) || t.suspended || dIssues.length > 0;
-  const reasons = [...coreBad, ...(t.licence === 'TRANSIT' ? transitBad : [])].map((k) => k === 'nopin' ? 'Owner KRA PIN not added' : k === 'ownerid' ? 'Owner\u2019s details don\u2019t match ID records' : k === 'lease' ? own.parts.filter((x) => x.state === 'other').map((x) => x.what + ' owner does not match your KRA PIN').join(', ') || DOCS.lease.name : DOCS[k].name).concat(dIssues.map((x) => 'Driver ' + x));
+  const reasons = [...coreBad, ...(t.licence === 'TRANSIT' ? transitBad : [])].map((k) => k === 'twin' ? 'Trailer ' + t.docs.tlogbook + ' is also listed on ' + t._twin : k === 'nopin' ? 'Owner KRA PIN not added' : k === 'ownerid' ? 'Owner\u2019s details don\u2019t match ID records' : k === 'lease' ? own.parts.filter((x) => x.state === 'other').map((x) => x.what + ' owner does not match your KRA PIN').join(', ') || DOCS.lease.name : DOCS[k].name).concat(dIssues.map((x) => 'Driver ' + x));
   if (t.suspended) reasons.push('Suspended by admin');
   const expiring = docs.filter((d) => d.state === 'expiring');
   return { docs, lic, note, blocked, reasons, expiring };
@@ -829,10 +829,12 @@ function quote(q) {
   let base;
   if (q.term === 'TRIP') {
     const loadFactor = 0.8 + 0.2 * fill; // fuller truck burns more fuel
-    const run = dist * type.ratePerKm * loadFactor;
-    base = Math.max(type.minCharge, run);
-    lines.push([dist + ' km × ' + kes(type.ratePerKm) + '/km' + (fill < 1 ? ' (load ' + Math.round(fill * 100) + '%)' : ''), run]);
-    if (run < type.minCharge) lines.push(['Minimum charge for this truck applies', type.minCharge - run]);
+    const is20 = isContainer(q.kind, q.type) && q.cont && contFeet(q.cont) === 20;
+    const rpk = Math.round(type.ratePerKm * (is20 ? SIZE20_FACTOR : 1)), minC = Math.round(type.minCharge * (is20 ? SIZE20_FACTOR : 1));
+    const run = dist * rpk * loadFactor;
+    base = Math.max(minC, run);
+    lines.push([dist + ' km × ' + kes(rpk) + '/km' + (is20 ? ' (20ft box)' : '') + (fill < 1 ? ' (load ' + Math.round(fill * 100) + '%)' : ''), run]);
+    if (run < minC) lines.push(['Minimum charge for this truck applies', minC - run]);
   } else {
     const days = q.term === 'DAYS' ? q.n : q.n * FEES.workDaysPerMonth;
     base = days * type.dayRate;
@@ -859,28 +861,31 @@ function split(total, withDispatcher) {
 // Market practice (Dec 2026): the line gives ~14 free days, then charges detention per day until the empty is back
 // at its depot (e.g. ONE Kenya from 1 Apr 2026: 20ft USD 20.16/day, 40ft USD 35.02/day for days 1-7, rising after).
 // The depot issues an Equipment Interchange Receipt (EIR) when it takes the empty; that EIR is our proof of return.
-const CONT_TYPES = ['C20', 'C40', 'SKL40'];
+const CONT_TYPES = ['SKL', 'FLB'];
 const isContainer = (kind, type) => kind === 'container' || CONT_TYPES.includes(type);
 const KES_PER_USD = 130, RETURN_HOURS = 48;
 const DETENTION_USD = { 20: 20.16, 40: 35.02 };
-const contFeet = (type) => (type === 'C20' ? 20 : 40);
+const contFeet = (c) => (c && Number(c.size) === 20 ? 20 : 40);
+// A 20ft box is lighter work than a 40ft on the same trailer: about 12% less per km (old 20ft vs 40ft trailer rates).
+const SIZE20_FACTOR = 0.88;
 function nearestDepot(placeId) { const p = place(placeId); let best = DEPOTS[0], bd = 1e9; for (const d of DEPOTS) { const x = rawKm(p.lat, p.lng, d.lat, d.lng); if (x < bd) { bd = x; best = d; } } return best.id; }
 // Cost of driving the empty from the drop-off to the depot: about 45% of the loaded per-km rate, at least KES 4,000.
 function emptyLeg(typeId, to, depot) { const ty = typeById(typeId), d = km(to, depot); return { km: d, cost: Math.round(Math.max(4000, d * ty.ratePerKm * 0.45) / 100) * 100 }; }
 function contHtml(pre, c, to, type) {
   const ret = c.mode !== 'DROP';
   const leg = ret ? emptyLeg(type, to, c.depot || nearestDepot(to)) : null;
-  return `<div class="stack-s"><b>Container: return the empty, or drop it off?</b>
-    <div class="grid2"><div class="field"><label for="${pre}Cmode">After delivery</label><select id="${pre}Cmode" data-ch="${pre}cont" data-f="mode"><option value="RETURN" ${ret ? 'selected' : ''}>Return the empty to a depot</option><option value="DROP" ${ret ? '' : 'selected'}>Drop-off: the container stays at the receiver</option></select></div>
+  return `<div class="stack-s"><b>Container size, and return the empty or drop it off?</b>
+    <div class="grid2"><div class="field"><label for="${pre}Csize">Container size</label><select id="${pre}Csize" data-ch="${pre}cont" data-f="size"><option value="40" ${contFeet(c) === 40 ? 'selected' : ''}>40ft (one box)</option><option value="20" ${contFeet(c) === 20 ? 'selected' : ''}>20ft</option></select></div><div class="field"><label for="${pre}Cmode">After delivery</label><select id="${pre}Cmode" data-ch="${pre}cont" data-f="mode"><option value="RETURN" ${ret ? 'selected' : ''}>Return the empty to a depot</option><option value="DROP" ${ret ? '' : 'selected'}>Drop-off: the container stays at the receiver</option></select></div>
     ${ret ? `<div class="field"><label for="${pre}Cdepot">Return to (from the delivery order)</label><select id="${pre}Cdepot" data-ch="${pre}cont" data-f="depot">${DEPOTS.map((d) => `<option value="${esc(d.id)}" ${(c.depot || nearestDepot(to)) === d.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></div>
     <div class="field"><label for="${pre}Cno">Container number</label><input id="${pre}Cno" data-ch="${pre}cont" data-f="no" placeholder="MSKU1234567" maxlength="11" style="text-transform:uppercase" value="${esc(c.no || '')}"></div>
     <div class="field"><label for="${pre}Cfree">Free days end (return by)</label><input id="${pre}Cfree" type="date" data-ch="${pre}cont" data-f="by" value="${esc(c.by || isoDate(addDays(new Date(), 14)))}"></div>` : ''}</div>
-    <p class="small mute">${ret ? `The truck takes the empty ${leg.km} km to the depot (about ${kes(leg.cost)}, added to the price). The last 30% stays in escrow until the depot's EIR (Equipment Interchange Receipt) shows the empty was returned. If the truck takes more than ${RETURN_HOURS} h after delivery and the free days run out, the line's detention (about ${kes(DETENTION_USD[contFeet(type)] * KES_PER_USD)}/day for a ${contFeet(type)}ft) comes out of that 30%.` : 'Choose this for a shipper-owned container, a one-way lease, or an export box staying at the receiver. The 30% is released on delivery as usual.'}</p></div>`;
+    <p class="small mute">${ret ? `The truck takes the empty ${leg.km} km to the depot (about ${kes(leg.cost)}, added to the price). The last 30% stays in escrow until the depot's EIR (Equipment Interchange Receipt) shows the empty was returned. If the truck takes more than ${RETURN_HOURS} h after delivery and the free days run out, the line's detention (about ${kes(DETENTION_USD[contFeet(c)] * KES_PER_USD)}/day for a ${contFeet(c)}ft) comes out of that 30%.` : 'Choose this for a shipper-owned container, a one-way lease, or an export box staying at the receiver. The 30% is released on delivery as usual.'}</p></div>`;
 }
 function contFrom(pre, to) {
   const g = (f) => (document.getElementById(pre + f) || {}).value || '';
-  if (g('Cmode') === 'DROP') return { mode: 'DROP' };
-  return { mode: 'RETURN', depot: g('Cdepot') || nearestDepot(to), no: g('Cno').trim().toUpperCase(), by: g('Cfree') || isoDate(addDays(new Date(), 14)) };
+  const size = Number(g('Csize')) === 20 ? 20 : 40;
+  if (g('Cmode') === 'DROP') return { mode: 'DROP', size };
+  return { mode: 'RETURN', size, depot: g('Cdepot') || nearestDepot(to), no: g('Cno').trim().toUpperCase(), by: g('Cfree') || isoDate(addDays(new Date(), 14)) };
 }
 const isReturn = (sp) => !!(sp && sp.cont && sp.cont.mode === 'RETURN');
 const stagesOf = (sp) => (isReturn(sp) ? STAGES.concat('Empty returned (EIR)') : STAGES);
@@ -893,7 +898,7 @@ function detention(sp, at) {
   const t = S.trucks.find((x) => x.id === sp.truck) || {};
   const free = parseLocal(sp.cont.by).getTime() + 864e5;
   const days = Math.max(0, Math.ceil((at - free) / 864e5));
-  const rate = Math.round(DETENTION_USD[contFeet(t.type)] * KES_PER_USD);
+  const rate = Math.round(DETENTION_USD[contFeet(sp.cont)] * KES_PER_USD);
   const truckDays = sp.podAt ? Math.min(days, Math.max(0, Math.ceil((at - sp.podAt - RETURN_HOURS * 36e5) / 864e5))) : 0;
   return { days, rate, kes: days * rate, truckDays, truck: truckDays * rate };
 }
@@ -1230,7 +1235,7 @@ function updatePostHint() {
   if (g('pFrom').value === g('pTo').value) { g('pHint').textContent = 'Pickup and drop-off are the same place.'; return; }
   const isC = isContainer(g('pKind').value, g('pType').value);
   ui.pcont = ui.pcont || { mode: 'RETURN' };
-  const key = [isC, ui.pcont.mode, ui.pcont.depot, g('pTo').value, g('pType').value].join('|');
+  const key = [isC, ui.pcont.mode, ui.pcont.depot, ui.pcont.size, g('pTo').value, g('pType').value].join('|');
   if (g('pCont').dataset.key !== key) { g('pCont').dataset.key = key; g('pCont').classList.toggle('hidden', !isC); g('pCont').innerHTML = isC ? contHtml('p', ui.pcont, g('pTo').value, g('pType').value) : ''; }
   const q = quote({ kind: g('pKind').value, cont: isC ? ui.pcont : null, from: g('pFrom').value, to: g('pTo').value, type: g('pType').value, tons: g('pTons').value, term: 'TRIP', mode: isTransitPlace(g('pFrom').value) || isTransitPlace(g('pTo').value) ? 'TRANSIT' : 'LOCAL' });
   const legLine = q.lines.find((l) => /^Empty container/.test(l[0]));
@@ -1278,7 +1283,7 @@ function shipmentCard(sp, shipperView) {
   const sh = S.shippers.find((x) => x.id === sp.shipper);
   const live = sp.stage >= 2 || !shipperView;
   const act = isActive(sp), det = isReturn(sp) ? (sp.detention || detention(sp, Date.now())) : null;
-  const cline = isReturn(sp) ? `<p class="small" style="opacity:.9">\uD83D\uDCE6 Container ${esc(sp.cont.no || '')} · return empty to <b>${esc(pname(sp.cont.depot))}</b> by ${esc(niceDate(sp.cont.by))}${sp.eir ? ' · returned, ' + esc(sp.eir) : (() => { const n = daysUntil(sp.cont.by); return n >= 0 ? ' · ' + n + ' free day(s) left' : ' · <b style="color:#FCA5A5">' + (-n) + ' day(s) past free time, detention about ' + kes(det.kes) + ' so far</b>'; })()}</p>` : sp.cont && sp.cont.mode === 'DROP' ? '<p class="small" style="opacity:.9">\uD83D\uDCE6 Container stays at the receiver (drop-off)</p>' : '';
+  const cline = isReturn(sp) ? `<p class="small" style="opacity:.9">\uD83D\uDCE6 ${contFeet(sp.cont)}ft container ${esc(sp.cont.no || '')} · return empty to <b>${esc(pname(sp.cont.depot))}</b> by ${esc(niceDate(sp.cont.by))}${sp.eir ? ' · returned, ' + esc(sp.eir) : (() => { const n = daysUntil(sp.cont.by); return n >= 0 ? ' · ' + n + ' free day(s) left' : ' · <b style="color:#FCA5A5">' + (-n) + ' day(s) past free time, detention about ' + kes(det.kes) + ' so far</b>'; })()}</p>` : sp.cont && sp.cont.mode === 'DROP' ? '<p class="small" style="opacity:.9">\uD83D\uDCE6 Container stays at the receiver (drop-off)</p>' : '';
   return `<section class="card ${act && live ? 'dark' : ''} stack-m">
     <div class="row between"><div><div class="kicker">Gate pass ${esc(sp.pass)}</div><h3>${esc(pname(sp.from))} → ${esc(pname(sp.to))}</h3>
       <p class="small" style="opacity:.8">${esc((CARGO_KINDS.find((k) => k.id === sp.kind) || {}).name || 'Cargo')} · ${esc(sp.tons)} t · <span class="plate" style="color:var(--ink)">${esc(t.reg || '')}</span> ${d ? '· Driver ' + esc(d.name) : ''} ${!shipperView && sh ? '· ' + esc(sh.name) : ''}</p></div>
@@ -1331,6 +1336,7 @@ function phone(driverId, truckId) {
     body = `<div class="card dark stack-s" style="padding:14px"><span class="plate" style="color:var(--ink);justify-self:start">${esc(t.reg)}</span><b>${esc(typeById(t.type).name)}</b>${statusPill(t)}</div>
       ${c.blocked ? `<p class="note bad small">Truck blocked: ${esc(c.reasons.join(', '))}. Tell your manager.</p>` : ''}
       ${sp ? `<div class="stack-s"><b>${esc(pname(sp.from))} → ${esc(pname(sp.to))}</b><span class="small mute">Gate pass <b class="mono">${esc(sp.pass)}</b> · ${esc(sp.tons)} t</span>${isReturn(sp) ? `<span class="small">Return the empty ${esc(sp.cont.no || '')} to <b>${esc(pname(sp.cont.depot))}</b> by ${esc(niceDate(sp.cont.by))}</span>` : ''}${stepsHtml(sp.stage, sp)}</div>
+        ${!sp.hold && sp.stage === 1 && hasTrailer(t) ? `<div class="field"><label for="trlChk-${sp.id}" class="small">Trailer plate hitched behind this truck</label><input id="trlChk-${sp.id}" placeholder="ZF 1234" maxlength="10" style="text-transform:uppercase"><p class="xs mute" style="margin-top:4px">Must match the trailer on record for ${esc(t.reg)}. The guard checks both plates against the gate pass.</p></div>` : ''}
         ${sp.hold ? '<p class="note bad small">Breakdown reported. Help is on the way — stay with the truck.</p>' : `<button class="btn pri block" style="min-height:58px;font-size:17px" data-act="next" data-id="${sp.id}">${esc(next)}</button>`}
         ${!sp.hold && sp.stage >= 2 ? `<button class="btn danger block" data-act="sos" data-id="${t.id}">Breakdown — send help</button>` : ''}`
       : `<p class="note info">No trip right now. Your truck is waiting for cargo at <b>${esc(pname(t.loc))}</b>.</p>`}`;
@@ -1362,7 +1368,7 @@ VIEWS.board = function () {
 };
 function contNote(p) {
   if (!p.cont) return '';
-  return p.cont.mode === 'DROP' ? '<span class="small">\uD83D\uDCE6 Container stays at the receiver (drop-off)</span>' : `<span class="small">\uD83D\uDCE6 Return the empty to <b>${esc(pname(p.cont.depot))}</b> by ${esc(niceDate(p.cont.by))} (${km(p.to, p.cont.depot)} km). Last 30% paid on the depot EIR.</span>`;
+  return p.cont.mode === 'DROP' ? '<span class="small">\uD83D\uDCE6 ' + contFeet(p.cont) + 'ft container stays at the receiver (drop-off)</span>' : `<span class="small">\uD83D\uDCE6 ${contFeet(p.cont)}ft: return the empty to <b>${esc(pname(p.cont.depot))}</b> by ${esc(niceDate(p.cont.by))} (${km(p.to, p.cont.depot)} km). Last 30% paid on the depot EIR.</span>`;
 }
 function postRow(p, truckId) {
   const sh = S.shippers.find((x) => x.id === p.shipper);
@@ -1630,11 +1636,11 @@ function showPass(sp, title) {
   const s = split(sp.price, !!sp.dispatcher);
   modal(`<div class="stack-m"><div class="row between"><h2>${esc(title || 'Gate pass')}</h2><button class="btn ghost sm" data-act="close" aria-label="Close">✕</button></div>
     <div class="pass"><span class="small mute">Show this at the loading gate, weighbridge and border</span><span class="code">${esc(sp.pass)}</span>
-      <span><span class="plate">${esc(t.reg)}</span> ${esc(typeById(t.type || 'BOX10').name)}</span>
+      <span><span class="plate">${esc(t.reg)}</span>${hasTrailer(t) && (t.docs || {}).tlogbook ? ' + <span class="plate">' + esc(t.docs.tlogbook) + '</span>' : ''} ${esc(typeById(t.type || 'BOX10').name)}</span>
       <span class="small">Driver: <b>${esc(d ? d.name : truckOwnerName(t) + ' (owner drives)')}</b></span>
       <span class="small">${esc(pname(sp.from))} → ${esc(pname(sp.to))} · ${esc(sp.tons)} t</span>
       <span class="small">Escrow: <b>${kes(sp.price)}</b> · truck gets ${kes(s.advance)} at loading + ${kes(s.balance)} on delivery</span>
-      <span class="small mute">Guard check: the plate and driver must match this pass. Verify at ${esc(url)}</span></div>
+      <span class="small mute">Guard check: the truck plate, trailer plate and driver must match this pass. Verify at ${esc(url)}</span></div>
     <div class="row"><button class="btn dk" data-act="copy" data-text="${esc('MizigoHub gate pass ' + sp.pass + ' | ' + t.reg + ' | ' + pname(sp.from) + ' -> ' + pname(sp.to) + ' | ' + url)}">Copy pass details</button><button class="btn ghost" data-act="close">Done</button></div></div>`);
 }
 function docsModal(id) {
@@ -1812,7 +1818,7 @@ document.addEventListener('click', (e) => {
     case 'tab': return go(el.dataset.tab);
     case 'close': return closeModal();
     case 'copy': try { navigator.clipboard.writeText(el.dataset.text).then(() => toast('Copied.'), () => toast('Copy not allowed here — select the text instead.')); } catch (x) { toast('Copy not allowed here.'); } return;
-    case 'bmode': b.mode = el.dataset.v; b.from = b.mode === 'TRANSIT' ? 'T-Mombasa Port (Kilindini)' : 'C-Nairobi'; b.to = b.mode === 'TRANSIT' ? 'T-Kampala ICD (Namanve)' : 'C-Mombasa'; if (b.mode === 'TRANSIT' && b.kind === 'general') { b.kind = 'container'; b.type = 'C40'; b.tons = 24; } b.customFor = null; return render();
+    case 'bmode': b.mode = el.dataset.v; b.from = b.mode === 'TRANSIT' ? 'T-Mombasa Port (Kilindini)' : 'C-Nairobi'; b.to = b.mode === 'TRANSIT' ? 'T-Kampala ICD (Namanve)' : 'C-Mombasa'; if (b.mode === 'TRANSIT' && b.kind === 'general') { b.kind = 'container'; b.type = 'SKL'; b.tons = 24; } b.customFor = null; return render();
     case 'btype': b.type = el.dataset.v; return updateBook();
     case 'bterm': b.term = el.dataset.v; b.n = b.term === 'DAYS' ? 5 : 1; document.querySelectorAll('[data-act=bterm]').forEach((x) => x.classList.toggle('on', x.dataset.v === b.term)); return updateBook();
     case 'bbook': if (me().role !== 'SHIPPER') return toast('Log in as a shipper to book.'); return bookNow();
@@ -1837,7 +1843,9 @@ document.addEventListener('click', (e) => {
     case 'waremind': { const r = S.docReqs.find((x) => x.id === id); r.chat.push({ from: 'bot', text: 'Reminder: we still need ' + REQ_DOCS[r.key].look + '. Reply here with a photo or PDF.', at: Date.now() }); refresh(); waModal(id); return toast('Reminder sent on WhatsApp.'); }
     case 'addtruck': return addTruckModal();
     case 'adddriver': return addDriverModal();
-    case 'next': { const sp = S.shipments.find((x) => x.id === id); advance(sp); refresh(); return toast(sp.stage === 2 ? 'Loaded. 70% released to the truck; shipper can now follow the cargo.' : sp.stage === 5 && isReturn(sp) ? 'Delivered! The last 30% is held until the empty is returned to ' + pname(sp.cont.depot) + '.' : sp.stage === 6 ? 'EIR checked. Empty returned, final ' + kes(sp.balancePaid) + ' released.' : sp.stage === 5 ? 'Delivered! Final 30% released. Check Return loads for a trip back.' : 'Updated: ' + STAGES[sp.stage - 1]); }
+    case 'next': { const sp = S.shipments.find((x) => x.id === id); const tk = S.trucks.find((x) => x.id === sp.truck);
+      if (sp.stage === 1 && tk && hasTrailer(tk)) { const got = ((document.getElementById('trlChk-' + sp.id) || {}).value || '').toUpperCase().replace(/\s/g, ''), want = String((tk.docs || {}).tlogbook || '').toUpperCase().replace(/\s/g, ''); if (!got) return toast('Enter the trailer plate first.'); if (got !== want) { sp.log.push('Trailer check failed at loading: ' + got + ' is hitched, record says ' + (tk.docs || {}).tlogbook + '. Fleet manager alerted.'); refresh(); return toast('That trailer (' + got + ') is not the one on record for ' + tk.reg + '. Loading is blocked and the fleet manager has been alerted.'); } sp.log.push('Trailer ' + tk.docs.tlogbook + ' confirmed at loading'); }
+      advance(sp); refresh(); return toast(sp.stage === 2 ? 'Loaded. 70% released to the truck; shipper can now follow the cargo.' : sp.stage === 5 && isReturn(sp) ? 'Delivered! The last 30% is held until the empty is returned to ' + pname(sp.cont.depot) + '.' : sp.stage === 6 ? 'EIR checked. Empty returned, final ' + kes(sp.balancePaid) + ' released.' : sp.stage === 5 ? 'Delivered! Final 30% released. Check Return loads for a trip back.' : 'Updated: ' + STAGES[sp.stage - 1]); }
     case 'sos': { const t = S.trucks.find((x) => x.id === id); const sp = S.shipments.find((x) => x.truck === id && isActive(x)); const bd = sos(sp, t); refresh(); return toast(bd.route === 'FLEET' ? 'Help requested. Your fleet manager has been alerted.' : 'Help requested. Nearest verified roadside partner is on the way.'); }
     case 'fix': { const bd = S.breakdowns.find((x) => x.id === id); const m = resolveBreakdown(bd, el.dataset.how); refresh(); return toast(m); }
     case 'hire': { const dp = S.dispatchers.find((x) => x.id === id); const ids = myTrucks().map((t) => t.id); const on = ids.some((t) => dp.clients.includes(t)); dp.clients = on ? dp.clients.filter((t) => !ids.includes(t)) : dp.clients.concat(ids); refresh(); return toast(on ? 'Dispatcher stopped.' : dp.name + ' now finds loads for your truck.'); }
@@ -1887,7 +1895,7 @@ document.addEventListener('change', (e) => {
   if (k === 'bcont' || k === 'pcont') {
     const c = k === 'bcont' ? (b.cont = b.cont || { mode: 'RETURN' }) : (ui.pcont = ui.pcont || { mode: 'RETURN' });
     c[el.dataset.f] = el.dataset.f === 'no' ? el.value.trim().toUpperCase() : el.value;
-    if (el.dataset.f === 'mode' || el.dataset.f === 'depot') return k === 'bcont' ? updateBook() : updatePostHint();
+    if (el.dataset.f === 'mode' || el.dataset.f === 'depot' || el.dataset.f === 'size') return k === 'bcont' ? updateBook() : updatePostHint();
     return;
   }
   if (k === 'wafile') { const f = el.files && el.files[0]; if (f) waReply(el.dataset.id, 'good', f); return; }
