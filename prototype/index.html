@@ -127,6 +127,8 @@ main.app{padding:24px 0 60px}
 .truck .a{font-size:13px;font-weight:600}
 .truck .rec{position:absolute;top:10px;right:10px}
 .wa{border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#EFE7DD}
+.match{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:start;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:12px;padding:12px}
+.avatar{width:64px;height:76px;border-radius:10px;background:#CBD5E1;color:#0F172A;display:grid;place-items:center;font-weight:800;font-size:22px;align-content:center;gap:2px}.avatar span{font-size:9px;font-weight:600;opacity:.7}
 .mailbox{background:#fff;display:grid;gap:8px;padding:12px;max-height:46vh;overflow:auto}
 .mail{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:grid;gap:6px}.mail summary{cursor:pointer;display:grid;gap:2px}
 .mail.them{background:#EEF3FA;justify-self:end;max-width:85%}.mailtxt{white-space:pre-wrap;font-size:14px;line-height:1.45}
@@ -539,7 +541,7 @@ function seedBase() {
       ['Furniture move','furniture',2,'C-Nairobi','C-Nyeri',23500,'CAN3','SH1']
     ].map(([title,kind,tons,from,to,offer,type,shipper],i) => ({ id:'CG-' + (201 + i), title, kind, tons, from, to, offer, type, shipper, pricing: tons >= 7 ? 'RFQ' : 'FIXED', bids: [], status:'OPEN', truck:null, bookedBy:null, posted: Date.now() - i * 3600e3 })),
     shipments: [
-      { id:'SP-4021', pass:'MZH-4021', shipper:'SH2', truck:'TK11', driver:'DR7', from:'T-Mombasa Port (Kilindini)', to:'T-Malaba One-Stop Border', kind:'container', tons:26, price:265000, stage:3, dispatcher:null, created: Date.now() - 26 * 3600e3, log:['Loaded at Kilindini, seal armed','Mariakani weighbridge cleared'] }
+      { id:'SP-4021', pass:'MZH-4021', shipper:'SH2', truck:'TK11', driver:'DR7', match: { at: Date.now() - 25 * 3600e3, by: 'SH2' }, from:'T-Mombasa Port (Kilindini)', to:'T-Malaba One-Stop Border', kind:'container', tons:26, price:265000, stage:3, dispatcher:null, created: Date.now() - 26 * 3600e3, log:['Loaded at Kilindini, seal armed','Mariakani weighbridge cleared'] }
     ],
     breakdowns: [],
     leads: [
@@ -741,8 +743,9 @@ const WA_SAMPLES = [
   ['good', 'Correct document'], ['wrong', 'Wrong document'], ['expired', 'Expired copy'], ['other', 'Another truck’s'], ['blurry', 'Blurry photo']
 ];
 const waNum = (ph) => ('254' + digits(ph)).slice(-12);
+// Drivers are fleet employees, so every request about a driver goes to their fleet manager, never to the driver.
 function reqTarget(r) {
-  if (r.driver) { const d = S.drivers.find((x) => x.id === r.driver) || {}; return { name: d.name || 'Driver', phone: d.phone || '' }; }
+  if (r.driver) { const d = S.drivers.find((x) => x.id === r.driver) || {}; const co = S.companies.find((c) => c.id === d.company) || {}; return { name: co.manager || co.name || 'Fleet manager', phone: co.phone || '' }; }
   const t = S.trucks.find((x) => x.id === r.truck) || {};
   if (t.owner === 'IND') { const o = S.operators.find((x) => x.id === t.ownerId) || {}; return { name: o.name || t.ownerName || 'Owner', phone: o.phone || '' }; }
   const co = S.companies.find((c) => c.id === t.owner) || {};
@@ -774,10 +777,11 @@ function sendReqMail(r, kind, text) {
 }
 function reqAsk(r, why) {
   const t = S.trucks.find((x) => x.id === r.truck) || {}, to = reqTarget(r), first = to.name.split(' ')[0];
-  if (r.key === 'natid' || r.key === 'oid') { const who = r.driver ? S.drivers.find((x) => x.id === r.driver) : operatorOf(t); const bad = idChecks(who, r.driver ? 'driver' : 'owner').filter((c) => !c.ok); return 'Hi ' + first + ', this is MizigoHub. Your details don\u2019t match across records (' + bad.map((c) => c.src + ': ' + c.note).join('; ') + '), so ' + (r.driver ? 'you can\u2019t be paired with a truck' : t.reg + ' can\u2019t take bookings') + ' yet. Please reply with ' + REQ_DOCS[r.key].look + '. We check it against IPRS automatically.'; }
+  if (r.key === 'natid' || r.key === 'oid') { const who = r.driver ? S.drivers.find((x) => x.id === r.driver) : operatorOf(t); const bad = idChecks(who, r.driver ? 'driver' : 'owner').filter((c) => !c.ok); return 'Hi ' + first + ', this is MizigoHub. ' + (r.driver ? 'Your driver ' + who.name + '\u2019s details' : 'Your details') + ' don\u2019t match across records (' + bad.map((c) => c.src + ': ' + c.note).join('; ') + '), so ' + (r.driver ? who.name + ' can\u2019t be paired with a truck' : t.reg + ' can\u2019t take bookings') + ' yet. Please reply with ' + (r.driver ? 'a clear photo of ' + who.name + '\u2019s national ID card (both sides)' : REQ_DOCS[r.key].look) + '. We check it against IPRS automatically.'; }
   if (r.key === 'lease') { const o = ownership(t).parts.find((x) => x.state === 'other'); if (o) return 'Hi ' + first + ', this is MizigoHub. NTSA records show the ' + o.what.toLowerCase() + ' ' + o.reg + ' is ' + o.text.split('. Needs')[0].replace('Registered', 'registered') + ', so ' + t.reg + ' can\u2019t take bookings yet. Please reply here with a photo or PDF of ' + REQ_DOCS.lease.look + '. We check it automatically.'; }
-  const subject = r.driver ? 'you can’t be assigned to trips' : 'truck ' + t.reg + ' can’t take bookings';
-  return 'Hi ' + first + ', this is MizigoHub. ' + subject.charAt(0).toUpperCase() + subject.slice(1) + ' because ' + (r.driver ? 'your ' + (r.key === 'drvgc' ? 'Certificate of Good Conduct' : r.key === 'drvkpa' ? 'KPA port pass' : 'driving licence') : 'the ' + reqName(r.key)) + ' is ' + why + '. Please reply here with a clear photo or PDF of ' + REQ_DOCS[r.key].look + '. We check it automatically and unblock ' + (r.driver ? 'you' : 'the truck') + ' straight away.';
+  const dn = r.driver ? (S.drivers.find((x) => x.id === r.driver) || {}).name || 'your driver' : '';
+  const subject = r.driver ? 'your driver ' + dn + ' can’t be assigned to trips' : 'truck ' + t.reg + ' can’t take bookings';
+  return 'Hi ' + first + ', this is MizigoHub. ' + subject.charAt(0).toUpperCase() + subject.slice(1) + ' because ' + (r.driver ? 'their ' + (r.key === 'drvgc' ? 'Certificate of Good Conduct' : r.key === 'drvkpa' ? 'KPA driver port pass' : 'driving licence') : 'the ' + reqName(r.key)) + ' is ' + why + '. Please reply here with a clear photo or PDF of ' + (r.driver ? dn + '\u2019s ' + (r.key === 'drvgc' ? 'Certificate of Good Conduct' : r.key === 'drvkpa' ? 'KPA driver port pass' : 'driving licence') : REQ_DOCS[r.key].look) + '. We check it automatically and unblock ' + (r.driver ? dn : 'the truck') + ' straight away.';
 }
 const reqOpen = (r) => r.status === 'SENT' || r.status === 'REJECTED' || r.status === 'REVIEW';
 // Creates a request for every missing or expired paper that has none open, and closes requests that were fixed another way.
@@ -850,7 +854,7 @@ function receiveReply(r, kind, file) {
     r.status = 'VERIFIED'; r.doneAt = Date.now();
     const tt = t || (drv && S.trucks.find((x) => x.id === drv.truck));
     const left = tt ? compliance(tt).reasons : [];
-    r.chat.push({ from: 'bot', text: '✅ Verified: ' + reqName(r.key) + (res.expiry ? ', valid to ' + niceDate(res.expiry) : ' ' + res.number) + '. ' + (tt ? (left.length ? tt.reg + ' still needs: ' + left.join(', ') + '. We’ve asked for those too.' : tt.reg + ' is cleared and can take bookings now.') : 'You’re cleared to drive on MizigoHub.'), at: Date.now(), checks: r.last });
+    r.chat.push({ from: 'bot', text: '✅ Verified: ' + reqName(r.key) + (res.expiry ? ', valid to ' + niceDate(res.expiry) : ' ' + res.number) + '. ' + (tt ? (left.length ? tt.reg + ' still needs: ' + left.join(', ') + '. We’ve asked for those too.' : tt.reg + ' is cleared and can take bookings now.') : (drv ? drv.name + ' is cleared to drive on MizigoHub.' : 'Cleared.')), at: Date.now(), checks: r.last });
     sendReqMail(r, 'verified', r.chat[r.chat.length - 1].text.replace(/^✅ /, ''));
   } else if (r.tries >= 3) {
     r.status = 'REVIEW';
@@ -965,6 +969,54 @@ function detention(sp, at) {
   const rate = Math.round(DETENTION_USD[contFeet(sp.cont)] * KES_PER_USD);
   const truckDays = sp.podAt ? Math.min(days, Math.max(0, Math.ceil((at - sp.podAt - RETURN_HOURS * 36e5) / 864e5))) : 0;
   return { days, rate, kes: days * rate, truckDays, truck: truckDays * rate };
+}
+
+// ================= DRIVER + TRUCK MATCH (shipper confirms at loading) =================
+// The shipper sees who is coming before the truck arrives, then at loading checks the plates, the driver's face against the
+// IPRS photo, and a one-time loading code shown on the truck's own device. Loading can't be confirmed until this passes.
+const maskId = (n) => (n ? '\u2022\u2022\u2022\u2022' + String(n).slice(-3) : 'not added');
+const initials = (n) => String(n || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+function loadCode(sp) { let h = 7; for (const ch of sp.id + sp.pass) h = (h * 31 + ch.charCodeAt(0)) % 9000; return String(1000 + h); }
+function crewOf(sp) {
+  const t = S.trucks.find((x) => x.id === sp.truck) || {}, d = S.drivers.find((x) => x.id === sp.driver), o = operatorOf(t);
+  const who = d || o;
+  const kind = d ? 'driver' : 'owner';
+  const checks = [];
+  if (who) checks.push({ ok: idOk(who, kind), label: 'Name matches IPRS, ' + (d ? 'NTSA licence, Good Conduct' : 'KRA PIN') + ' and M-Pesa' });
+  if (d) checks.push({ ok: d.truck === t.id, label: d.truck === t.id ? 'Paired with ' + t.reg + ' by ' + truckOwnerName(t) : 'No longer paired with ' + t.reg });
+  else if (o) checks.push({ ok: true, label: 'Registered owner of ' + t.reg + ' (NTSA, KRA PIN ' + (o.kra || '?') + ')' });
+  if (d) checks.push({ ok: !!d.licExp && daysUntil(d.licExp) >= 0, label: 'Licence class ' + d.licence + (d.licExp ? ', valid to ' + niceDate(d.licExp) : '') });
+  if (usesKpa(sp.from, sp.to, sp.cont && sp.cont.depot)) checks.push({ ok: kpaOk(t), label: 'KPA port passes valid (truck and driver)' });
+  const sign = !d && o ? { at: null } : t.signin && d && t.signin.drv === d.id ? t.signin : null;
+  checks.push({ ok: !!sign, warn: !sign, label: sign ? (sign.at ? 'Signed in on ' + t.reg + '\u2019s truck device ' + ago(sign.at) : 'Owner\u2019s own account is on the truck device') : 'Not signed in on the truck device yet' });
+  const changed = d && driverOf(t) && driverOf(t).id !== d.id;
+  return { t, d, o, signed: !!sign, name: d ? d.name : o ? o.name : truckOwnerName(t), idMask: maskId(who && who.idNo), role: d ? 'Driver for ' + truckOwnerName(t) : 'Owner-operator (drives own truck)', checks, ok: checks.every((c) => c.ok || c.warn), changed };
+}
+function matchPanel(sp, shipperView) {
+  const c = crewOf(sp), t = c.t, trl = hasTrailer(t) && (t.docs || {}).tlogbook;
+  return `<div class="match"><div class="avatar" aria-label="ID photo">${esc(initials(c.name))}<span>IPRS photo</span></div>
+    <div style="display:grid;gap:6px;min-width:0"><b>${esc(c.name)}</b><span class="xs">${esc(c.role)} \u00b7 ID ${esc(c.idMask)}</span>
+      <span><span class="plate">${esc(t.reg || '')}</span>${trl ? ' + <span class="plate">' + esc(trl) + '</span>' : ''} <span class="xs">${esc(typeById(t.type || 'BOX10').name)}</span></span>
+      <ul class="wachk">${c.checks.map((x) => `<li class="${x.ok ? 'ok' : x.warn ? 'skip' : 'bad'}">${x.ok ? '\u2713' : x.warn ? '\u2013' : '\u2717'} ${esc(x.label)}</li>`).join('')}</ul>
+      ${c.changed ? `<span class="xs" style="color:var(--bad)">The fleet has paired a different driver with this truck. Confirm again at loading.</span>` : ''}
+      ${sp.match ? `<span class="small" style="color:var(--ok)">\u2713 You confirmed the driver and truck at loading ${ago(sp.match.at)}</span>` : shipperView && sp.stage === 1 ? `<button class="btn pri sm" type="button" data-act="matchchk" data-id="${sp.id}" style="justify-self:start">Confirm driver &amp; truck at loading</button>` : ''}</div></div>`;
+}
+function matchModal(id) {
+  const sp = S.shipments.find((x) => x.id === id); if (!sp) return;
+  const c = crewOf(sp), t = c.t, trl = hasTrailer(t) && (t.docs || {}).tlogbook;
+  modal(`<form id="matchForm" data-id="${sp.id}" class="stack-m"><div class="row between"><h2>Check the driver and truck</h2><button type="button" class="btn ghost sm" data-act="close">\u2715</button></div>
+    ${matchPanel(sp, false)}
+    <p class="small mute">Do this before anything is loaded. If something doesn\u2019t match, don\u2019t load: your money stays in escrow.</p>
+    <div class="grid2"><div class="field"><label for="mReg">Truck plate you can see</label><input id="mReg" placeholder="KDA 123B" style="text-transform:uppercase" required></div>
+      ${trl ? `<div class="field"><label for="mTrl">Trailer plate you can see</label><input id="mTrl" placeholder="ZF 1234" style="text-transform:uppercase" required></div>` : ''}
+      <div class="field"><label for="mCode">Loading code on the truck device</label><input id="mCode" inputmode="numeric" maxlength="4" placeholder="4 digits" class="mono" required></div></div>
+    <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="mFace" style="width:20px;min-height:20px"> The driver\u2019s face and national ID card match the photo and name above</label>
+    <p class="xs mute">The code changes for every trip and only shows on ${esc(t.reg)}\u2019s own device after ${esc(c.name.split(' ')[0])} signs in, so it proves the right driver is in the right truck. Demo code: <b class="mono">${loadCode(sp)}</b></p>
+    <div class="row"><button class="btn pri" type="submit">Confirm match</button><button type="button" class="btn danger" data-act="matchno" data-id="${sp.id}">Something doesn\u2019t match</button></div></form>`);
+}
+function matchFail(sp, why) {
+  sp.matchFails = (sp.matchFails || 0) + 1;
+  sp.log.push('Shipper\u2019s match check failed at loading: ' + why + '. Loading blocked; ' + truckOwnerName(S.trucks.find((x) => x.id === sp.truck) || {}) + ' and MizigoHub alerted.');
 }
 
 // ================= LIFECYCLE =================
@@ -1354,7 +1406,8 @@ function shipmentCard(sp, shipperView) {
       <p class="small" style="opacity:.8">${esc((CARGO_KINDS.find((k) => k.id === sp.kind) || {}).name || 'Cargo')} · ${esc(sp.tons)} t · <span class="plate" style="color:var(--ink)">${esc(t.reg || '')}</span> ${d ? '· Driver ' + esc(d.name) : ''} ${!shipperView && sh ? '· ' + esc(sh.name) : ''}</p></div>
       <div class="row">${sp.hold ? pill('bad', 'Breakdown — being handled') : !act ? pill('ok', isReturn(sp) ? 'Delivered · empty returned' : 'Delivered') : sp.stage === 5 ? pill('warn', 'Delivered · 30% held until empty returned') : pill(live ? 'or' : 'info', live ? 'Stage ' + sp.stage + ' of ' + lastStage(sp) : 'Waiting for loading')}<span class="money">${kes(sp.price)}</span></div></div>
     ${cline}
-    ${live ? stepsHtml(sp.stage, sp) + `<ul class="small" style="margin:0;padding-left:18px;opacity:.85">${sp.log.slice(-4).map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : '<p class="small mute">Your truck is on its way to the pickup. Live tracking starts once your goods are loaded.</p>'}
+    ${act && sp.stage <= 2 ? matchPanel(sp, shipperView) : ''}
+    ${live ? stepsHtml(sp.stage, sp) + `<ul class="small" style="margin:0;padding-left:18px;opacity:.85">${sp.log.slice(-4).map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : '<p class="small mute">Your truck is on its way to the pickup. When it arrives, check the driver and truck above before loading. Live tracking starts once your goods are loaded.</p>'}
     <div class="row"><button class="btn ${act && live ? 'pri' : 'ghost'} sm" type="button" data-act="pass" data-id="${sp.id}">Show gate pass</button></div></section>`;
 }
 
@@ -1373,7 +1426,7 @@ VIEWS.fleet = function () {
     ${expiring ? `<p class="note warn">${expiring} truck(s) have documents expiring within 30 days. Renew early so they are not blocked.</p>` : ''}
     <section class="stack-m"><div class="row between"><h2>Trucks</h2><button class="btn dk sm" type="button" data-act="addtruck">+ Add a truck</button></div>
       <div class="list">${trucks.map((t) => truckCard(t, `<button class="btn ghost sm" data-act="docs" data-id="${t.id}">Update documents</button>`)).join('')}</div></section>
-    ${reqSection(myReqs(), 'When a paper is missing or expired, MizigoHub asks on WhatsApp: truck papers go to you, the Good Conduct and licence go to the driver. They reply with a photo or PDF and we check it is the right, valid document.')}
+    ${reqSection(myReqs(), 'When a paper is missing or expired, MizigoHub asks you on WhatsApp and by email. Your drivers are your employees, so their ID, licence, Good Conduct and port pass requests come to you too, not to the driver. They reply with a photo or PDF and we check it is the right, valid document.')}
     <section class="stack-m"><div class="row between"><h2>Drivers</h2><button class="btn dk sm" type="button" data-act="adddriver">+ Add a driver</button></div>
       <p class="small mute">Pair each driver with a truck. Once paired, the driver signs in on that truck's own device with a sign-in code. We never use the driver's personal phone.</p>
       <div class="list">${drivers.map((d) => { const n = daysUntil(d.licExp); return `<div class="item"><div class="main"><b>${esc(d.name)}</b><span class="small mute">${esc(d.phone)} · licence class ${esc(d.licence)} · ${(() => { const g = d.gcExp ? daysUntil(d.gcExp) : null; return g === null ? '<b style="color:var(--bad)">Good Conduct missing</b> · ' : g < 0 ? '<b style="color:var(--bad)">Good Conduct expired</b> · ' : g <= 30 ? '<b style="color:var(--warn)">Good Conduct expires in ' + g + ' d</b> · ' : 'Good Conduct ✓ · '; })()}${n < 0 ? '<b style="color:var(--bad)">licence expired</b>' : n <= 30 ? '<b style="color:var(--warn)">licence expires in ' + n + ' d</b>' : 'licence valid to ' + niceDate(d.licExp)}${d.kpaExp ? (daysUntil(d.kpaExp) < 0 ? ' · <b style="color:var(--bad)">KPA port pass expired</b>' : ' · KPA port pass to ' + niceDate(d.kpaExp)) : ''}</span>${idLine(d, 'driver')}</div>
@@ -1401,6 +1454,7 @@ function phone(driverId, truckId) {
     body = `<div class="card dark stack-s" style="padding:14px"><span class="plate" style="color:var(--ink);justify-self:start">${esc(t.reg)}</span><b>${esc(typeById(t.type).name)}</b>${statusPill(t)}</div>
       ${c.blocked ? `<p class="note bad small">Truck blocked: ${esc(c.reasons.join(', '))}. Tell your manager.</p>` : ''}
       ${sp ? `<div class="stack-s"><b>${esc(pname(sp.from))} → ${esc(pname(sp.to))}</b><span class="small mute">Gate pass <b class="mono">${esc(sp.pass)}</b> · ${esc(sp.tons)} t</span>${isReturn(sp) ? `<span class="small">Return the empty ${esc(sp.cont.no || '')} to <b>${esc(pname(sp.cont.depot))}</b> by ${esc(niceDate(sp.cont.by))}</span>` : ''}${stepsHtml(sp.stage, sp)}</div>
+        ${!sp.hold && sp.stage === 1 ? (sp.match ? `<p class="note ok small">\u2713 Shipper confirmed driver and truck</p>` : `<div class="pass" style="padding:10px"><span class="small mute">Loading code \u2014 show it to the shipper</span><span class="code">${loadCode(sp)}</span><span class="xs mute">The shipper also checks your face against your ID and the plates before loading.</span></div>`) : ''}
         ${!sp.hold && sp.stage === 1 && hasTrailer(t) ? `<div class="field"><label for="trlChk-${sp.id}" class="small">Trailer plate hitched behind this truck</label><input id="trlChk-${sp.id}" placeholder="ZF 1234" maxlength="10" style="text-transform:uppercase"><p class="xs mute" style="margin-top:4px">Must match the trailer on record for ${esc(t.reg)}. The guard checks both plates against the gate pass.</p></div>` : ''}
         ${sp.hold ? '<p class="note bad small">Breakdown reported. Help is on the way — stay with the truck.</p>' : `<button class="btn pri block" style="min-height:58px;font-size:17px" data-act="next" data-id="${sp.id}">${esc(next)}</button>`}
         ${!sp.hold && sp.stage >= 2 ? `<button class="btn danger block" data-act="sos" data-id="${t.id}">Breakdown — send help</button>` : ''}`
@@ -1549,7 +1603,7 @@ function waModal(id) {
     <div class="seg"><button type="button" data-act="reqview" data-id="${r.id}" data-v="wa" class="${view === 'wa' ? 'on' : ''}">WhatsApp</button><button type="button" data-act="reqview" data-id="${r.id}" data-v="email" class="${view === 'email' ? 'on' : ''}">Email${mails.length ? ' (' + mails.length + ')' : ''}</button></div>
     ${view === 'wa' ? `<div class="wa"><div class="wahd"><b>${esc(to.name)}</b><span>${esc(to.phone)} · from MizigoHub WhatsApp Business</span></div>
       <div class="wabody" id="waBody">${r.chat.map(bub).join('')}${r.status === 'CHECKING' ? '<div class="wab in"><span>Checking the document…</span></div>' : ''}</div></div>`
-    : `<div class="wa"><div class="wahd" style="background:#1F3A5F"><b>${esc(mt.name)}${mt.company ? ' · ' + esc(mt.company) : ''}</b><span>${mt.email ? esc(mt.email) : 'No email on file'} · from ${DOCS_EMAIL}${r.driver ? ' · driver alerts go to the fleet manager' : ''}</span></div>${mailHtml}</div>`}
+    : `<div class="wa"><div class="wahd" style="background:#1F3A5F"><b>${esc(mt.name)}${mt.company ? ' · ' + esc(mt.company) : ''}</b><span>${mt.email ? esc(mt.email) : 'No email on file'} · from ${DOCS_EMAIL}${r.driver ? ' · about driver ' + esc((S.drivers.find((x) => x.id === r.driver) || {}).name || '') : ''}</span></div>${mailHtml}</div>`}
     ${reqOpen(r) ? `<div class="stack-s"><b class="small">Demo: reply as ${esc(view === 'email' ? mt.name.split(' ')[0] : first)} ${view === 'email' ? 'by email' : 'on WhatsApp'} with an attachment</b>
       <div class="row">${WA_SAMPLES.map(([k, l]) => `<button class="btn ghost sm" type="button" data-act="wareply" data-id="${r.id}" data-kind="${k}" data-via="${via}">📎 ${esc(k === 'other' && REQ_DOCS[r.key].person ? 'Someone else’s' : l)}</button>`).join('')}
       <label class="btn ghost sm" style="margin:0;cursor:pointer;position:relative">📷 Attach a real file<input type="file" accept="image/*,application/pdf" data-ch="wafile" data-id="${r.id}" data-via="${via}" class="sr" style="position:absolute;width:1px;height:1px;opacity:0"></label></div>
@@ -1578,7 +1632,7 @@ function waReply(id, kind, file, via) {
 VIEWS.docreqs = function () {
   const R = S.docReqs || [];
   const n = (s) => R.filter((r) => r.status === s).length;
-  return `<div class="stack-m"><div><h1 style="font-size:30px">Document requests</h1><p class="mute">Every missing or expired paper gets a WhatsApp message and an email from ${DOCS_EMAIL}. WhatsApp goes to the truck owner, fleet manager or driver; email goes to the owner-operator or fleet manager (drivers' alerts go to their fleet manager). Replies on either channel are read and checked automatically; after three bad tries the case comes to you.</p></div>
+  return `<div class="stack-m"><div><h1 style="font-size:30px">Document requests</h1><p class="mute">Every missing or expired paper gets a WhatsApp message and an email from ${DOCS_EMAIL}. Both go to the owner-operator or the fleet manager. Drivers are fleet employees, so requests about a driver go to their fleet manager. Replies on either channel are read and checked automatically; after three bad tries the case comes to you.</p></div>
     <div class="kpis">${kpi(n('SENT') + n('REJECTED'), 'Waiting for a reply')}${kpi(n('REVIEW'), 'Need a person to check')}${kpi(n('VERIFIED'), 'Verified')}${kpi(R.length, 'Requests sent')}${kpi(R.reduce((a, r) => a + (r.mail || []).filter((m) => !m.failed).length, 0), 'Emails sent')}</div>
     <div class="list">${R.filter((r) => r.status === 'REVIEW').concat(R.filter((r) => r.status !== 'REVIEW')).map(reqRow).join('') || '<p class="empty">No requests yet.</p>'}</div></div>`;
 };
@@ -1719,7 +1773,7 @@ function showPass(sp, title) {
   modal(`<div class="stack-m"><div class="row between"><h2>${esc(title || 'Gate pass')}</h2><button class="btn ghost sm" data-act="close" aria-label="Close">✕</button></div>
     <div class="pass"><span class="small mute">Show this at the loading gate, weighbridge and border</span><span class="code">${esc(sp.pass)}</span>
       <span><span class="plate">${esc(t.reg)}</span>${hasTrailer(t) && (t.docs || {}).tlogbook ? ' + <span class="plate">' + esc(t.docs.tlogbook) + '</span>' : ''} ${esc(typeById(t.type || 'BOX10').name)}</span>
-      <span class="small">Driver: <b>${esc(d ? d.name : truckOwnerName(t) + ' (owner drives)')}</b></span>
+      <span class="small">Driver: <b>${esc(d ? d.name : truckOwnerName(t) + ' (owner drives)')}</b> \u00b7 ID ${esc(maskId(d ? d.idNo : (operatorOf(t) || {}).idNo))}${sp.match ? ' \u00b7 \u2713 matched by shipper at loading' : ''}</span>
       <span class="small">${esc(pname(sp.from))} → ${esc(pname(sp.to))} · ${esc(sp.tons)} t</span>
       <span class="small">Escrow: <b>${kes(sp.price)}</b> · truck gets ${kes(s.advance)} at loading + ${kes(s.balance)} on delivery</span>
       <span class="small mute">Guard check: the truck plate, trailer plate and driver must match this pass. Verify at ${esc(url)}</span></div>
@@ -1796,9 +1850,13 @@ function syncAuth() {
   const role = document.getElementById('roleSel').value;
   document.getElementById('roleDesc').textContent = ROLES[role].desc;
   const sa = role === 'SUPER_ADMIN';
-  document.getElementById('signupForm').classList.toggle('hidden', ui.authMode !== 'SIGNUP' || sa);
+  const dev = role === 'DRIVER';
+  document.getElementById('signupForm').classList.toggle('hidden', ui.authMode !== 'SIGNUP' || sa || dev);
+  let dbox = document.getElementById('drvBox');
+  if (!dbox) { dbox = document.createElement('div'); dbox.id = 'drvBox'; dbox.className = 'note info stack-s'; dbox.innerHTML = '<b>Drivers don\u2019t sign up.</b><span class="small">Drivers are employees of their fleet. The fleet manager adds each driver under the company, checks their ID, licence and Good Conduct, pairs them with a truck and gives them a 4-digit code for that truck\u2019s device. Owner-operators who drive their own truck sign up as Owner-operator.</span><button class="btn pri" type="button" data-act="demo" data-role="DRIVER">Open the truck device demo</button>'; document.getElementById('signupForm').before(dbox); }
+  dbox.classList.toggle('hidden', !(dev && ui.authMode === 'SIGNUP'));
   document.getElementById('loginForm').classList.toggle('hidden', ui.authMode !== 'LOGIN' || sa);
-  document.getElementById('suCompanyWrap').classList.toggle('hidden', role !== 'DRIVER' && role !== 'ACCOUNTANT');
+  document.getElementById('suCompanyWrap').classList.toggle('hidden', role !== 'ACCOUNTANT');
   document.getElementById('suKraWrap').classList.toggle('hidden', role !== 'FLEET' && role !== 'OWNER_OPERATOR');
   document.getElementById('suIdWrap').classList.toggle('hidden', !['FLEET', 'OWNER_OPERATOR', 'DRIVER', 'ACCOUNTANT'].includes(role));
   document.getElementById('suCompany').innerHTML = S.companies.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
@@ -1834,7 +1892,6 @@ function signup(e) {
   if (role === 'OWNER_OPERATOR') S.operators.push({ ...base, idNo: v('suIdNo') });
   if (role === 'DISPATCHER') S.dispatchers.push({ ...base, clients: [], earned: 0 });
   if (role === 'ACCOUNTANT') S.accountants.push({ ...base, idNo: v('suIdNo'), company: v('suCompany'), approved: false });
-  if (role === 'DRIVER') S.drivers.push({ ...base, idNo: v('suIdNo'), company: v('suCompany'), truck: null, licence: 'CE', licExp: isoDate(addDays(new Date(), 365)), gcExp: null });
   save();
   enter({ role, id, name });
   toast('Welcome to MizigoHub, ' + name + '!');
@@ -1925,13 +1982,16 @@ document.addEventListener('click', (e) => {
     case 'paychgok': { const co = S.companies.find((c) => c.id === myCompanyId()); co.payout = { method: co.payoutChange.method, acct: co.payoutChange.acct }; delete co.payoutChange; refresh(); return toast('Payout account changed. Both the manager and the accountant confirmed.'); }
     case 'paychgno': { const co = S.companies.find((c) => c.id === myCompanyId()); delete co.payoutChange; refresh(); return toast('Change rejected. Payouts still go to ' + payAcct(co) + '.'); }
     case 'acctok': { const a = S.accountants.find((x) => x.id === id); a.approved = true; refresh(); return toast(a.name + ' can now approve your payouts.'); }
-    case 'devsign': { const v = (document.getElementById('devCode-' + id) || {}).value || ''; if (v.trim() !== el.dataset.code) return toast('Wrong code. Ask your fleet manager.'); ui.devSign = ui.devSign || {}; ui.devSign[id] = el.dataset.drv; render(); return toast('Signed in. This truck\'s trips, ePOD and SOS are now recorded under you.'); }
+    case 'devsign': { const v = (document.getElementById('devCode-' + id) || {}).value || ''; if (v.trim() !== el.dataset.code) return toast('Wrong code. Ask your fleet manager.'); ui.devSign = ui.devSign || {}; ui.devSign[id] = el.dataset.drv; const tk = S.trucks.find((x) => x.id === id); if (tk) tk.signin = { drv: el.dataset.drv, at: Date.now() }; refresh(); return toast('Signed in. This truck\'s trips, ePOD and SOS are now recorded under you.'); }
     case 'wareply': return waReply(id, el.dataset.kind, null, el.dataset.via);
+    case 'matchchk': return matchModal(id);
+    case 'matchno': { const sp = S.shipments.find((x) => x.id === id); matchFail(sp, 'shipper reported a mismatch'); closeModal(); refresh(); return toast('Loading blocked. The fleet and MizigoHub have been alerted; your money stays in escrow.'); }
     case 'reqview': ui.reqView = el.dataset.v; return waModal(id);
     case 'waremind': { const r = S.docReqs.find((x) => x.id === id); r.chat.push({ from: 'bot', text: 'Reminder: we still need ' + REQ_DOCS[r.key].look + '. Reply here with a photo or PDF.', at: Date.now() }); const m = sendReqMail(r, 'reminder', 'We still need ' + REQ_DOCS[r.key].look + '. Until we get it, ' + (r.driver ? 'the driver can’t be assigned to trips.' : 'the truck can’t take bookings.')); refresh(); waModal(id); return toast(m.failed ? 'Reminder sent on WhatsApp. No email on file, so no email was sent.' : 'Reminder sent on WhatsApp and by email.'); }
     case 'addtruck': return addTruckModal();
     case 'adddriver': return addDriverModal();
     case 'next': { const sp = S.shipments.find((x) => x.id === id); const tk = S.trucks.find((x) => x.id === sp.truck);
+      if (sp.stage === 1 && !sp.match) return toast('Waiting for the shipper to confirm the driver and truck. Show them the loading code.');
       if (sp.stage === 1 && tk && hasTrailer(tk)) { const got = ((document.getElementById('trlChk-' + sp.id) || {}).value || '').toUpperCase().replace(/\s/g, ''), want = String((tk.docs || {}).tlogbook || '').toUpperCase().replace(/\s/g, ''); if (!got) return toast('Enter the trailer plate first.'); if (got !== want) { sp.log.push('Trailer check failed at loading: ' + got + ' is hitched, record says ' + (tk.docs || {}).tlogbook + '. Fleet manager alerted.'); refresh(); return toast('That trailer (' + got + ') is not the one on record for ' + tk.reg + '. Loading is blocked and the fleet manager has been alerted.'); } sp.log.push('Trailer ' + tk.docs.tlogbook + ' confirmed at loading'); }
       advance(sp); refresh(); return toast(sp.stage === 2 ? 'Loaded. 70% released to the truck; shipper can now follow the cargo.' : sp.stage === 5 && isReturn(sp) ? 'Delivered! The last 30% is held until the empty is returned to ' + pname(sp.cont.depot) + '.' : sp.stage === 6 ? 'EIR checked. Empty returned, final ' + kes(sp.balancePaid) + ' released.' : sp.stage === 5 ? 'Delivered! Final 30% released. Check Return loads for a trip back.' : 'Updated: ' + STAGES[sp.stage - 1]); }
     case 'sos': { const t = S.trucks.find((x) => x.id === id); const sp = S.shipments.find((x) => x.truck === id && isActive(x)); const bd = sos(sp, t); refresh(); return toast(bd.route === 'FLEET' ? 'Help requested. Your fleet manager has been alerted.' : 'Help requested. Nearest verified roadside partner is on the way.'); }
@@ -1977,9 +2037,12 @@ document.addEventListener('change', (e) => {
   if (k === 'bkind') { b.kind = el.value; const rec = CARGO_KINDS.find((c) => c.id === b.kind).rec; if (!rec.includes(b.type)) b.type = rec[0]; return updateBook(); }
   if (k === 'pair') {
     const d = S.drivers.find((x) => x.id === el.dataset.id);
-    if (el.value && !idOk(d, 'driver')) { el.value = d.truck || ''; return toast(d.name + '\u2019s details don\u2019t match ID records. We\u2019ve asked for their ID on WhatsApp; pair them once it\u2019s verified.'); }
+    if (el.value && !idOk(d, 'driver')) { el.value = d.truck || ''; return toast(d.name + '\u2019s details don\u2019t match ID records. We\u2019ve asked you for a photo of their ID on WhatsApp and email; pair them once it\u2019s verified.'); }
     if (el.value) S.drivers.forEach((x) => { if (x.truck === el.value) x.truck = null; });
-    d.truck = el.value || null; refresh(); return toast(el.value ? d.name + ' paired with ' + S.trucks.find((t) => t.id === el.value).reg : d.name + ' unpaired.');
+    const was = S.trucks.find((t) => t.id === (el.value || d.truck));
+    d.truck = el.value || null;
+    if (el.value) { const sp = S.shipments.find((x) => x.truck === el.value && isActive(x)); if (sp && sp.driver !== d.id) { sp.driver = d.id; if (sp.stage === 1) sp.match = null; sp.log.push('Driver changed to ' + d.name + ' by the fleet manager' + (sp.stage === 1 ? '. Shipper must confirm again at loading.' : '. Shipper notified.')); } }
+    void was; refresh(); return toast(el.value ? d.name + ' paired with ' + S.trucks.find((t) => t.id === el.value).reg : d.name + ' unpaired.');
   }
   if (k === 'dkpa') { document.querySelectorAll('[data-doc=kpa],[data-doc=kpadrv]').forEach((x) => x.classList.toggle('hidden', !el.checked || (x.dataset.doc === 'kpadrv' && !document.querySelector('[data-doc=gc]:not(.hidden)')))); return; }
   if (k === 'bcont' || k === 'pcont') {
@@ -2027,6 +2090,20 @@ document.addEventListener('submit', (e) => {
     S.posts.unshift({ id: 'CG-' + Math.floor(300 + Math.random() * 699), title, kind: v('pKind'), tons, from: v('pFrom'), to: v('pTo'), offer, type: v('pType'), cont, shipper: me().id, pricing: tons >= 7 ? 'RFQ' : 'FIXED', bids: [], status: 'OPEN', truck: null, bookedBy: null, posted: Date.now(), axle: TRAILER_TYPES.includes(v('pType')) && v('pAxle') !== 'ANY' ? v('pAxle') : null });
     ui.pcont = null;
     refresh(); return toast(tons >= 7 ? 'Posted for bids. Verified fleets near the pickup were notified.' : 'Posted at a fixed price. Truck owners can book it now.');
+  }
+  if (f.id === 'matchForm') {
+    const sp = S.shipments.find((x) => x.id === f.dataset.id), c = crewOf(sp), t = c.t, norm = (x) => String(x || '').toUpperCase().replace(/\s/g, '');
+    const trl = hasTrailer(t) && (t.docs || {}).tlogbook;
+    if (!c.signed) return toast(c.name + ' hasn\u2019t signed in on the truck device yet. Ask them to sign in; the loading code appears there.');
+    const why = norm(v('mReg')) !== norm(t.reg) ? 'truck plate ' + v('mReg').toUpperCase() + ' is not ' + t.reg
+      : trl && norm(v('mTrl')) !== norm(trl) ? 'trailer plate ' + v('mTrl').toUpperCase() + ' is not ' + trl
+      : !c.signed ? c.name + ' has not signed in on the truck device'
+      : v('mCode').trim() !== loadCode(sp) ? 'the loading code does not match the one on the truck device'
+      : !document.getElementById('mFace').checked ? null : '';
+    if (why === null) return toast('Tick the box once you\u2019ve checked the driver\u2019s face and ID card.');
+    if (why) { matchFail(sp, why); closeModal(); refresh(); return toast('No match: ' + why + '. Don\u2019t load. The fleet and MizigoHub have been alerted.'); }
+    sp.match = { at: Date.now(), by: me().id }; sp.log.push('Shipper confirmed driver ' + c.name + ' and ' + t.reg + (trl ? ' + ' + trl : '') + ' at loading');
+    closeModal(); refresh(); return toast('Match confirmed. The driver can now confirm loading on the truck device.');
   }
   if (f.id === 'docsForm') {
     const t = S.trucks.find((x) => x.id === f.dataset.id);
