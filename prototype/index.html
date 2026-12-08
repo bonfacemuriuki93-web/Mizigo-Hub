@@ -364,12 +364,14 @@ const TRUCK_TYPES = [
   { id:'FRR7', name:'7T FRR / FSR truck', group:'Box & cold', capT:7, ratePerKm:185, minCharge:10000, dayRate:18000, use:'Bagged produce, beverages, wholesale stock' },
   { id:'BOX10', name:'10T Box truck', group:'Box & cold', capT:10, ratePerKm:200, minCharge:12000, dayRate:24000, use:'Wholesale stock, bagged grain, cartons' },
   { id:'FLT14', name:'14T Flatbed / high-side', group:'Open & flatbed', capT:14, ratePerKm:220, minCharge:15000, dayRate:28000, use:'Steel, timber, machinery, building stuff' },
+  { id:'TW20', name:'20T Ten-wheeler (6x4 rigid)', group:'Open & flatbed', capT:20, ratePerKm:245, minCharge:20000, dayRate:36000, use:'Rigid 3-axle truck: bagged cement, produce, steel, timber (15–20T)' },
   { id:'TIP15', name:'15T Tipper', group:'Tipper', capT:15, ratePerKm:220, minCharge:10000, dayRate:30000, use:'Sand, ballast, murram, quarry stones' },
   { id:'OPN30', name:'30T Open-body trailer', group:'Open & flatbed', capT:30, ratePerKm:280, minCharge:30000, dayRate:45000, use:'Cement, clinker, bagged produce, steel' },
   { id:'TIP30', name:'30T Tipper trailer', group:'Tipper', capT:30, ratePerKm:290, minCharge:30000, dayRate:48000, use:'Bulk clinker, coal, mining aggregates' },
   { id:'SKL', name:'Skeleton trailer (20ft or 40ft container)', group:'Container', capT:30, ratePerKm:290, minCharge:32000, dayRate:46000, use:'Container chassis with twist-locks: one 40ft, or one or two 20ft' },
   { id:'FLB', name:'Flatbed trailer (20ft or 40ft container)', group:'Container', capT:30, ratePerKm:295, minCharge:32000, dayRate:47000, use:'Flat deck with twist-locks: containers, or loose cargo like steel and machinery' },
   { id:'TNK36', name:'36,000L Fuel tanker', group:'Tanker', capT:30, ratePerKm:320, minCharge:35000, dayRate:55000, use:'Diesel, petrol, jet fuel, edible oil' },
+  { id:'BOX40', name:'40ft Box body trailer (dry van)', group:'Box & cold', capT:30, ratePerKm:285, minCharge:31000, dayRate:46000, use:'Closed, lockable 40ft box: cartons, electronics, FMCG, furniture over long hauls' },
   { id:'CUR28', name:'28T Curtain-sider (tautliner)', group:'Box & cold', capT:28, ratePerKm:280, minCharge:30000, dayRate:45000, use:'Palletised FMCG, beverages, paper' },
   { id:'REF30', name:'30T Refrigerated trailer', group:'Box & cold', capT:30, ratePerKm:350, minCharge:38000, dayRate:60000, use:'Export produce, frozen goods, supermarket stock' },
   { id:'LOW60', name:'60T Lowbed / lowloader', group:'Specialised', capT:60, ratePerKm:480, minCharge:60000, dayRate:90000, use:'Excavators, transformers, abnormal loads' },
@@ -384,11 +386,11 @@ const typeById = (id) => TRUCK_TYPES.find((t) => t.id === id);
 // What is being transported -> recommended truck types (all trucks stay selectable).
 const CARGO_KINDS = [
   { id:'parcels', name:'Small parcels & e-commerce', rec:['VAN1','PUC','PU15'] },
-  { id:'general', name:'General goods / cartons', rec:['CAN3','NQR5','FRR7','BOX10','PUC'] },
-  { id:'pallets', name:'Palletised FMCG & beverages', rec:['CUR28','FRR7','BOX10'] },
-  { id:'food', name:'Farm produce & grain (bags)', rec:['FRR7','BOX10','OPN30','FLT14','CAN3'] },
+  { id:'general', name:'General goods / cartons', rec:['CAN3','NQR5','FRR7','BOX10','BOX40','PUC'] },
+  { id:'pallets', name:'Palletised FMCG & beverages', rec:['CUR28','BOX40','FRR7','BOX10'] },
+  { id:'food', name:'Farm produce & grain (bags)', rec:['FRR7','BOX10','TW20','OPN30','FLT14','CAN3'] },
   { id:'cold', name:'Chilled / frozen goods', rec:['REF3','REF30'] },
-  { id:'build', name:'Building materials (cement, steel, timber)', rec:['FLT14','OPN30','PU15'] },
+  { id:'build', name:'Building materials (cement, steel, timber)', rec:['FLT14','TW20','OPN30','PU15'] },
   { id:'bulk', name:'Sand, ballast & quarry', rec:['TIP15','TIP30'] },
   { id:'container', name:'Shipping container', rec:['SKL','FLB'] },
   { id:'fuel', name:'Fuel & liquids', rec:['TNK36'] },
@@ -397,8 +399,8 @@ const CARGO_KINDS = [
   { id:'powder', name:'Bulk cement & powders', rec:['BLK30'] },
   { id:'vehicles', name:'Cars & vehicles', rec:['CAR8'] },
   { id:'livestock', name:'Livestock', rec:['LIV10'] },
-  { id:'machinery', name:'Machinery & equipment', rec:['FLT14','FLB','OPN30','LOW60'] },
-  { id:'furniture', name:'Furniture & household move', rec:['CAN3','NQR5','BOX10','PUC'] }
+  { id:'machinery', name:'Machinery & equipment', rec:['FLT14','TW20','FLB','OPN30','LOW60'] },
+  { id:'furniture', name:'Furniture & household move', rec:['CAN3','NQR5','BOX10','BOX40','PUC'] }
 ];
 
 // Documents each truck must carry. Transit and tanker trucks need extra papers.
@@ -437,6 +439,7 @@ function seedBids(S0) {
   const setCont = (title, c) => { const p = S0.posts.find((x) => x.title === title); if (p) p.cont = c; };
   setCont('20ft bonded electronics container', { mode: 'RETURN', size: 20, depot: 'D-Nairobi — ICD Embakasi empty yard', no: 'MSKU4471209', by: dd(13) });
   setCont('Tea for export (40ft)', { mode: 'DROP', size: 40 });
+  { const mp = S0.posts.find((x) => x.title === 'Machinery spares (transit)'); if (mp) mp.axle = 'DD'; }
   setCont('Machinery spares (transit)', { mode: 'RETURN', size: 40, depot: 'D-Kampala — Namanve empty depot', no: 'CMAU8810342', by: dd(16) });
   const s0 = S0.shipments.find((x) => x.id === 'SP-4021'); if (s0) { S0.payouts.unshift({ id:'PO-SEED1', sp:'SP-4021', pass:'MZH-4021', route:'Mombasa Port (Kilindini) → Malaba One-Stop Border', reg:'KDJ 330H', company:'CO-MCL', owner:null, part:'ADV', amount:170660, evidence:'Loading and gate-out confirmed on the truck device', status:'AWAITING', at: Date.now() - 20 * 36e5, paidAt:null, ref:null, by:null }); s0.cont = { mode: 'RETURN', size: 40, depot: 'D-Mombasa — Changamwe empty depot', no: 'MSCU7302215', by: dd(12) }; s0.log.unshift('Empty to be returned to Mombasa — Changamwe empty depot. Last 30% held until the depot EIR.'); }
   const mk = (post, truck, amt, by, byName, h) => { const p = S0.posts.find((x) => x.id === post); if (p) p.bids.push({ id: 'BD-' + post + truck, truck, amount: amt, by, byName, at: Date.now() - h * 36e5 }); };
@@ -458,17 +461,17 @@ function seedBase() {
       { id:'CO-SBT', name:'Simba Bulk Transporters', manager:'Peter Mwangi', phone:'+254 733 219 870', base:'C-Machakos', kra:'P052116497R', brs:'PVT-SBT9X3AA', mgrId:'27718302', mgrRole:'Operations manager (director\'s authority letter on file)', payout: { method:'M-Pesa Paybill 247247', acct:'Acc ••••0912' } }
     ],
     trucks: [
-      { id:'TK1', reg:'KDN 305X', type:'SKL', owner:'CO-MCL', licence:'DUAL', loc:'T-Mombasa Port (Kilindini)', status:'AVAILABLE', docs: allDocs(120, { c28: d(200), comesa: d(150), tlogbook: 'ZF 2231' }) },
+      { id:'TK1', axle:'DD', reg:'KDN 305X', type:'SKL', owner:'CO-MCL', licence:'DUAL', loc:'T-Mombasa Port (Kilindini)', status:'AVAILABLE', docs: allDocs(120, { c28: d(200), comesa: d(150), tlogbook: 'ZF 2231' }) },
       { id:'TK2', reg:'KDL 912M', type:'BOX10', owner:'CO-RVH', licence:'LOCAL', loc:'C-Nakuru', status:'AVAILABLE', docs: allDocs(60) },
-      { id:'TK3', reg:'KDP 718B', type:'OPN30', owner:'CO-RVH', licence:'LOCAL', loc:'C-Uasin Gishu', status:'AVAILABLE', docs: allDocs(18, { tlogbook: 'ZF 7752' }) },
-      { id:'TK4', reg:'KDM 912K', type:'TNK36', owner:'CO-MCL', licence:'DUAL', loc:'C-Mombasa', status:'AVAILABLE', docs: allDocs(90, { c28: d(300), comesa: d(210), epra: d(140), nema: d(11), tlogbook: 'ZE 8817' }), rec: { joint: 'Stanbic Bank Kenya Ltd' }, trec: { joint: 'Stanbic Bank Kenya Ltd' } },
+      { id:'TK3', axle:'SD', reg:'KDP 718B', type:'OPN30', owner:'CO-RVH', licence:'LOCAL', loc:'C-Uasin Gishu', status:'AVAILABLE', docs: allDocs(18, { tlogbook: 'ZF 7752' }) },
+      { id:'TK4', axle:'DD', reg:'KDM 912K', type:'TNK36', owner:'CO-MCL', licence:'DUAL', loc:'C-Mombasa', status:'AVAILABLE', docs: allDocs(90, { c28: d(300), comesa: d(210), epra: d(140), nema: d(11), tlogbook: 'ZE 8817' }), rec: { joint: 'Stanbic Bank Kenya Ltd' }, trec: { joint: 'Stanbic Bank Kenya Ltd' } },
       { id:'TK5', reg:'KDR 609M', type:'FLT14', owner:'CO-SBT', licence:'LOCAL', loc:'C-Machakos', status:'AVAILABLE', docs: { logbook: 'LB-481090', ntsa: d(80), ins: d(120) } },
-      { id:'TK6', reg:'KDS 194P', type:'FLB', owner:'CO-SBT', licence:'TRANSIT', loc:'T-Nairobi ICD (Embakasi)', status:'AVAILABLE', docs: allDocs(70, { c28: d(-4), comesa: d(100), tlogbook: 'ZD 1094' }), trec: { name: 'Coast Trailer Leasing Ltd', kra: 'P051002876B' } },
+      { id:'TK6', axle:'SS', reg:'KDS 194P', type:'FLB', owner:'CO-SBT', licence:'TRANSIT', loc:'T-Nairobi ICD (Embakasi)', status:'AVAILABLE', docs: allDocs(70, { c28: d(-4), comesa: d(100), tlogbook: 'ZD 1094' }), trec: { name: 'Coast Trailer Leasing Ltd', kra: 'P051002876B' } },
       { id:'TK7', reg:'KDL 884W', type:'CAN3', owner:'IND', ownerId:'OO2', ownerName:'Joseph Otieno', licence:'LOCAL', loc:'C-Kisumu', status:'AVAILABLE', docs: allDocs(150, { gc: d(240) }) },
       { id:'TK8', reg:'KCZ 441T', type:'TIP15', owner:'CO-SBT', licence:'LOCAL', loc:'C-Machakos', status:'AVAILABLE', docs: allDocs(45), rec: { name: 'Joseph Kiprotich Rotich', kra: 'A006771243P' } },
       { id:'TK9', reg:'KDQ 207A', type:'PU15', owner:'IND', ownerId:'OO1', ownerName:'Mary Wambui', licence:'LOCAL', loc:'C-Nairobi', status:'AVAILABLE', docs: allDocs(200, { gc: d(90) }) },
       { id:'TK10', reg:'KDT 552C', type:'REF3', owner:'CO-RVH', licence:'LOCAL', loc:'C-Nairobi', status:'AVAILABLE', docs: allDocs(30) },
-      { id:'TK11', reg:'KDJ 330H', type:'SKL', owner:'CO-MCL', licence:'TRANSIT', loc:'T-Mombasa Port (Kilindini)', status:'ON_TRIP', docs: allDocs(110, { c28: d(180), comesa: d(160), tlogbook: 'ZG 4410' }) },
+      { id:'TK11', axle:'DD', reg:'KDJ 330H', type:'SKL', owner:'CO-MCL', licence:'TRANSIT', loc:'T-Mombasa Port (Kilindini)', status:'ON_TRIP', docs: allDocs(110, { c28: d(180), comesa: d(160), tlogbook: 'ZG 4410' }) },
       { id:'TK12', reg:'KDU 118E', type:'BOX10', owner:'IND', ownerId:'OO2', ownerName:'Joseph Otieno', licence:'LOCAL', loc:'C-Nairobi', status:'AVAILABLE', docs: allDocs(95, { gc: d(240) }) },
       { id:'TK13', reg:'KDV 640L', type:'TIP15', owner:'CO-RVH', licence:'LOCAL', loc:'C-Nakuru', status:'AVAILABLE', docs: { logbook: 'LB-482377', ntsa: d(-6), ins: d(150) } }
     ],
@@ -580,8 +583,11 @@ function km(aId, bId) { const a = place(aId), b = place(bId); const d = rawKm(a.
 
 // ================= COMPLIANCE ENGINE =================
 // Articulated rigs: the prime mover and the trailer each have their own registration and logbook.
-const TRAILER_TYPES = ['OPN30', 'TIP30', 'SKL', 'FLB', 'TNK36', 'CUR28', 'REF30', 'LOW60', 'BLK30', 'LPG20', 'CAR8'];
+const TRAILER_TYPES = ['OPN30', 'TIP30', 'SKL', 'FLB', 'BOX40', 'TNK36', 'CUR28', 'REF30', 'LOW60', 'BLK30', 'LPG20', 'CAR8'];
 const hasTrailer = (t) => TRAILER_TYPES.includes(t.type);
+// Prime mover drive setup for trucks that pull a trailer.
+const AXLES = { DD: 'Double diff (6x4)', SD: 'Single diff (6x2 / 4x2)', SS: 'Super single (wide single tyres)' };
+const axleOk = (t, need) => !need || need === 'ANY' || t.axle === need;
 // The account that claims the truck: the fleet company or the owner-operator, with its KRA PIN.
 function truckAccount(t) {
   if (t.owner === 'IND') { const o = S.operators.find((x) => x.id === t.ownerId) || {}; return { name: o.name || t.ownerName || 'Owner', kra: o.kra || '' }; }
@@ -1036,7 +1042,7 @@ function placeOptions(list, sel) {
 function truckCard(t, extra) {
   const ty = typeById(t.type), drv = driverOf(t), c = compliance(t);
   return `<div class="item"><div class="main">
-      <div class="row"><span class="plate">${esc(t.reg)}</span>${hasTrailer(t) && (t.docs || {}).tlogbook ? `<span class="plate" title="Trailer">${esc(t.docs.tlogbook)}</span>` : ''}<b>${esc(ty.name)}</b>${statusPill(t)}${pill('info', LIC[c.lic])}</div>
+      <div class="row"><span class="plate">${esc(t.reg)}</span>${hasTrailer(t) && (t.docs || {}).tlogbook ? `<span class="plate" title="Trailer">${esc(t.docs.tlogbook)}</span>` : ''}<b>${esc(ty.name)}</b>${statusPill(t)}${pill('info', LIC[c.lic])}${hasTrailer(t) ? pill(t.axle ? 'info' : 'warn', t.axle ? AXLES[t.axle] : 'Axle setup not set') : ''}</div>
       <span class="small mute">${esc(truckOwnerName(t))} · at ${esc(pname(t.loc))} · ${t.owner === 'IND' ? 'Owner drives' : drv ? 'Driver: ' + esc(drv.name) : 'No driver assigned'}</span>
       ${c.note ? `<span class="small" style="color:var(--warn)">${esc(c.note)}</span>` : ''}
       ${c.blocked && c.reasons.length ? `<span class="small" style="color:var(--bad)">Can't be booked: ${esc(c.reasons.join(', '))}</span>` : ''}
@@ -1218,6 +1224,7 @@ VIEWS.post = function () {
         <div><label for="pFrom">Pickup</label><select id="pFrom" data-ch="phint">${placeOptions(all, 'C-Nakuru')}</select></div>
         <div><label for="pTo">Drop-off</label><select id="pTo" data-ch="phint">${placeOptions(all, 'C-Nairobi')}</select></div>
         <div><label for="pType">Truck needed</label><select id="pType" data-ch="phint">${TRUCK_TYPES.map((t) => `<option value="${t.id}" ${t.id === 'BOX10' ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></div>
+        <div><label for="pAxle">Prime mover needed (trailers only)</label><select id="pAxle"><option value="ANY">Any</option>${Object.entries(AXLES).map(([k, l]) => `<option value="${k}">${esc(l)} only</option>`).join('')}</select></div>
         <div><label for="pOffer">Your price (KES)</label><input id="pOffer" type="number" min="1000" step="500" inputmode="numeric"></div>
       </div>
       <div id="pCont" class="card soft hidden"></div>
@@ -1261,7 +1268,7 @@ function acceptBid(postId, bidId) {
 }
 function bidModal(postId) {
   const p = S.posts.find((x) => x.id === postId), mode = postMode(p);
-  const ok = myTrucks().filter((t) => canCarry(t, mode) && typeById(t.type).capT >= p.tons).map((t) => ({ t, d: km(t.loc, p.from) })).sort((a, b) => a.d - b.d);
+  const ok = myTrucks().filter((t) => canCarry(t, mode) && typeById(t.type).capT >= p.tons && axleOk(t, p.axle)).map((t) => ({ t, d: km(t.loc, p.from) })).sort((a, b) => a.d - b.d);
   const mine = (p.bids || []).find((b) => b.by === me().id);
   const low = (p.bids || []).length ? Math.min(...p.bids.map((b) => b.amount)) : null;
   modal(`<form id="bidForm" data-id="${p.id}" class="stack-m"><div class="row between"><h2>Bid on ${esc(p.id)}</h2><button type="button" class="btn ghost sm" data-act="close">✕</button></div>
@@ -1375,7 +1382,7 @@ function postRow(p, truckId) {
   const t = p.truck && S.trucks.find((x) => x.id === p.truck);
   return `<div class="item"><div class="main"><div class="row"><span class="mono small mute">${esc(p.id)}</span><b>${esc(p.title)}</b>${pill(postMode(p) === 'TRANSIT' ? 'warn' : 'info', postMode(p) === 'TRANSIT' ? 'Transit' : 'Local')}</div>
     <span class="route">${esc(pname(p.from))} → ${esc(pname(p.to))} <span class="mute small">· ${km(p.from, p.to)} km</span></span>
-    <span class="small mute">${esc(p.tons)} t · needs ${esc(typeById(p.type).name)} · ${esc(sh ? sh.name : 'Shipper')} · posted ${ago(p.posted)}</span>${contNote(p)}</div>
+    <span class="small mute">${esc(p.tons)} t · needs ${esc(typeById(p.type).name)} · ${esc(sh ? sh.name : 'Shipper')} · posted ${ago(p.posted)}${p.axle ? ' · <b>' + esc(AXLES[p.axle]) + ' only</b>' : ''}</span>${contNote(p)}</div>
     <div class="side">${p.pricing === 'RFQ' ? `<span class="small mute">Guide</span>` : ''}<span class="money">${kes(p.offer)}</span>${p.pricing === 'RFQ' && p.status === 'OPEN' ? pill('or', (p.bids || []).length + ' bid' + ((p.bids || []).length === 1 ? '' : 's')) : ''}${p.status === 'OPEN' && me().role !== 'SHIPPER' && me().role !== 'SUPER_ADMIN' ? (p.pricing === 'RFQ' ? `<button class="btn pri sm" data-act="bid" data-id="${p.id}">${(p.bids || []).some((b) => b.by === me().id) ? 'Update bid' : 'Place bid'}</button>` : `<button class="btn dk sm" data-act="bookpost" data-id="${p.id}" ${truckId ? `data-truck="${truckId}"` : ''}>Book this cargo</button>`) : p.status !== 'OPEN' ? pill('ok', 'Booked' + (t ? ' · ' + t.reg : '')) : ''}</div></div>`;
 }
 VIEWS.returns = function () {
@@ -1649,6 +1656,7 @@ function docsModal(id) {
   modal(`<form id="docsForm" data-id="${t.id}" class="stack-m"><div class="row between"><h2>Documents · <span class="plate">${esc(t.reg)}</span></h2><button type="button" class="btn ghost sm" data-act="close">✕</button></div>
     <p class="small mute">Enter the logbook number and each document's expiry date. In the live system the date is read from the uploaded photo or PDF and checked against NTSA, KRA and the insurer automatically.</p>
     ${(() => { const o = ownership(t); return `<div class="note ${o.parts.some((x) => !x.ok && x.state !== 'none') ? 'bad' : 'ok'} small" style="display:grid;gap:4px"><b>Owner check · ${esc(o.acct.name)} · KRA PIN ${esc(o.acct.kra || 'not added')}</b>${o.parts.map((x) => `<span>${esc(x.what)} ${esc(x.reg || '')}: ${esc(x.text)}</span>`).join('')}<span class="xs">We buy the NTSA copy of records for each plate (eCitizen, KES 550). It shows the registered owner's name and KRA PIN, which must match this account. Trucks on a bank loan show the bank as joint owner, which is fine. A leased truck or trailer needs the lease or the owner's authority letter.</span></div>`; })()}
+    ${hasTrailer(t) ? `<div class="field"><label for="dAxle">Prime mover</label><select id="dAxle">${Object.entries(AXLES).map(([k, l]) => `<option value="${k}" ${t.axle === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>` : ''}
     <div class="field"><label for="dLic">Licence type</label><select id="dLic">${Object.entries(LIC).map(([k, l]) => `<option value="${k}" ${t.licence === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     <div class="grid2">${Object.keys(DOCS).map((k) => `<div class="field ${keys.includes(k) ? '' : 'hidden'}" data-doc="${k}"><label for="d-${k}">${esc(DOCS[k].name)}</label><input id="d-${k}" type="${k === 'logbook' || k === 'tlogbook' ? 'text' : 'date'}" ${k === 'logbook' ? 'placeholder="Logbook number"' : k === 'tlogbook' ? 'placeholder="Trailer plate, e.g. ZF 1234"' : ''} value="${esc((t.docs || {})[k] || '')}"></div>`).join('')}</div>
     <button class="btn pri" type="submit">Save & check automatically</button></form>`);
@@ -1660,6 +1668,7 @@ function addTruckModal() {
     <div class="field"><label for="tType">Truck type</label><select id="tType">${TRUCK_TYPES.map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></div>
     <div class="field"><label for="tLic">Licence</label><select id="tLic">${Object.entries(LIC).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></div>
     <div class="field"><label for="tLoc">Where is it now?</label><select id="tLoc">${placeOptions(COUNTIES.concat(TRANSIT), 'C-Nairobi')}</select></div>
+    <div class="field"><label for="tAxle">Prime mover (for trailers and tankers)</label><select id="tAxle">${Object.entries(AXLES).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</select></div>
     <div class="field"><label for="tTrl">Trailer plate (for trailers and tankers)</label><input id="tTrl" placeholder="ZF 1234" maxlength="10" style="text-transform:uppercase"></div>
     <div class="field"><label for="tRec">Demo: NTSA owner record shows</label><select id="tRec"><option value="mine">Your name and KRA PIN</option><option value="bank">You and a bank (truck on a loan)</option><option value="other">Someone else</option></select></div></div>
     ${s.role === 'FLEET' ? `<div class="field"><label for="tDrv">New driver for this truck (optional)</label><input id="tDrv" placeholder="Driver's full name"></div><div class="field"><label for="tDrvPh">Driver's phone</label><input id="tDrvPh" type="tel" placeholder="07xx xxx xxx"></div>` : ''}
@@ -1681,7 +1690,7 @@ function addDriverModal() {
 function bookPostModal(postId, truckId) {
   const p = S.posts.find((x) => x.id === postId);
   const mode = postMode(p);
-  const ok = myTrucks().filter((t) => canCarry(t, mode) && typeById(t.type).capT >= p.tons).map((t) => ({ t, d: km(t.loc, p.from) })).sort((a, b) => a.d - b.d);
+  const ok = myTrucks().filter((t) => canCarry(t, mode) && typeById(t.type).capT >= p.tons && axleOk(t, p.axle)).map((t) => ({ t, d: km(t.loc, p.from) })).sort((a, b) => a.d - b.d);
   const s = split(p.offer, me().role === 'DISPATCHER');
   modal(`<div class="stack-m"><div class="row between"><h2>Book cargo ${esc(p.id)}</h2><button class="btn ghost sm" data-act="close">✕</button></div>
     <p><b>${esc(p.title)}</b><br><span class="small">${esc(pname(p.from))} → ${esc(pname(p.to))} · ${esc(p.tons)} t · ${kes(p.offer)}</span></p>
@@ -1934,13 +1943,13 @@ document.addEventListener('submit', (e) => {
     err.textContent = msg; err.classList.toggle('hidden', !msg); if (msg) return;
     const cont = isContainer(v('pKind'), v('pType')) ? contFrom('p', v('pTo')) : null;
     if (cont && cont.no && !/^[A-Z]{4}\d{7}$/.test(cont.no)) { err.textContent = 'Container numbers are 4 letters and 7 digits, like MSKU1234567.'; err.classList.remove('hidden'); return; }
-    S.posts.unshift({ id: 'CG-' + Math.floor(300 + Math.random() * 699), title, kind: v('pKind'), tons, from: v('pFrom'), to: v('pTo'), offer, type: v('pType'), cont, shipper: me().id, pricing: tons >= 7 ? 'RFQ' : 'FIXED', bids: [], status: 'OPEN', truck: null, bookedBy: null, posted: Date.now() });
+    S.posts.unshift({ id: 'CG-' + Math.floor(300 + Math.random() * 699), title, kind: v('pKind'), tons, from: v('pFrom'), to: v('pTo'), offer, type: v('pType'), cont, shipper: me().id, pricing: tons >= 7 ? 'RFQ' : 'FIXED', bids: [], status: 'OPEN', truck: null, bookedBy: null, posted: Date.now(), axle: TRAILER_TYPES.includes(v('pType')) && v('pAxle') !== 'ANY' ? v('pAxle') : null });
     ui.pcont = null;
     refresh(); return toast(tons >= 7 ? 'Posted for bids. Verified fleets near the pickup were notified.' : 'Posted at a fixed price. Truck owners can book it now.');
   }
   if (f.id === 'docsForm') {
     const t = S.trucks.find((x) => x.id === f.dataset.id);
-    t.licence = v('dLic'); t.docs = t.docs || {};
+    t.licence = v('dLic'); t.docs = t.docs || {}; if (hasTrailer(t) && v('dAxle')) t.axle = v('dAxle');
     Object.keys(DOCS).forEach((k) => { const val = v('d-' + k); if (val) t.docs[k] = val; else delete t.docs[k]; });
     closeModal(); refresh();
     const c = compliance(t);
@@ -1956,6 +1965,7 @@ document.addEventListener('submit', (e) => {
     const t = { id: uid('TK'), reg, type: v('tType'), licence: v('tLic'), loc: v('tLoc'), status: 'AVAILABLE', docs: {} };
     const trl = v('tTrl').trim().toUpperCase().replace(/\s+/g, ' ');
     if (trl && hasTrailer(t)) t.docs.tlogbook = trl;
+    if (hasTrailer(t)) t.axle = v('tAxle');
     const recSel = v('tRec');
     if (recSel === 'bank') t.rec = t.trec = { joint: 'KCB Bank Kenya Ltd' };
     if (recSel === 'other') t.rec = { name: 'Daniel Mutiso Kyalo', kra: 'A007219034H' };
