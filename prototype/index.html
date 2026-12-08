@@ -1258,8 +1258,8 @@ function doSwap(bd, newId) {
 const VIEWS = {};
 const TABS = {
   SHIPPER: [['book', 'Book a truck'], ['post', 'Post cargo'], ['track', 'My shipments'], ['disputes', 'Disputes']],
-  FLEET: [['fleet', 'Trucks & drivers'], ['payouts', 'Payouts'], ['board', 'Cargo board'], ['returns', 'Return loads'], ['alerts', 'Breakdowns'], ['disputes', 'Disputes']],
-  OWNER_OPERATOR: [['mytruck', 'My truck'], ['board', 'Cargo board'], ['returns', 'Return loads'], ['disputes', 'Disputes']],
+  FLEET: [['fleet', 'Trucks & drivers'], ['payouts', 'Payouts'], ['board', 'Cargo board'], ['alerts', 'Breakdowns'], ['disputes', 'Disputes']],
+  OWNER_OPERATOR: [['mytruck', 'My truck'], ['board', 'Cargo board'], ['disputes', 'Disputes']],
   DRIVER: [['driver', 'My trip']],
   DISPATCHER: [['desk', 'Matching desk'], ['post', 'Post cargo for a client'], ['earnings', 'My earnings']],
   ACCOUNTANT: [['payouts', 'Payouts']],
@@ -1726,8 +1726,17 @@ VIEWS.board = function () {
   const posts = S.posts.filter((p) => p.status !== 'CONFIRM' && p.status !== 'DECLINED' && (f === 'ALL' || postMode(p) === f));
   return `<div class="stack-m"><div class="row between"><div><h1 style="font-size:30px">Cargo board</h1><p class="mute">Cargo posted by shippers. Small loads are booked at a fixed price; loads from 7 t up go to the best bid.</p></div>
     <div class="seg">${[['ALL', 'All'], ['LOCAL', 'Within Kenya'], ['TRANSIT', 'Transit']].map(([k, l]) => `<button data-act="boardmode" data-v="${k}" class="${f === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+    ${returnSection()}
     <div class="list">${posts.map((p) => postRow(p)).join('') || '<p class="empty">No cargo here.</p>'}</div></div>`;
 };
+// Return loads sit at the top of the board for fleets and owner-operators: cargo starting within 80 km of where their trucks are going.
+function returnSection() {
+  if (!['FLEET', 'OWNER_OPERATOR'].includes(me().role)) return '';
+  const rl = returnLoadsFor(myTrucks().map((t) => t.id));
+  if (!rl.length) return '';
+  return `<section class="card stack-s"><h3>Return loads for your trucks</h3><p class="small mute">Cargo starting within 80 km of where your trucks are going, so they don't drive back empty. Shown before the truck unloads.</p>
+    <div class="list">${rl.map((r) => `<div class="stack-s"><p class="small"><span class="plate">${esc(r.t.reg)}</span> ${r.inTrip ? 'is heading to' : 'is at'} <b>${esc(pname(r.at))}</b>, and this load starts ${r.d} km away:</p>${postRow(r.p, r.t.id)}</div>`).join('')}</div></section>`;
+}
 const CONT_TARE = { 20: 2.3, 40: 3.8 }; // empty steel container weight in tonnes (typical 20ft and 40ft dry boxes)
 function contLoad(p) { const tare = CONT_TARE[contFeet(p.cont)], cargo = Number(p.tons) || 0; return `<span class="small"><b>\u2696 Gross weight: ${(cargo + tare).toFixed(1)} t</b> <span class="mute">(${cargo} t cargo + ${tare} t tare of the ${contFeet(p.cont)}ft box)</span></span>`; }
 function contNote(p) {
@@ -1743,11 +1752,7 @@ function postRow(p, truckId) {
     <span class="small mute">${esc(p.tons)} t · needs ${esc(typeById(p.type).name)} · ${esc(sh ? sh.name : 'Shipper')}${p.agent ? ' (via agent ' + esc((S.dispatchers.find((d) => d.id === p.agent) || {}).name || '') + ', documents checked)' : ''} · posted ${ago(p.posted)}${usesKpa(p.from, p.to, p.cont && p.cont.depot) ? ' · <b>KPA port pass needed</b>' : ''}${p.axle ? ' · <b>' + esc(AXLES[p.axle]) + ' only</b>' : ''}</span>${contNote(p)}</div>
     <div class="side">${p.pricing === 'RFQ' ? `<span class="small mute">Guide</span>` : ''}<span class="money">${kes(p.offer)}</span>${p.pricing === 'RFQ' && p.status === 'OPEN' ? pill('or', (p.bids || []).length + ' bid' + ((p.bids || []).length === 1 ? '' : 's')) : ''}${p.status === 'OPEN' && me().role !== 'SHIPPER' && me().role !== 'SUPER_ADMIN' ? (p.pricing === 'RFQ' ? `<button class="btn pri sm" data-act="bid" data-id="${p.id}">${(p.bids || []).some((b) => b.by === me().id) ? 'Update bid' : 'Place bid'}</button>` : `<button class="btn dk sm" data-act="bookpost" data-id="${p.id}" ${truckId ? `data-truck="${truckId}"` : ''}>Book this cargo</button>`) : p.status !== 'OPEN' ? pill('ok', 'Booked' + (t ? ' · ' + t.reg : '')) : ''}</div></div>`;
 }
-VIEWS.returns = function () {
-  const rl = returnLoadsFor(myTrucks().map((t) => t.id));
-  return `<div class="stack-m"><div><h1 style="font-size:30px">Return loads</h1><p class="mute">Cargo starting within 80 km of where your trucks are going, so they don't drive back empty. Shown before the truck unloads.</p></div>
-    <div class="list">${rl.map((r) => `<div class="stack-s"><p class="small"><span class="plate">${esc(r.t.reg)}</span> ${r.inTrip ? 'is heading to' : 'is at'} <b>${esc(pname(r.at))}</b> — this load starts ${r.d} km away:</p>${postRow(r.p, r.t.id)}</div>`).join('') || '<p class="empty">No return loads near your trucks right now. They appear here as soon as matching cargo is posted.</p>'}</div></div>`;
-};
+VIEWS.returns = () => VIEWS.board();
 
 // ================= BREAKDOWNS =================
 VIEWS.alerts = function () {
