@@ -463,7 +463,7 @@ function seedBase() {
   let lb = 0;
   const allDocs = (n, extra) => Object.assign({ logbook: 'LB-' + (480213 + 37 * ++lb), ntsa: d(n), ins: d(n + 40), git: d(n + 90) }, extra || {});
   return {
-    version: 9,
+    version: 10,
     companies: [
       { id:'CO-RVH', name:'Rift Valley Hauliers Ltd', manager:'James Kariuki', phone:'+254 711 402 118', email:'fleet@riftvalleyhauliers.co.ke', base:'C-Nakuru', kra:'P051478236K', brs:'PVT-RJU7K2LQ', mgrId:'21550983', mgrRole:'Director (BRS)', payout: { method:'Bank (Equity)', acct:'A/C ••••4471' } },
       { id:'CO-MCL', name:'Mombasa Coastline Logistics', manager:'Amina Hassan', phone:'+254 722 650 341', email:'ops@coastline-logistics.co.ke', base:'C-Mombasa', kra:'P051893320M', brs:'PVT-MCL4D8QX', mgrId:'24409671', mgrRole:'Director (BRS)', payout: { method:'Bank (KCB)', acct:'A/C ••••7710' } },
@@ -571,10 +571,10 @@ function uid(p) { return p + '-' + Math.random().toString(36).slice(2, 7).toUppe
 function digits(s) { return String(s || '').replace(/\D/g, '').slice(-9); }
 
 // ================= STATE (saved in this browser) =================
-const STORE_KEY = 'mizigohub-demo-v9';
+const STORE_KEY = 'mizigohub-demo-v10';
 let S = null;
 function loadState() {
-  try { const raw = localStorage.getItem(STORE_KEY); if (raw) { const s = JSON.parse(raw); if (s && s.version === 9) return s; } } catch (e) {}
+  try { const raw = localStorage.getItem(STORE_KEY); if (raw) { const s = JSON.parse(raw); if (s && s.version === 10) return s; } } catch (e) {}
   return seedData();
 }
 function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) {} }
@@ -966,7 +966,7 @@ function contFrom(pre, to) {
 const isReturn = (sp) => !!(sp && sp.cont && sp.cont.mode === 'RETURN');
 const stagesOf = (sp) => (isReturn(sp) ? STAGES.concat('Empty returned (EIR)') : STAGES);
 const lastStage = (sp) => stagesOf(sp).length;
-const isActive = (sp) => sp.stage < lastStage(sp);
+const isActive = (sp) => !sp.cancelled && sp.stage < lastStage(sp);
 // Detention owed when the empty is returned after the free days. The truck pays only for days it caused
 // (returned more than 48 h after delivery); otherwise it is the shipper's cost with the line.
 function detention(sp, at) {
@@ -1020,11 +1020,86 @@ function matchModal(id) {
       <div class="field"><label for="mCode">Loading code on the truck device</label><input id="mCode" inputmode="numeric" maxlength="4" placeholder="4 digits" class="mono" required></div></div>
     <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="mFace" style="width:20px;min-height:20px"> The driver\u2019s face and national ID card match the photo and name above</label>
     <p class="xs mute">The code changes for every trip and only shows on ${esc(t.reg)}\u2019s own device after ${esc(c.name.split(' ')[0])} signs in, so it proves the right driver is in the right truck. Demo code: <b class="mono">${loadCode(sp)}</b></p>
-    <div class="row"><button class="btn pri" type="submit">Confirm match</button><button type="button" class="btn danger" data-act="matchno" data-id="${sp.id}">Something doesn\u2019t match</button></div></form>`);
+    <div class="row"><button class="btn pri" type="submit">Confirm match</button><button type="button" class="btn danger" data-act="matchno" data-id="${sp.id}">Reject: open a dispute</button></div></form>`);
 }
+// ================= DISPUTES: shipper rejects the driver or truck at loading =================
+// Built to be even-handed. (1) The shipper can only reject for a listed reason, and must attach a photo. (2) Reasons that can be
+// checked against records are decided by the records, not by a person. (3) Anything that needs judgement goes to a reviewer with
+// no link to either side, after the fleet has had a chance to answer. (4) The money outcome is a published schedule, not discretion.
+// (5) Both sides can appeal once to a second reviewer. (6) Outside the platform, either side can go to mediation or court.
+const DISPUTE_REASONS = {
+  plate: { label: 'The truck plate is not the one on the gate pass', kind: 'record', ask: 'Plate you can see on the truck' },
+  trailer: { label: 'The trailer plate is not the one on the gate pass', kind: 'record', ask: 'Trailer plate you can see' },
+  driver: { label: 'The driver is not the person on the gate pass', kind: 'record', ask: 'ID number on the driver\u2019s ID card' },
+  wrongtype: { label: 'The truck is the wrong type or size for my cargo', kind: 'record', ask: null },
+  unfit: { label: 'The truck looks unroadworthy (tyres, brakes, leaks, lights)', kind: 'review', ask: null, safety: true },
+  dirty: { label: 'The cargo area is dirty, wet or damaged', kind: 'review', ask: null },
+  unwell: { label: 'The driver looks unwell or unfit to drive', kind: 'review', ask: null, safety: true },
+  other: { label: 'Another reason (I prefer another fleet, price, timing)', kind: 'none', ask: null }
+};
+const DISPUTE = { cancelPct: 0.20, cancelMin: 3000, compPct: 0.05, compMin: 2000, compMax: 10000, respondMin: 30, appealHours: 24 };
+const REVIEWERS = [{ id: 'RV1', name: 'Njeri K.' }, { id: 'RV2', name: 'Omondi T.' }, { id: 'RV3', name: 'Achieng M.' }];
+const dsCancelFee = (price) => Math.min(price, Math.max(DISPUTE.cancelMin, Math.round(price * DISPUTE.cancelPct)));
+const dsComp = (price) => Math.min(DISPUTE.compMax, Math.max(DISPUTE.compMin, Math.round(price * DISPUTE.compPct)));
 function matchFail(sp, why) {
   sp.matchFails = (sp.matchFails || 0) + 1;
-  sp.log.push('Shipper\u2019s match check failed at loading: ' + why + '. Loading blocked; ' + truckOwnerName(S.trucks.find((x) => x.id === sp.truck) || {}) + ' and MizigoHub alerted.');
+  sp.log.push('Shipper\u2019s check at loading did not match (' + why + '). Loading waits for the shipper to re-check or open a dispute with a photo.');
+}
+function dsAdd(d, who, text) { d.timeline.push({ at: Date.now(), who, text }); }
+function dsReviewer(d) { const used = (d.reviewers || []); return REVIEWERS.find((r) => !used.includes(r.id)) || REVIEWERS[0]; }
+function createDispute(sp, code, typed, note) {
+  const t = S.trucks.find((x) => x.id === sp.truck) || {}, drv = S.drivers.find((x) => x.id === sp.driver), op = operatorOf(t), who = drv || op;
+  const R = DISPUTE_REASONS[code], norm = (x) => String(x || '').toUpperCase().replace(/\s/g, '');
+  const d = { id: uid('DS'), sp: sp.id, pass: sp.pass, shipper: sp.shipper, truck: t.id, company: t.owner === 'IND' ? null : t.owner, owner: t.owner === 'IND' ? t.ownerId : null,
+    code, typed: typed || '', note: note || '', at: Date.now(), timeline: [], reviewers: [], status: 'OPEN', ruling: null, finding: '' };
+  dsAdd(d, 'Shipper', 'Rejected at loading: ' + R.label + (typed ? ' (entered ' + typed + ')' : '') + '. Photo attached.' + (note ? ' Note: ' + note : ''));
+  if (R.safety) { dsAdd(d, 'MizigoHub', 'Safety first: loading is stopped for everyone until this is looked at.'); }
+  if (R.kind === 'none') { d.status = 'CLOSED'; d.finding = 'Not a listed reason'; dsAdd(d, 'MizigoHub', 'This is not a listed reason to reject a truck that matches the booking. Loading can go ahead. If the shipper cancels anyway, the cancellation fee applies (' + kes(dsCancelFee(sp.price)) + ').'); }
+  else if (R.kind === 'record') {
+    let bad;
+    if (code === 'plate') bad = norm(typed) !== norm(t.reg);
+    else if (code === 'trailer') bad = norm(typed) !== norm((t.docs || {}).tlogbook);
+    else if (code === 'driver') bad = !who || norm(typed) !== norm(who.idNo);
+    else bad = !(typeById(t.type).capT >= sp.tons && sizeOk(t, { kind: sp.kind, type: t.type, cont: sp.cont }));
+    if (bad) { d.finding = 'Records back the shipper'; dsAdd(d, 'MizigoHub (records)', 'Checked against NTSA, IPRS and the booking: what the shipper saw differs from what is on record for this gate pass. No person needed.'); applyRuling(d, 'SHIPPER', 'Records'); }
+    else { d.status = 'CLOSED'; d.finding = 'Records match the booking'; dsAdd(d, 'MizigoHub (records)', 'Checked against NTSA, IPRS and the booking: they match the gate pass. Please re-check the plate or ID; if you still disagree, escalate to a reviewer with your photo.'); }
+  } else { d.status = 'REVIEW'; d.finding = 'Needs a reviewer'; d.respondBy = Date.now() + DISPUTE.respondMin * 6e4; dsAdd(d, 'MizigoHub', 'Sent to ' + truckOwnerName(t) + ' to answer within ' + DISPUTE.respondMin + ' minutes (they may fix it on the spot, for example swap a tyre or clean the bed). A reviewer with no link to either side then decides.'); }
+  S.disputes = S.disputes || []; S.disputes.unshift(d); sp.dispute = d.id;
+  sp.log.push('Dispute ' + d.id + ' opened at loading: ' + R.label + '.');
+  return d;
+}
+function rebook(sp, why) {
+  const t = S.trucks.find((x) => x.id === sp.truck); if (!t) return null;
+  const mode = isTransitPlace(sp.from) || isTransitPlace(sp.to) ? 'TRANSIT' : 'LOCAL';
+  const size = isContainer(sp.kind, t.type) && sp.cont ? contFeet(sp.cont) : 40;
+  const near = availableNear(t.type, sp.from, mode, usesKpa(sp.from, sp.to, sp.cont && sp.cont.depot), size).filter((a) => a.t.id !== t.id)[0];
+  if (!near) return null;
+  const ns = createShipment({ shipper: sp.shipper, truck: near.t.id, from: sp.from, to: sp.to, kind: sp.kind, tons: sp.tons, price: sp.price, term: sp.term, cont: sp.cont, pay: sp.pay, agent: sp.agent, fund: sp.funder === 'AGENT' ? 'AGENT' : null });
+  ns.log.push('Replacement for ' + sp.pass + ' after a rejected loading (' + why + '). Same price.');
+  sp.replacedBy = ns.id; return ns;
+}
+function applyRuling(d, ruling, by) {
+  const sp = S.shipments.find((x) => x.id === d.sp), t = S.trucks.find((x) => x.id === d.truck);
+  d.ruling = ruling; d.rulingBy = by; d.rulingAt = Date.now(); d.status = 'RULED'; d.appealUntil = Date.now() + DISPUTE.appealHours * 36e5;
+  sp.cancelled = { at: Date.now(), why: 'Dispute ' + d.id, ruling };
+  if (sp.credit) sp.credit.status = 'VOID';
+  if (t) { t.status = 'AVAILABLE'; t.loc = t.loc; }
+  sp.match = null;
+  if (ruling === 'SHIPPER') {
+    const comp = dsComp(sp.price), co = S.companies.find((c) => c.id === t.owner);
+    if (co) co.strikes = (co.strikes || 0) + 1; d.comp = comp;
+    const ns = rebook(sp, 'truck or driver did not meet the booking');
+    d.outcome = 'Shipper is refunded in full or re-matched at the same price' + (ns ? ' (' + (S.trucks.find((x) => x.id === ns.truck) || {}).reg + ' assigned)' : ' (no replacement is free, so the escrow is refunded)') + '. ' + truckOwnerName(t) + ' owes the shipper ' + kes(comp) + ' for the lost time and gets a reliability strike.';
+  } else if (ruling === 'TRUCK') {
+    const fee = dsCancelFee(sp.price); d.fee = fee; sp.dispute = d.id;
+    addPayout(sp, 'CXL', fee);
+    d.outcome = 'The truck matched the booking, so the rejection is not upheld. Shipper is refunded ' + kes(sp.price - fee) + ' and pays a ' + kes(fee) + ' cancellation fee to the truck owner (' + (DISPUTE.cancelPct * 100) + '% of the job, at least ' + kes(DISPUTE.cancelMin) + ').';
+  } else {
+    const ns = rebook(sp, 'no fault found');
+    d.outcome = 'No fault found on either side. No fee for anyone. The shipper is refunded or re-matched at the same price' + (ns ? ' (' + (S.trucks.find((x) => x.id === ns.truck) || {}).reg + ' assigned)' : '') + '.';
+  }
+  dsAdd(d, by, 'Ruling: ' + ({ SHIPPER: 'truck or driver did not meet the booking', TRUCK: 'rejection not upheld, truck matched the booking', NOFAULT: 'no fault on either side' })[ruling] + '. ' + d.outcome);
+  sp.log.push('Dispute ' + d.id + ' ruled: ' + d.outcome);
 }
 
 // ================= LIFECYCLE =================
@@ -1180,13 +1255,13 @@ function doSwap(bd, newId) {
 // ================= SESSION & SCOPE =================
 const VIEWS = {};
 const TABS = {
-  SHIPPER: [['book', 'Book a truck'], ['post', 'Post cargo'], ['track', 'My shipments']],
-  FLEET: [['fleet', 'Trucks & drivers'], ['payouts', 'Payouts'], ['board', 'Cargo board'], ['returns', 'Return loads'], ['alerts', 'Breakdowns']],
-  OWNER_OPERATOR: [['mytruck', 'My truck'], ['board', 'Cargo board'], ['returns', 'Return loads']],
+  SHIPPER: [['book', 'Book a truck'], ['post', 'Post cargo'], ['track', 'My shipments'], ['disputes', 'Disputes']],
+  FLEET: [['fleet', 'Trucks & drivers'], ['payouts', 'Payouts'], ['board', 'Cargo board'], ['returns', 'Return loads'], ['alerts', 'Breakdowns'], ['disputes', 'Disputes']],
+  OWNER_OPERATOR: [['mytruck', 'My truck'], ['board', 'Cargo board'], ['returns', 'Return loads'], ['disputes', 'Disputes']],
   DRIVER: [['driver', 'My trip']],
   DISPATCHER: [['desk', 'Matching desk'], ['post', 'Post cargo for a client'], ['earnings', 'My earnings']],
   ACCOUNTANT: [['payouts', 'Payouts']],
-  SUPER_ADMIN: [['overview', 'Overview'], ['leads', 'Pilot sign-ups'], ['trucks', 'Trucks & documents'], ['docreqs', 'Document requests'], ['shipments', 'Shipments'], ['payouts', 'Fleet payouts'], ['accounts', 'Accounts'], ['board', 'Cargo board'], ['alerts', 'Breakdowns']]
+  SUPER_ADMIN: [['overview', 'Overview'], ['leads', 'Pilot sign-ups'], ['trucks', 'Trucks & documents'], ['docreqs', 'Document requests'], ['shipments', 'Shipments'], ['payouts', 'Fleet payouts'], ['accounts', 'Accounts'], ['board', 'Cargo board'], ['alerts', 'Breakdowns'], ['disputes', 'Disputes']]
 };
 const ui = { tab: null, book: null, boardMode: 'ALL', truckFilter: 'ALL', deskPost: null, phoneDriver: null, otp: null, authMode: 'SIGNUP' };
 const me = () => S.session || {};
@@ -1568,7 +1643,7 @@ function shipmentCard(sp, shipperView) {
   return `<section class="card ${act && live ? 'dark' : ''} stack-m">
     <div class="row between"><div><div class="kicker">Gate pass ${esc(sp.pass)}</div><h3>${esc(pname(sp.from))} → ${esc(pname(sp.to))}</h3>
       <p class="small" style="opacity:.8">${esc((CARGO_KINDS.find((k) => k.id === sp.kind) || {}).name || 'Cargo')} · ${esc(sp.tons)} t · <span class="plate" style="color:var(--ink)">${esc(t.reg || '')}</span> ${d ? '· Driver ' + esc(d.name) : ''} ${!shipperView && sh ? '· ' + esc(sh.name) : ''}</p></div>
-      <div class="row">${sp.hold ? pill('bad', 'Breakdown — being handled') : !act ? pill('ok', isReturn(sp) ? 'Delivered · empty returned' : 'Delivered') : sp.stage === 4 ? pill('warn', 'Delivered · 30% held until empty returned') : pill(live ? 'or' : 'info', live ? (sp.stage === 2 ? 'On the way' : 'Arrived at drop-off') : 'Waiting for loading')}<span class="money">${kes(sp.price)}</span></div></div>
+      <div class="row">${sp.cancelled ? pill('bad', 'Cancelled · dispute ' + esc(sp.dispute || '')) : sp.hold ? pill('bad', 'Breakdown — being handled') : !act ? pill('ok', isReturn(sp) ? 'Delivered · empty returned' : 'Delivered') : sp.stage === 4 ? pill('warn', 'Delivered · 30% held until empty returned') : pill(live ? 'or' : 'info', live ? (sp.stage === 2 ? 'On the way' : 'Arrived at drop-off') : 'Waiting for loading')}<span class="money">${kes(sp.price)}</span></div></div>
     ${cline}
     ${act && sp.stage <= 2 ? matchPanel(sp, shipperView) : ''}
     ${live ? stepsHtml(sp.stage, sp, shipperView) + `<ul class="small" style="margin:0;padding-left:18px;opacity:.85">${sp.log.slice(-4).map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : '<p class="small mute">Your truck is on its way to the pickup. When it arrives, check the driver and truck above before loading. Live tracking starts once your goods are loaded.</p>'}
@@ -1677,6 +1752,56 @@ VIEWS.alerts = function () {
       return `<div class="item"><div class="main"><div class="row"><span class="plate">${esc(t.reg)}</span>${b.status === 'OPEN' ? pill('bad', 'Open') : pill('ok', 'Resolved')}<span class="small mute">${ago(b.at)} · near ${esc(b.near)}</span></div>
       <span class="small">${b.route === 'FLEET' ? 'Alert sent to fleet manager ' + esc(co ? co.manager + ' (' + co.phone + ')' : '') : rs ? 'Roadside partner: <b>' + esc(rs.name) + '</b> — ' + esc(rs.tech) + ', ' + esc(rs.phone) + ' · about ' + b.partnerKm + ' km away' : ''}</span></div>
       <div class="side">${b.status === 'OPEN' ? `<button class="btn ok sm" data-act="fix" data-id="${b.id}" data-how="FIX">Fixed on the road</button>${b.shipment ? `<button class="btn dk sm" data-act="fix" data-id="${b.id}" data-how="RELIEF">Send relief truck</button>` : ''}${b.shipment && hasTrailer(t) && !(b.swapReq) ? `<button class="btn dk sm" data-act="swap" data-id="${b.id}">Swap prime mover (trailer stays)</button>` : ''}${b.swapReq ? `<span class="small">${pill('warn', 'Waiting for customs')}</span><button class="btn ok sm" data-act="custok" data-id="${b.id}">Demo: customs verified the cargo</button>` : ''}` : ''}</div></div>`; }).join('') || '<p class="empty">No breakdowns reported.</p>'}</div></div>`;
+};
+
+function disputeModal(id, keep) {
+  const sp = S.shipments.find((x) => x.id === id); if (!sp) return;
+  const code = keep && ui.dsCode ? ui.dsCode : 'plate', R = DISPUTE_REASONS[code]; ui.dsCode = code;
+  modal(`<form id="disputeForm" data-id="${sp.id}" class="stack-m"><div class="row between"><h2>Reject the truck or driver</h2><button type="button" class="btn ghost sm" data-act="close">\u2715</button></div>
+    <p class="small">You can reject at loading only for a reason below, with a photo. Reasons we can check against records are decided straight away by the records. Anything else goes to a reviewer who has no link to you or the fleet, after the fleet has had ${DISPUTE.respondMin} minutes to answer.</p>
+    <div class="field"><label for="dsCode">What is wrong?</label><select id="dsCode" data-ch="dsreason" data-id="${sp.id}">${Object.entries(DISPUTE_REASONS).map(([k, r]) => `<option value="${k}" ${k === code ? 'selected' : ''}>${esc(r.label)}</option>`).join('')}</select></div>
+    ${R.ask ? `<div class="field"><label for="dsTyped">${esc(R.ask)}</label><input id="dsTyped" style="text-transform:uppercase" required></div>` : '<input id="dsTyped" type="hidden" value="">'}
+    <div class="field"><label for="dsNote">What did you see? (optional)</label><textarea id="dsNote" rows="2" maxlength="300"></textarea></div>
+    <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="dsPhoto" style="width:20px;min-height:20px"> I took a photo (with the date, time and place) showing this. In the live app it is taken in the app and attached automatically.</label>
+    <div class="note ${R.kind === 'none' ? 'warn' : R.safety ? 'bad' : 'info'} small">${R.kind === 'none' ? 'This is not a listed reason, so it will not stop loading. If you cancel anyway, a cancellation fee applies (' + kes(dsCancelFee(sp.price)) + ').' : R.safety ? 'Safety reason: loading stops for everyone until a reviewer looks at it.' : R.kind === 'record' ? 'Decided by the records right away. If the records match the booking, loading can go ahead.' : 'A reviewer decides after the fleet answers.'}</div>
+    <div class="row"><button class="btn danger" type="submit">Open the dispute</button><button type="button" class="btn ghost" data-act="close">Cancel</button></div></form>`);
+}
+function dsRespondModal(id) {
+  const d = S.disputes.find((x) => x.id === id);
+  modal(`<form id="dsRespondForm" data-id="${d.id}" class="stack-m"><div class="row between"><h2>Answer the dispute</h2><button type="button" class="btn ghost sm" data-act="close">\u2715</button></div>
+    <p class="small">${esc(DISPUTE_REASONS[d.code].label)}. Tell the reviewer what is true, and attach a photo if you fixed it or can show otherwise.</p>
+    <div class="field"><label for="drText">Your answer</label><textarea id="drText" rows="3" maxlength="400"></textarea></div>
+    <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="drPhoto" style="width:20px;min-height:20px"> I attached a photo</label>
+    <div class="row"><button class="btn pri" type="submit">Send</button><button type="button" class="btn ghost" data-act="close">Cancel</button></div></form>`);
+}
+const DS_PILL = { OPEN: ['info', 'Open'], REVIEW: ['warn', 'With a reviewer'], RULED: ['ok', 'Ruled'], APPEAL: ['warn', 'Appeal, second reviewer'], FINAL: ['ok', 'Final'], CLOSED: ['info', 'Closed: no grounds'] };
+VIEWS.disputes = function () {
+  const s = me(), admin = s.role === 'SUPER_ADMIN', shipper = s.role === 'SHIPPER';
+  const list = (S.disputes || []).filter((d) => admin || (shipper ? d.shipper === s.id : (d.company === s.id || d.owner === s.id)));
+  const card = (d) => {
+    const R = DISPUTE_REASONS[d.code], sp = S.shipments.find((x) => x.id === d.sp) || {}, t = S.trucks.find((x) => x.id === d.truck) || {}, pl = DS_PILL[d.status] || ['info', d.status];
+    const canAppeal = d.status === 'RULED' && !d.appealed && Date.now() < d.appealUntil && ((shipper && d.ruling === 'TRUCK') || (!shipper && !admin && d.ruling === 'SHIPPER'));
+    return `<div class="item" style="display:grid;gap:8px"><div class="row between"><div class="row"><span class="plate">${esc(t.reg || '')}</span><b>${esc(R.label)}</b></div>${pill(pl[0], pl[1])}</div>
+      <span class="small mute">Gate pass ${esc(d.pass)} \u00b7 ${esc(pname(sp.from))} \u2192 ${esc(pname(sp.to))} \u00b7 ${kes(sp.price || 0)} \u00b7 opened ${ago(d.at)}${d.finding ? ' \u00b7 ' + esc(d.finding) : ''}</span>
+      <ul class="small" style="margin:0;padding-left:18px">${d.timeline.map((e) => `<li><b>${esc(e.who)}</b> ${esc(e.text)}</li>`).join('')}</ul>
+      ${d.outcome ? `<div class="note ok small"><b>Outcome:</b> ${esc(d.outcome)}</div>` : ''}
+      ${d.status === 'REVIEW' || d.status === 'APPEAL' ? `<span class="xs mute">Reviewer: ${esc(dsReviewer(d).name.replace(/\.$/, ''))}. Not the account manager of either side, no stake in the fee. ${d.status === 'APPEAL' ? 'Has not seen this case before.' : ''} Both sides see the same evidence.${d.respondBy && !d.responded && d.status === 'REVIEW' ? ' Fleet answer due ' + new Date(d.respondBy).toLocaleTimeString('en-KE', { hour: '2-digit', minute: '2-digit' }) + '.' : ''}</span>` : ''}
+      <div class="row">
+        ${!shipper && !admin && d.status === 'REVIEW' && !d.responded ? `<button class="btn pri sm" data-act="dsrespond" data-id="${d.id}">Answer with evidence</button>` : ''}
+        ${shipper && d.status === 'CLOSED' && d.finding === 'Records match the booking' ? `<button class="btn dk sm" data-act="dsescalate" data-id="${d.id}">I disagree: send to a reviewer</button>` : ''}
+        ${canAppeal ? `<button class="btn ghost sm" data-act="dsappeal" data-id="${d.id}">Appeal to a second reviewer</button>` : ''}
+        ${admin && (d.status === 'REVIEW' || d.status === 'APPEAL') ? `<button class="btn ok sm" data-act="dsrule" data-id="${d.id}" data-r="SHIPPER">Rule: truck or driver did not meet the booking</button><button class="btn dk sm" data-act="dsrule" data-id="${d.id}" data-r="TRUCK">Rule: rejection not upheld</button><button class="btn ghost sm" data-act="dsrule" data-id="${d.id}" data-r="NOFAULT">Rule: no fault</button>` : ''}
+      </div></div>`;
+  };
+  return `<div class="stack-m"><div><h1 style="font-size:30px">Disputes</h1><p class="mute">When a shipper rejects the truck or driver at loading. Same rules for everyone.</p></div>
+    <section class="card stack-s"><h3>How it works</h3>
+      <ol class="small" style="margin:0;padding-left:18px;display:grid;gap:4px"><li><b>Only listed reasons, with a photo.</b> Plate, trailer or driver not matching the gate pass, wrong truck type, unroadworthy truck, dirty cargo area, driver unwell. Preferences and price are not reasons.</li>
+        <li><b>Records first.</b> Anything that can be checked against NTSA, IPRS or the booking is decided by the records, in seconds, with no person involved.</li>
+        <li><b>Judgement calls go to a reviewer with no link to either side.</b> The fleet gets ${DISPUTE.respondMin} minutes to answer or fix it. Both sides see the same evidence. Safety reasons stop loading for everyone straight away.</li>
+        <li><b>Fixed money outcomes.</b> Truck or driver at fault: shipper refunded or re-matched at the same price, and the fleet owes ${kes(DISPUTE.compMin)} to ${kes(DISPUTE.compMax)} (${DISPUTE.compPct * 100}%) for lost time plus a reliability strike. Rejection not upheld: ${DISPUTE.cancelPct * 100}% cancellation fee (at least ${kes(DISPUTE.cancelMin)}) to the truck owner. No fault: no fees, free re-match.</li>
+        <li><b>One appeal each</b> within ${DISPUTE.appealHours} hours, to a second reviewer who has not seen the case. After that, either side can go to mediation or court. Only the disputed amount is held, never a whole account.</li>
+        <li><b>Patterns are tracked on both sides.</b> Shippers who reject without grounds often lose instant rejection and go straight to review. Fleets with repeated valid rejections go to a suspension review.</li></ol></section>
+    <div class="list">${list.map(card).join('') || '<p class="empty">No disputes.</p>'}</div></div>`;
 };
 
 // ================= FREIGHT AGENT: CARGO POSTED FOR A CLIENT =================
@@ -1848,13 +1973,13 @@ VIEWS.docreqs = function () {
 // Fleet trucks: money released from escrow waits for the company's accountant, who checks the trip evidence and
 // approves payment to the company's bank or Paybill on file. Owner-operators are paid to M-Pesa straight away.
 const PAYOUT_AUTO_HOURS = 72;
-const PART_LABEL = { ADV: '70% at loading', BAL: '30% on delivery', RET: '30% after empty return' };
+const PART_LABEL = { ADV: '70% at loading', BAL: '30% on delivery', RET: '30% after empty return', CXL: 'Cancellation fee (loading rejected without grounds)' };
 function addPayout(sp, part, amount) {
   const t = S.trucks.find((x) => x.id === sp.truck); if (!t || !amount) return;
   S.payouts = S.payouts || [];
   const fleet = t.owner !== 'IND';
   S.payouts.unshift({ id: uid('PO'), sp: sp.id, pass: sp.pass, route: pname(sp.from) + ' → ' + pname(sp.to), reg: t.reg, company: fleet ? t.owner : null, owner: fleet ? null : t.ownerId,
-    part, amount, evidence: part === 'ADV' ? 'Loading and gate-out confirmed on the truck device' : part === 'BAL' ? 'ePOD signed by the receiver' : 'Depot EIR ' + (sp.eir || ''),
+    part, amount, evidence: part === 'ADV' ? 'Loading and gate-out confirmed on the truck device' : part === 'BAL' ? 'ePOD signed by the receiver' : part === 'CXL' ? 'Dispute ' + (sp.dispute || '') + ': rejection ruled unfounded' : 'Depot EIR ' + (sp.eir || ''),
     status: fleet ? 'AWAITING' : 'PAID', at: Date.now(), paidAt: fleet ? null : Date.now(), ref: fleet ? null : 'MPESA-' + Math.random().toString(36).slice(2, 10).toUpperCase(), by: fleet ? null : 'Automatic (owner-operator)' });
 }
 function payAcct(co) { const p = co.payout || {}; return p.method ? p.method + ' · ' + p.acct : 'No payout account on file'; }
@@ -2205,7 +2330,11 @@ document.addEventListener('click', (e) => {
     case 'adsample': { ui.agentDocs = ui.agentDocs || {}; AGENT_DOCS.forEach((d) => { ui.agentDocs[d.key] = d.key + '-scan.pdf'; const st = document.getElementById('adSt-' + d.key); if (st) st.textContent = '\u2713 ' + d.key + '-scan.pdf'; }); return toast('Sample files attached.'); }
     case 'aoconfirm': { const p = S.posts.find((x) => x.id === id); p.status = 'OPEN'; p.posted = Date.now(); p.onBehalf.confirmedAt = Date.now(); refresh(); return toast(p.onBehalf.name + ' confirmed. The load is on the cargo board.'); }
     case 'aodecline': { const p = S.posts.find((x) => x.id === id); p.status = 'DECLINED'; refresh(); return toast('Not published. MizigoHub will review this post.'); }
-    case 'matchno': { const sp = S.shipments.find((x) => x.id === id); matchFail(sp, 'shipper reported a mismatch'); closeModal(); refresh(); return toast('Loading blocked. The fleet and MizigoHub have been alerted; your money stays in escrow.'); }
+    case 'matchno': return disputeModal(id);
+    case 'dsrespond': return dsRespondModal(id);
+    case 'dsescalate': { const d = S.disputes.find((x) => x.id === id); d.status = 'REVIEW'; d.finding = 'Escalated to a reviewer'; d.respondBy = Date.now() + DISPUTE.respondMin * 6e4; dsAdd(d, 'Shipper', 'Escalated to a reviewer with the photo.'); dsAdd(d, 'MizigoHub', 'Fleet has ' + DISPUTE.respondMin + ' minutes to answer, then a reviewer decides.'); refresh(); return toast('Sent to a reviewer.'); }
+    case 'dsappeal': { const d = S.disputes.find((x) => x.id === id); if (Date.now() > d.appealUntil) return toast('The ' + DISPUTE.appealHours + '-hour appeal window has closed.'); d.status = 'APPEAL'; d.appealed = true; dsAdd(d, me().role === 'SHIPPER' ? 'Shipper' : 'Fleet', 'Appealed the ruling. A second reviewer, who has not seen the case, will decide. This is final inside MizigoHub.'); refresh(); return toast('Appeal sent to a second reviewer.'); }
+    case 'dsrule': { const d = S.disputes.find((x) => x.id === id), rv = dsReviewer(d); d.reviewers.push(rv.id); applyRuling(d, el.dataset.r, 'Reviewer ' + rv.name + (d.appealed ? ' (appeal, second reviewer)' : '')); if (d.appealed) { d.status = 'FINAL'; dsAdd(d, 'MizigoHub', 'Final inside MizigoHub. Either side can still go to mediation (Kenya\u2019s court-annexed mediation takes up to 60 days) or to court.'); } refresh(); return toast('Ruling recorded.'); }
     case 'reqview': ui.reqView = el.dataset.v; return waModal(id);
     case 'waremind': { const r = S.docReqs.find((x) => x.id === id); r.chat.push({ from: 'bot', text: 'Reminder: we still need ' + REQ_DOCS[r.key].look + '. Reply here with a photo or PDF.', at: Date.now() }); const m = sendReqMail(r, 'reminder', 'We still need ' + REQ_DOCS[r.key].look + '. Until we get it, ' + (r.driver ? 'the driver can’t be assigned to trips.' : 'the truck can’t take bookings.')); refresh(); waModal(id); return toast(m.failed ? 'Reminder sent on WhatsApp. No email on file, so no email was sent.' : 'Reminder sent on WhatsApp and by email.'); }
     case 'addtruck': return addTruckModal();
@@ -2269,6 +2398,7 @@ document.addEventListener('change', (e) => {
     if (el.dataset.f === 'mode' || el.dataset.f === 'depot' || el.dataset.f === 'size') return k === 'bcont' ? updateBook() : updatePostHint();
     return;
   }
+  if (k === 'dsreason') { ui.dsCode = el.value; return disputeModal(el.dataset.id, true); }
   if (k === 'bpay') { bookState().pay = el.value; return updateQuoteCard(); }
   if (k === 'adoc') { const f = el.files && el.files[0]; if (f) { ui.agentDocs = ui.agentDocs || {}; ui.agentDocs[el.dataset.k] = f.name; const st = document.getElementById('adSt-' + el.dataset.k); if (st) st.textContent = '\u2713 ' + f.name; } return; }
   if (k === 'wafile') { const f = el.files && el.files[0]; if (f) waReply(el.dataset.id, 'good', f, el.dataset.via); return; }
@@ -2365,6 +2495,17 @@ document.addEventListener('submit', (e) => {
     closeModal(); refresh();
     return toast('Trailer ' + nw + ' is now on ' + t.reg + '. NTSA owner check done' + (sp ? '; the shipper has been told.' : '.'));
   }
+  if (f.id === 'disputeForm') {
+    const sp = S.shipments.find((x) => x.id === f.dataset.id), code = v('dsCode'), R = DISPUTE_REASONS[code];
+    if (R.ask && !v('dsTyped').trim()) return toast('Enter what you can see: ' + R.ask.toLowerCase() + '.');
+    if (!document.getElementById('dsPhoto').checked) return toast('A photo is required. Attach one first.');
+    const d = createDispute(sp, code, v('dsTyped').trim(), v('dsNote').trim());
+    closeModal(); refresh(); go('disputes');
+    return toast(d.status === 'RULED' ? 'Records back you. Dispute ruled in your favour.' : d.status === 'CLOSED' ? 'Records match the booking. See the dispute for next steps.' : 'Sent to review. The fleet has ' + DISPUTE.respondMin + ' minutes to answer.');
+  }
+  if (f.id === 'dsRespondForm') {
+    const d = S.disputes.find((x) => x.id === f.dataset.id); dsAdd(d, 'Fleet', v('drText').trim() || 'Responded with a photo.' ); d.responded = true; closeModal(); refresh(); return toast('Your answer is added for the reviewer.');
+  }
   if (f.id === 'matchForm') {
     const sp = S.shipments.find((x) => x.id === f.dataset.id), c = crewOf(sp), t = c.t, norm = (x) => String(x || '').toUpperCase().replace(/\s/g, '');
     const trl = hasTrailer(t) && (t.docs || {}).tlogbook;
@@ -2375,7 +2516,7 @@ document.addEventListener('submit', (e) => {
       : v('mCode').trim() !== loadCode(sp) ? 'the loading code does not match the one on the truck device'
       : !document.getElementById('mFace').checked ? null : '';
     if (why === null) return toast('Tick the box once you\u2019ve checked the driver\u2019s face and ID card.');
-    if (why) { matchFail(sp, why); closeModal(); refresh(); return toast('No match: ' + why + '. Don\u2019t load. The fleet and MizigoHub have been alerted.'); }
+    if (why) { matchFail(sp, why); closeModal(); refresh(); return toast('Doesn\u2019t match our records: ' + why + '. Check again (a typo is easy to make). If it really differs, tap "Reject: open a dispute" and attach a photo. Don\u2019t load meanwhile.'); }
     sp.match = { at: Date.now(), by: me().id }; sp.log.push('Shipper confirmed driver ' + c.name + ' and ' + t.reg + (trl ? ' + ' + trl : '') + ' at loading');
     closeModal(); refresh(); return toast('Match confirmed. The driver can now confirm loading on the truck device.');
   }
