@@ -918,7 +918,7 @@ function quote(q) {
   if (q.positionKm > 80) { const x = (q.positionKm - 80) * type.ratePerKm * 0.5; total += x; lines.push(['Truck positioning (' + q.positionKm + ' km away)', x]); }
   if (q.term === 'TRIP' && isContainer(q.kind, q.type) && q.cont && q.cont.mode !== 'DROP') { const leg = emptyLeg(q.type, q.to, q.cont.depot || nearestDepot(q.to)); total += leg.cost; lines.push(['Empty container back to depot (' + leg.km + ' km)', leg.cost]); }
   const dp = q.term === 'TRIP' ? 0 : discountFor(q.term, q.n);
-  if (dp) { const x = -total * dp; total += x; lines.push(['Hire discount ' + Math.round(dp * 100) + '% (max 6%)', x]); }
+  if (dp) { const x = -total * dp; total += x; lines.push(['Hire discount ' + Math.round(dp * 100) + '%', x]); }
   { const x = total * FEES.taxCover; total += x; lines.push(['Tax cover and carrier premium (+' + (FEES.taxCover * 100) + '%)', x]); }
   total = Math.round(total / 100) * 100;
   return { dist, total, lines, dp, over: tons > type.capT, type, ...split(total, !!q.dispatcher) };
@@ -1509,7 +1509,7 @@ function updateBook() {
   document.getElementById('bTerm').innerHTML = b.term === 'TRIP' ? '<p class="small mute">Priced on distance, truck size and how full the truck is.</p>' :
     `<label for="bN">${b.term === 'DAYS' ? 'Number of days' : 'Number of months'}: <b id="bNv">${b.n}</b></label>
      <input id="bN" type="range" min="1" max="${b.term === 'DAYS' ? 30 : 12}" value="${b.n}" data-ch="bn">
-     <p class="small mute">Discounts: ${b.term === 'DAYS' ? '7+ days 2%, 14+ days 3%' : '1 month 4%, 2 months 5%, 3+ months 6%'}. No discount goes above 6%.</p>`;
+     <p class="small mute">Discounts: ${b.term === 'DAYS' ? '7+ days 2%, 14+ days 3%' : '1 month 4%, 2 months 5%, 3+ months 6%'}.</p>`;
   updateQuoteCard();
 }
 function updateQuoteCard() {
