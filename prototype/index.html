@@ -246,6 +246,7 @@ main.app{padding:24px 0 60px}
           <div class="field"><label for="suPhone">Phone (M-Pesa / WhatsApp)</label><input id="suPhone" type="tel" inputmode="tel" placeholder="0712 345 678"></div>
           <div class="field"><label for="suEmail">Email (optional)</label><input id="suEmail" type="email" placeholder="orders@company.co.ke"></div>
         </div>
+        <div class="field hidden" id="suKraWrap"><label for="suKra">KRA PIN (company or owner)</label><input id="suKra" placeholder="P051234567X" maxlength="11" style="text-transform:uppercase"><p class="xs mute" style="margin-top:4px">Checked with the KRA PIN checker. Every truck and trailer you add must be registered to this PIN on NTSA records, or come with a lease.</p></div>
         <div class="field" id="suCompanyWrap"><label for="suCompany">Company you drive for</label><select id="suCompany"></select></div>
         <div class="field"><label for="suPin">Create a PIN or password</label><input id="suPin" type="password" placeholder="At least 4 characters"></div>
         <label style="display:flex;gap:10px;align-items:flex-start;font-weight:500"><input id="suTerms" type="checkbox" style="width:22px;min-height:22px;margin-top:2px"> <span class="small">I agree to the MizigoHub Terms, including confidentiality and the 24-month non-circumvention clause.</span></label>
@@ -398,6 +399,8 @@ const CARGO_KINDS = [
 // Documents each truck must carry. Transit and tanker trucks need extra papers.
 const DOCS = {
   logbook:{ name:'Vehicle logbook', who:'all' },
+  tlogbook:{ name:'Trailer logbook', who:'trailer' },
+  lease:  { name:'Lease or owner\'s authority letter', who:'when the registered owner is someone else' },
   ntsa:   { name:'NTSA inspection', who:'all' },
   ins:    { name:'Commercial insurance', who:'all' },
   git:    { name:'Goods-in-transit cover', who:'all' },
@@ -436,24 +439,24 @@ function seedBase() {
   let lb = 0;
   const allDocs = (n, extra) => Object.assign({ logbook: 'LB-' + (480213 + 37 * ++lb), ntsa: d(n), ins: d(n + 40), git: d(n + 90) }, extra || {});
   return {
-    version: 3,
+    version: 4,
     companies: [
-      { id:'CO-RVH', name:'Rift Valley Hauliers Ltd', manager:'James Kariuki', phone:'+254 711 402 118', base:'C-Nakuru' },
-      { id:'CO-MCL', name:'Mombasa Coastline Logistics', manager:'Amina Hassan', phone:'+254 722 650 341', base:'C-Mombasa' },
-      { id:'CO-SBT', name:'Simba Bulk Transporters', manager:'Peter Mwangi', phone:'+254 733 219 870', base:'C-Machakos' }
+      { id:'CO-RVH', name:'Rift Valley Hauliers Ltd', manager:'James Kariuki', phone:'+254 711 402 118', base:'C-Nakuru', kra:'P051478236K', brs:'PVT-RJU7K2LQ' },
+      { id:'CO-MCL', name:'Mombasa Coastline Logistics', manager:'Amina Hassan', phone:'+254 722 650 341', base:'C-Mombasa', kra:'P051893320M', brs:'PVT-MCL4D8QX' },
+      { id:'CO-SBT', name:'Simba Bulk Transporters', manager:'Peter Mwangi', phone:'+254 733 219 870', base:'C-Machakos', kra:'P052116497R', brs:'PVT-SBT9X3AA' }
     ],
     trucks: [
-      { id:'TK1', reg:'KDN 305X', type:'C40', owner:'CO-MCL', licence:'DUAL', loc:'T-Mombasa Port (Kilindini)', status:'AVAILABLE', docs: allDocs(120, { c28: d(200), comesa: d(150) }) },
+      { id:'TK1', reg:'KDN 305X', type:'C40', owner:'CO-MCL', licence:'DUAL', loc:'T-Mombasa Port (Kilindini)', status:'AVAILABLE', docs: allDocs(120, { c28: d(200), comesa: d(150), tlogbook: 'ZF 2231' }) },
       { id:'TK2', reg:'KDL 912M', type:'BOX10', owner:'CO-RVH', licence:'LOCAL', loc:'C-Nakuru', status:'AVAILABLE', docs: allDocs(60) },
-      { id:'TK3', reg:'KDP 718B', type:'OPN30', owner:'CO-RVH', licence:'LOCAL', loc:'C-Uasin Gishu', status:'AVAILABLE', docs: allDocs(18) },
-      { id:'TK4', reg:'KDM 912K', type:'TNK36', owner:'CO-MCL', licence:'DUAL', loc:'C-Mombasa', status:'AVAILABLE', docs: allDocs(90, { c28: d(300), comesa: d(210), epra: d(140), nema: d(11) }) },
+      { id:'TK3', reg:'KDP 718B', type:'OPN30', owner:'CO-RVH', licence:'LOCAL', loc:'C-Uasin Gishu', status:'AVAILABLE', docs: allDocs(18, { tlogbook: 'ZF 7752' }) },
+      { id:'TK4', reg:'KDM 912K', type:'TNK36', owner:'CO-MCL', licence:'DUAL', loc:'C-Mombasa', status:'AVAILABLE', docs: allDocs(90, { c28: d(300), comesa: d(210), epra: d(140), nema: d(11), tlogbook: 'ZE 8817' }), rec: { joint: 'Stanbic Bank Kenya Ltd' }, trec: { joint: 'Stanbic Bank Kenya Ltd' } },
       { id:'TK5', reg:'KDR 609M', type:'FLT14', owner:'CO-SBT', licence:'LOCAL', loc:'C-Machakos', status:'AVAILABLE', docs: { logbook: 'LB-481090', ntsa: d(80), ins: d(120) } },
-      { id:'TK6', reg:'KDS 194P', type:'C20', owner:'CO-SBT', licence:'TRANSIT', loc:'T-Nairobi ICD (Embakasi)', status:'AVAILABLE', docs: allDocs(70, { c28: d(-4), comesa: d(100) }) },
+      { id:'TK6', reg:'KDS 194P', type:'C20', owner:'CO-SBT', licence:'TRANSIT', loc:'T-Nairobi ICD (Embakasi)', status:'AVAILABLE', docs: allDocs(70, { c28: d(-4), comesa: d(100), tlogbook: 'ZD 1094' }), trec: { name: 'Coast Trailer Leasing Ltd', kra: 'P051002876B' } },
       { id:'TK7', reg:'KDL 884W', type:'CAN3', owner:'IND', ownerId:'OO2', ownerName:'Joseph Otieno', licence:'LOCAL', loc:'C-Kisumu', status:'AVAILABLE', docs: allDocs(150, { gc: d(240) }) },
-      { id:'TK8', reg:'KCZ 441T', type:'TIP15', owner:'CO-SBT', licence:'LOCAL', loc:'C-Machakos', status:'AVAILABLE', docs: allDocs(45) },
+      { id:'TK8', reg:'KCZ 441T', type:'TIP15', owner:'CO-SBT', licence:'LOCAL', loc:'C-Machakos', status:'AVAILABLE', docs: allDocs(45), rec: { name: 'Joseph Kiprotich Rotich', kra: 'A006771243P' } },
       { id:'TK9', reg:'KDQ 207A', type:'PU15', owner:'IND', ownerId:'OO1', ownerName:'Mary Wambui', licence:'LOCAL', loc:'C-Nairobi', status:'AVAILABLE', docs: allDocs(200, { gc: d(90) }) },
       { id:'TK10', reg:'KDT 552C', type:'REF3', owner:'CO-RVH', licence:'LOCAL', loc:'C-Nairobi', status:'AVAILABLE', docs: allDocs(30) },
-      { id:'TK11', reg:'KDJ 330H', type:'C40', owner:'CO-MCL', licence:'TRANSIT', loc:'T-Mombasa Port (Kilindini)', status:'ON_TRIP', docs: allDocs(110, { c28: d(180), comesa: d(160) }) },
+      { id:'TK11', reg:'KDJ 330H', type:'C40', owner:'CO-MCL', licence:'TRANSIT', loc:'T-Mombasa Port (Kilindini)', status:'ON_TRIP', docs: allDocs(110, { c28: d(180), comesa: d(160), tlogbook: 'ZG 4410' }) },
       { id:'TK12', reg:'KDU 118E', type:'BOX10', owner:'IND', ownerId:'OO2', ownerName:'Joseph Otieno', licence:'LOCAL', loc:'C-Nairobi', status:'AVAILABLE', docs: allDocs(95, { gc: d(240) }) },
       { id:'TK13', reg:'KDV 640L', type:'TIP15', owner:'CO-RVH', licence:'LOCAL', loc:'C-Nakuru', status:'AVAILABLE', docs: { logbook: 'LB-482377', ntsa: d(-6), ins: d(150) } }
     ],
@@ -474,8 +477,8 @@ function seedBase() {
       { id:'SH4', name:'Eldoret Highland Grains', phone:'+254 701 334 789', email:'grain@eldorethighland.co.ke', county:'C-Uasin Gishu', source:'Sample account' }
     ],
     operators: [
-      { id:'OO1', name:'Mary Wambui', phone:'+254 715 662 090' },
-      { id:'OO2', name:'Joseph Otieno', phone:'+254 726 118 543' }
+      { id:'OO1', name:'Mary Wambui', phone:'+254 715 662 090', kra:'A009845521Z' },
+      { id:'OO2', name:'Joseph Otieno', phone:'+254 726 118 543', kra:'A010334872F' }
     ],
     dispatchers: [
       { id:'DP1', name:'Faith Wanjiru', phone:'+254 768 120 455', clients:['TK7','TK12'], earned:0 },
@@ -532,10 +535,10 @@ function uid(p) { return p + '-' + Math.random().toString(36).slice(2, 7).toUppe
 function digits(s) { return String(s || '').replace(/\D/g, '').slice(-9); }
 
 // ================= STATE (saved in this browser) =================
-const STORE_KEY = 'mizigohub-demo-v3';
+const STORE_KEY = 'mizigohub-demo-v4';
 let S = null;
 function loadState() {
-  try { const raw = localStorage.getItem(STORE_KEY); if (raw) { const s = JSON.parse(raw); if (s && s.version === 3) return s; } } catch (e) {}
+  try { const raw = localStorage.getItem(STORE_KEY); if (raw) { const s = JSON.parse(raw); if (s && s.version === 4) return s; } } catch (e) {}
   return seedData();
 }
 function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) {} }
@@ -556,8 +559,36 @@ function rawKm(a1, o1, a2, o2) {
 function km(aId, bId) { const a = place(aId), b = place(bId); const d = rawKm(a.lat, a.lng, b.lat, b.lng) * 1.2; return Math.max(5, Math.round(d / 5) * 5); }
 
 // ================= COMPLIANCE ENGINE =================
+// Articulated rigs: the prime mover and the trailer each have their own registration and logbook.
+const TRAILER_TYPES = ['OPN30', 'TIP30', 'C20', 'C40', 'TNK36', 'CUR28', 'REF30', 'SKL40', 'LOW60', 'BLK30', 'LPG20', 'CAR8'];
+const hasTrailer = (t) => TRAILER_TYPES.includes(t.type);
+// The account that claims the truck: the fleet company or the owner-operator, with its KRA PIN.
+function truckAccount(t) {
+  if (t.owner === 'IND') { const o = S.operators.find((x) => x.id === t.ownerId) || {}; return { name: o.name || t.ownerName || 'Owner', kra: o.kra || '' }; }
+  const c = S.companies.find((x) => x.id === t.owner) || {}; return { name: c.name || 'Fleet', kra: c.kra || '' };
+}
+// Ownership check. The NTSA copy of records (eCitizen, KES 550) shows the registered owner's name and KRA PIN;
+// we compare that PIN with the PIN on the MizigoHub account (itself confirmed with the KRA PIN checker and BRS).
+// rec/trec hold the demo NTSA result for the truck and trailer; none means the record matches the account.
+function ownership(t) {
+  const acct = truckAccount(t), docs = t.docs || {};
+  const parts = [{ what: 'Truck', reg: t.reg, rec: t.rec }];
+  if (hasTrailer(t)) parts.push({ what: 'Trailer', reg: docs.tlogbook || '', rec: t.trec });
+  const leaseOk = docs.lease && daysUntil(docs.lease) >= 0;
+  const out = parts.map((p) => {
+    const r = Object.assign({ name: acct.name, kra: acct.kra }, p.rec || {});
+    if (!p.reg) return { ...p, state: 'none', ok: false, text: 'Trailer plate not added yet' };
+    if (!acct.kra) return { ...p, state: 'nopin', ok: false, text: 'Add your KRA PIN so we can match the owner' };
+    if (r.kra === acct.kra) return { ...p, state: r.joint ? 'joint' : 'match', ok: true, text: r.joint ? 'Owned jointly with ' + r.joint + ' (on loan). Your KRA PIN matches.' : 'Registered to ' + r.name + '. KRA PIN ' + r.kra + ' matches.' };
+    if (leaseOk) return { ...p, state: 'lease', ok: true, text: 'Registered to ' + r.name + ' (' + r.kra + '). Leased to you until ' + niceDate(docs.lease) + '.' };
+    return { ...p, state: 'other', ok: false, text: 'Registered to ' + r.name + ' (KRA PIN ' + r.kra + '), not ' + acct.name + '. Needs a lease or the owner\'s authority letter.' };
+  });
+  return { acct, parts: out, other: out.some((x) => x.state === 'other' || x.state === 'lease'), bad: out.filter((x) => !x.ok && x.state !== 'none') };
+}
 function requiredDocs(t) {
   const req = ['logbook', 'ntsa', 'ins', 'git'];
+  if (hasTrailer(t)) req.splice(1, 0, 'tlogbook');
+  if (ownership(t).other) req.push('lease');
   if (t.owner === 'IND') req.push('gc');
   if (t.licence === 'TRANSIT' || t.licence === 'DUAL') req.push('c28', 'comesa');
   if (t.type === 'TNK36' || t.type === 'LPG20') req.push('epra', 'nema');
@@ -568,7 +599,7 @@ function requiredDocs(t) {
 function docState(t, key) {
   const v = (t.docs || {})[key];
   if (!v) return { key, state: 'missing', label: 'Missing' };
-  if (key === 'logbook') return { key, state: 'ok', label: 'On file (' + v + ')' };
+  if (key === 'logbook' || key === 'tlogbook') return { key, state: 'ok', label: 'On file (' + v + ')' };
   const n = daysUntil(v);
   if (n < 0) return { key, state: 'expired', label: 'Expired ' + niceDate(v) };
   if (n <= 30) return { key, state: 'expiring', label: 'Expires in ' + n + ' d' };
@@ -578,13 +609,15 @@ function docState(t, key) {
 function compliance(t) {
   const docs = requiredDocs(t).map((k) => docState(t, k));
   const bad = (k) => { const d = docs.find((x) => x.key === k); return d && (d.state === 'missing' || d.state === 'expired'); };
-  const coreBad = ['logbook', 'ntsa', 'ins', 'git', 'epra', 'nema', 'dvs', 'abn', 'gc'].filter(bad);
+  const coreBad = ['logbook', 'tlogbook', 'lease', 'ntsa', 'ins', 'git', 'epra', 'nema', 'dvs', 'abn', 'gc'].filter(bad);
   const transitBad = ['c28', 'comesa'].filter(bad);
   let lic = t.licence, note = '';
   if (t.licence === 'DUAL' && transitBad.length) { lic = 'LOCAL'; note = 'Transit papers expired — automatically limited to local loads until renewed.'; }
   const dIssues = driverIssues(driverOf(t));
+  const own = ownership(t);
+  if (own.bad.some((x) => x.state === 'nopin')) coreBad.push('nopin');
   const blocked = coreBad.length > 0 || (t.licence === 'TRANSIT' && transitBad.length > 0) || t.suspended || dIssues.length > 0;
-  const reasons = [...coreBad, ...(t.licence === 'TRANSIT' ? transitBad : [])].map((k) => DOCS[k].name).concat(dIssues.map((x) => 'Driver ' + x));
+  const reasons = [...coreBad, ...(t.licence === 'TRANSIT' ? transitBad : [])].map((k) => k === 'nopin' ? 'Owner KRA PIN not added' : k === 'lease' ? own.parts.filter((x) => x.state === 'other').map((x) => x.what + ' owner does not match your KRA PIN').join(', ') || DOCS.lease.name : DOCS[k].name).concat(dIssues.map((x) => 'Driver ' + x));
   if (t.suspended) reasons.push('Suspended by admin');
   const expiring = docs.filter((d) => d.state === 'expiring');
   return { docs, lic, note, blocked, reasons, expiring };
@@ -604,6 +637,8 @@ function driverIssues(d) {
 // Live system: WhatsApp Business (Cloud API) template message out, media webhook in, OCR + registry checks.
 const REQ_DOCS = {
   logbook: { look: 'the vehicle logbook (first page, showing the number plate)', reg: 'NTSA logbook records (eCitizen)', valid: 'logbook' },
+  tlogbook:{ look: 'the trailer logbook (showing the Z plate and the owner)', reg: 'NTSA logbook records (eCitizen)', valid: 'trailer' },
+  lease:   { look: 'the signed lease agreement or letter of authority from the registered owner, with their KRA PIN', reg: 'the registered owner\'s KRA PIN (iTax PIN checker)', valid: 365 },
   ntsa:    { look: 'the NTSA inspection certificate or windscreen sticker', reg: 'NTSA inspection records', valid: 365 },
   ins:     { look: 'the commercial insurance certificate', reg: 'AKI digital motor certificate (DMVIC)', valid: 365 },
   git:     { look: 'the goods-in-transit insurance certificate', reg: 'the insurer', valid: 365 },
@@ -631,6 +666,7 @@ function reqTarget(r) {
 }
 function reqAsk(r, why) {
   const t = S.trucks.find((x) => x.id === r.truck) || {}, to = reqTarget(r), first = to.name.split(' ')[0];
+  if (r.key === 'lease') { const o = ownership(t).parts.find((x) => x.state === 'other'); if (o) return 'Hi ' + first + ', this is MizigoHub. NTSA records show the ' + o.what.toLowerCase() + ' ' + o.reg + ' is ' + o.text.split('. Needs')[0].replace('Registered', 'registered') + ', so ' + t.reg + ' can\u2019t take bookings yet. Please reply here with a photo or PDF of ' + REQ_DOCS.lease.look + '. We check it automatically.'; }
   const subject = r.driver ? 'you can’t be assigned to trips' : 'truck ' + t.reg + ' can’t take bookings';
   return 'Hi ' + first + ', this is MizigoHub. ' + subject.charAt(0).toUpperCase() + subject.slice(1) + ' because ' + (r.driver ? 'your ' + (r.key === 'drvgc' ? 'Certificate of Good Conduct' : 'driving licence') : 'the ' + reqName(r.key)) + ' is ' + why + '. Please reply here with a clear photo or PDF of ' + REQ_DOCS[r.key].look + '. We check it automatically and unblock ' + (r.driver ? 'you' : 'the truck') + ' straight away.';
 }
@@ -662,19 +698,23 @@ function checkReply(r, kind, file) {
   const t = S.trucks.find((x) => x.id === r.truck) || {}, drv = r.driver ? S.drivers.find((d) => d.id === r.driver) : null, spec = REQ_DOCS[r.key];
   const person = drv ? drv.name : t.owner === 'IND' ? truckOwnerName(t) : null;
   const wrongKey = r.key === 'ins' ? 'git' : r.key === 'git' ? 'ins' : r.key === 'ntsa' ? 'ins' : r.key === 'drvlic' ? 'drvgc' : r.key === 'drvgc' || r.key === 'gc' ? 'drvlic' : 'ntsa';
-  const expiry = spec.valid === 'logbook' ? null : isoDate(addDays(new Date(), spec.valid));
+  const isLb = spec.valid === 'logbook' || spec.valid === 'trailer';
+  const expiry = isLb ? null : isoDate(addDays(new Date(), spec.valid));
+  const own = t.id ? ownership(t) : null, acct = t.id ? truckAccount(t) : {};
   const fileOk = file ? (/^image\//.test(file.type) || file.type === 'application/pdf') : kind !== 'blurry';
   const checks = [
     { label: 'File can be read', ok: fileOk, why: file && !fileOk ? 'That file is not a photo or PDF.' : 'The photo is too blurry to read. Take it again in good light, flat, with all four corners showing.' },
     { label: 'It is the ' + reqName(r.key), ok: kind !== 'wrong', why: 'This looks like the ' + reqName(wrongKey) + ', not the ' + reqName(r.key) + '.' },
     spec.person && person ? { label: 'Name matches ' + person, ok: kind !== 'other', why: 'The name on this document is not ' + person + '.' }
+      : isLb ? { label: 'Owner KRA PIN matches ' + acct.kra, ok: kind !== 'other', why: 'This logbook is registered to another owner, not ' + acct.name + '. If you lease it, send the lease or the owner\'s authority letter.' }
+      : r.key === 'lease' ? { label: 'Signed by the registered owner' + (own && own.parts.find((x) => x.state === 'other') ? ' (' + own.parts.find((x) => x.state === 'other').text.split(' (')[0].replace('Registered to ', '') + ')' : ''), ok: kind !== 'other', why: 'This letter is not signed by the registered owner on the NTSA record.' }
       : { label: 'Number plate matches ' + (t.reg || ''), ok: kind !== 'other', why: 'This document is for a different number plate, not ' + t.reg + '.' },
-    { label: spec.valid === 'logbook' ? 'Logbook number read' : 'Still valid', ok: kind !== 'expired', why: 'This copy expired on ' + niceDate(isoDate(addDays(new Date(), -40))) + '. Send the renewed one.' },
+    { label: spec.valid === 'logbook' ? 'Logbook number read' : spec.valid === 'trailer' ? 'Trailer plate read' : 'Still valid', ok: kind !== 'expired', why: 'This copy expired on ' + niceDate(isoDate(addDays(new Date(), -40))) + '. Send the renewed one.' },
     { label: 'Confirmed with ' + spec.reg, ok: true, why: '' }
   ];
   const fail = checks.findIndex((c) => !c.ok);
   checks.forEach((c, i) => { c.state = fail === -1 || i < fail ? 'ok' : i === fail ? 'bad' : 'skip'; });
-  return { checks, ok: fail === -1, why: fail === -1 ? '' : checks[fail].why, expiry, number: spec.valid === 'logbook' ? 'LB-' + (480000 + Math.floor(Math.random() * 9000)) : null };
+  return { checks, ok: fail === -1, why: fail === -1 ? '' : checks[fail].why, expiry, number: spec.valid === 'logbook' ? 'LB-' + (480000 + Math.floor(Math.random() * 9000)) : spec.valid === 'trailer' ? 'Z' + 'CDEFG'[Math.floor(Math.random() * 5)] + ' ' + (1000 + Math.floor(Math.random() * 8999)) : null };
 }
 function receiveReply(r, kind, file) {
   const label = file ? file.name : (WA_SAMPLES.find(([k]) => k === kind) || [, 'Photo'])[1];
@@ -873,13 +913,20 @@ function placeOptions(list, sel) {
 function truckCard(t, extra) {
   const ty = typeById(t.type), drv = driverOf(t), c = compliance(t);
   return `<div class="item"><div class="main">
-      <div class="row"><span class="plate">${esc(t.reg)}</span><b>${esc(ty.name)}</b>${statusPill(t)}${pill('info', LIC[c.lic])}</div>
+      <div class="row"><span class="plate">${esc(t.reg)}</span>${hasTrailer(t) && (t.docs || {}).tlogbook ? `<span class="plate" title="Trailer">${esc(t.docs.tlogbook)}</span>` : ''}<b>${esc(ty.name)}</b>${statusPill(t)}${pill('info', LIC[c.lic])}</div>
       <span class="small mute">${esc(truckOwnerName(t))} · at ${esc(pname(t.loc))} · ${t.owner === 'IND' ? 'Owner drives' : drv ? 'Driver: ' + esc(drv.name) : 'No driver assigned'}</span>
       ${c.note ? `<span class="small" style="color:var(--warn)">${esc(c.note)}</span>` : ''}
       ${c.blocked && c.reasons.length ? `<span class="small" style="color:var(--bad)">Can't be booked: ${esc(c.reasons.join(', '))}</span>` : ''}
       ${(() => { const rq = reqsForTruck(t.id); return rq.length && me().role !== 'SHIPPER' ? `<span class="small">\uD83D\uDCF2 Asked on WhatsApp: ${rq.map((r) => `<button type="button" class="linkbtn" data-act="wachat" data-id="${r.id}">${esc(reqName(r.key))}</button>`).join(', ')}</span>` : ''; })()}
+      ${me().role !== 'SHIPPER' ? ownLine(t) : ''}
       ${docPills(t)}
     </div><div class="side">${extra || ''}</div></div>`;
+}
+function ownLine(t) {
+  const o = ownership(t), shown = o.parts.filter((x) => x.state !== 'none');
+  if (!shown.length) return '';
+  const bad = shown.some((x) => !x.ok);
+  return `<span class="small" style="color:${bad ? 'var(--bad)' : 'var(--ok)'}">${bad ? '\u2717' : '\u2713'} Owner check (NTSA records): ${shown.map((x) => esc(x.what + ' ' + x.reg + ': ' + x.text)).join(' \u00B7 ')}</span>`;
 }
 function stepsHtml(stage) {
   return `<div class="steps">${STAGES.map((s, i) => `<div class="${i + 1 < stage ? 'done' : i + 1 === stage ? 'now' : ''}">${i + 1}. ${esc(s)}</div>`).join('')}</div>`;
@@ -1116,7 +1163,7 @@ VIEWS.fleet = function () {
   const expiring = trucks.filter((t) => compliance(t).expiring.length).length;
   const pd = ui.phoneDriver && drivers.find((d) => d.id === ui.phoneDriver) ? ui.phoneDriver : (drivers[0] || {}).id;
   return `<div class="stack-l">
-    <div class="row between"><div><h1 style="font-size:30px">${esc(co.name)}</h1><p class="mute">Manager: ${esc(co.manager)} · ${esc(co.phone)}</p></div></div>
+    <div class="row between"><div><h1 style="font-size:30px">${esc(co.name)}</h1><p class="mute">Manager: ${esc(co.manager)} · ${esc(co.phone)} · KRA PIN ${esc(co.kra || 'not added')}${co.brs ? ' · BRS ' + esc(co.brs) : ''}</p></div></div>
     ${alerts.map((b) => `<div class="note bad"><b>Breakdown:</b> ${esc((S.trucks.find((t) => t.id === b.truck) || {}).reg)} near ${esc(b.near)}, ${ago(b.at)}. <button class="btn danger sm" data-act="tab" data-tab="alerts">Handle it</button></div>`).join('')}
     <div class="kpis">${kpi(trucks.length, 'Trucks')}${kpi(trucks.filter((t) => t.status === 'AVAILABLE' && !compliance(t).blocked).length, 'Awaiting cargo')}${kpi(trucks.filter((t) => t.status === 'ON_TRIP').length, 'On a trip')}${kpi(blocked, 'Blocked by documents')}</div>
     ${expiring ? `<p class="note warn">${expiring} truck(s) have documents expiring within 30 days. Renew early so they are not blocked.</p>` : ''}
@@ -1367,8 +1414,8 @@ VIEWS.accounts = function () {
   const row = (a, b) => `<div class="item" style="padding:10px 12px"><div class="main"><b>${a}</b><span class="small mute">${b}</span></div></div>`;
   return `<div class="stack-m"><h1 style="font-size:30px">Accounts</h1><div class="grid2" style="align-items:start">
     ${sec('Shippers', S.shippers.map((x) => row(esc(x.name), esc(x.phone) + ' · ' + esc(x.email || '—') + ' · ' + S.shipments.filter((s) => s.shipper === x.id).length + ' booking(s) · ' + esc(x.source))))}
-    ${sec('Fleet companies', S.companies.map((x) => row(esc(x.name), esc(x.manager) + ' · ' + esc(x.phone) + ' · ' + S.trucks.filter((t) => t.owner === x.id).length + ' trucks')))}
-    ${sec('Owner-operators', S.operators.map((x) => row(esc(x.name), esc(x.phone) + ' · ' + S.trucks.filter((t) => t.ownerId === x.id).length + ' truck(s)')))}
+    ${sec('Fleet companies', S.companies.map((x) => row(esc(x.name), esc(x.manager) + ' · ' + esc(x.phone) + ' · KRA PIN ' + esc(x.kra || 'missing') + (x.brs ? ' · BRS ' + esc(x.brs) : '') + ' · ' + S.trucks.filter((t) => t.owner === x.id).length + ' trucks')))}
+    ${sec('Owner-operators', S.operators.map((x) => row(esc(x.name), esc(x.phone) + ' · KRA PIN ' + esc(x.kra || 'missing') + ' · ' + S.trucks.filter((t) => t.ownerId === x.id).length + ' truck(s)')))}
     ${sec('Drivers', S.drivers.map((x) => row(esc(x.name), esc((S.companies.find((c) => c.id === x.company) || {}).name || '') + ' · ' + esc((S.trucks.find((t) => t.id === x.truck) || {}).reg || 'not paired'))))}
     ${sec('Remote dispatchers', S.dispatchers.map((x) => row(esc(x.name), esc(x.phone) + ' · earned ' + kes(x.earned))))}
     ${sec('Verified roadside partners', S.roadside.map((x) => row(esc(x.name), esc(x.corridor) + ' · ' + esc(x.phone))))}
@@ -1402,8 +1449,9 @@ function docsModal(id) {
   const keys = requiredDocs(t);
   modal(`<form id="docsForm" data-id="${t.id}" class="stack-m"><div class="row between"><h2>Documents · <span class="plate">${esc(t.reg)}</span></h2><button type="button" class="btn ghost sm" data-act="close">✕</button></div>
     <p class="small mute">Enter the logbook number and each document's expiry date. In the live system the date is read from the uploaded photo or PDF and checked against NTSA, KRA and the insurer automatically.</p>
+    ${(() => { const o = ownership(t); return `<div class="note ${o.parts.some((x) => !x.ok && x.state !== 'none') ? 'bad' : 'ok'} small" style="display:grid;gap:4px"><b>Owner check · ${esc(o.acct.name)} · KRA PIN ${esc(o.acct.kra || 'not added')}</b>${o.parts.map((x) => `<span>${esc(x.what)} ${esc(x.reg || '')}: ${esc(x.text)}</span>`).join('')}<span class="xs">We buy the NTSA copy of records for each plate (eCitizen, KES 550). It shows the registered owner's name and KRA PIN, which must match this account. Trucks on a bank loan show the bank as joint owner, which is fine. A leased truck or trailer needs the lease or the owner's authority letter.</span></div>`; })()}
     <div class="field"><label for="dLic">Licence type</label><select id="dLic">${Object.entries(LIC).map(([k, l]) => `<option value="${k}" ${t.licence === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
-    <div class="grid2">${Object.keys(DOCS).map((k) => `<div class="field ${keys.includes(k) ? '' : 'hidden'}" data-doc="${k}"><label for="d-${k}">${esc(DOCS[k].name)}</label><input id="d-${k}" type="${k === 'logbook' ? 'text' : 'date'}" ${k === 'logbook' ? 'placeholder="Logbook number"' : ''} value="${esc((t.docs || {})[k] || '')}"></div>`).join('')}</div>
+    <div class="grid2">${Object.keys(DOCS).map((k) => `<div class="field ${keys.includes(k) ? '' : 'hidden'}" data-doc="${k}"><label for="d-${k}">${esc(DOCS[k].name)}</label><input id="d-${k}" type="${k === 'logbook' || k === 'tlogbook' ? 'text' : 'date'}" ${k === 'logbook' ? 'placeholder="Logbook number"' : k === 'tlogbook' ? 'placeholder="Trailer plate, e.g. ZF 1234"' : ''} value="${esc((t.docs || {})[k] || '')}"></div>`).join('')}</div>
     <button class="btn pri" type="submit">Save & check automatically</button></form>`);
 }
 function addTruckModal() {
@@ -1412,7 +1460,9 @@ function addTruckModal() {
     <div class="grid2"><div class="field"><label for="tReg">Number plate</label><input id="tReg" placeholder="KDA 123B" maxlength="10" style="text-transform:uppercase"></div>
     <div class="field"><label for="tType">Truck type</label><select id="tType">${TRUCK_TYPES.map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></div>
     <div class="field"><label for="tLic">Licence</label><select id="tLic">${Object.entries(LIC).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></div>
-    <div class="field"><label for="tLoc">Where is it now?</label><select id="tLoc">${placeOptions(COUNTIES.concat(TRANSIT), 'C-Nairobi')}</select></div></div>
+    <div class="field"><label for="tLoc">Where is it now?</label><select id="tLoc">${placeOptions(COUNTIES.concat(TRANSIT), 'C-Nairobi')}</select></div>
+    <div class="field"><label for="tTrl">Trailer plate (for trailers and tankers)</label><input id="tTrl" placeholder="ZF 1234" maxlength="10" style="text-transform:uppercase"></div>
+    <div class="field"><label for="tRec">Demo: NTSA owner record shows</label><select id="tRec"><option value="mine">Your name and KRA PIN</option><option value="bank">You and a bank (truck on a loan)</option><option value="other">Someone else</option></select></div></div>
     ${s.role === 'FLEET' ? `<div class="field"><label for="tDrv">New driver for this truck (optional)</label><input id="tDrv" placeholder="Driver's full name"></div><div class="field"><label for="tDrvPh">Driver's phone</label><input id="tDrvPh" type="tel" placeholder="07xx xxx xxx"></div>` : ''}
     <p id="tErr" class="note bad small hidden"></p>
     <p class="small mute">New trucks start blocked until their documents are added and pass the automatic check.</p>
@@ -1462,6 +1512,7 @@ function syncAuth() {
   document.getElementById('signupForm').classList.toggle('hidden', ui.authMode !== 'SIGNUP' || sa);
   document.getElementById('loginForm').classList.toggle('hidden', ui.authMode !== 'LOGIN' || sa);
   document.getElementById('suCompanyWrap').classList.toggle('hidden', role !== 'DRIVER');
+  document.getElementById('suKraWrap').classList.toggle('hidden', role !== 'FLEET' && role !== 'OWNER_OPERATOR');
   document.getElementById('suCompany').innerHTML = S.companies.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
   let box = document.getElementById('saBox');
   if (sa && !box) { box = document.createElement('div'); box.id = 'saBox'; box.className = 'note warn stack-s'; box.innerHTML = '<b>Demo mode:</b> the platform owner enters without a password.<br><button class="btn pri" type="button" data-act="demo" data-role="SUPER_ADMIN">Enter Super Admin</button><br><span class="tiny">In the live system this account needs a password, 2FA and an approved device.</span>'; document.getElementById('loginForm').after(box); }
@@ -1479,13 +1530,14 @@ function signup(e) {
   let msg = '';
   if (name.length < 2) msg = 'Please enter your name.';
   else if (digits(phone).length < 9) msg = 'Please enter a valid phone number, e.g. 0712 345 678.';
+  else if ((role === 'FLEET' || role === 'OWNER_OPERATOR') && !/^[AP]\d{9}[A-Z]$/.test(v('suKra').toUpperCase())) msg = 'Enter your KRA PIN: a letter, 9 digits and a letter, like P051234567X.';
   else if (pin.length < 4) msg = 'Your PIN or password needs at least 4 characters.';
   else if (!document.getElementById('suTerms').checked) msg = 'Please accept the Terms to continue.';
   else if (accountsFor(role).some((a) => digits(a.phone) === digits(phone))) msg = 'That phone number already has an account. Please log in.';
   err.textContent = msg; err.classList.toggle('hidden', !msg);
   if (msg) return;
   const id = uid(role.slice(0, 2));
-  const base = { id, name, phone, email, pin };
+  const base = { id, name, phone, email, pin, kra: v('suKra').toUpperCase() || undefined };
   if (role === 'SHIPPER') S.shippers.unshift({ ...base, county: 'C-Nairobi', source: 'Signed up' });
   if (role === 'FLEET') S.companies.push({ ...base, manager: name, base: 'C-Nairobi' });
   if (role === 'OWNER_OPERATOR') S.operators.push(base);
@@ -1670,10 +1722,16 @@ document.addEventListener('submit', (e) => {
   if (f.id === 'truckForm') {
     const reg = v('tReg').trim().toUpperCase().replace(/\s+/g, ' ');
     const err = document.getElementById('tErr');
-    const msg = !/^K[A-Z]{2} ?\d{3}[A-Z]?$/.test(reg) ? 'Enter a Kenyan plate like KDA 123B.' : S.trucks.some((t) => t.reg.replace(' ', '') === reg.replace(' ', '')) ? 'That plate is already registered.' : '';
+    const trlIn = v('tTrl').trim().toUpperCase();
+    const msg = !/^K[A-Z]{2} ?\d{3}[A-Z]?$/.test(reg) ? 'Enter a Kenyan plate like KDA 123B.' : trlIn && !/^Z[A-Z] ?\d{3,4}[A-Z]?$/.test(trlIn) ? 'Trailer plates start with Z, like ZF 1234.' : S.trucks.some((t) => t.reg.replace(' ', '') === reg.replace(' ', '')) ? 'That plate is already registered.' : '';
     err.textContent = msg; err.classList.toggle('hidden', !msg); if (msg) return;
     const s = me();
     const t = { id: uid('TK'), reg, type: v('tType'), licence: v('tLic'), loc: v('tLoc'), status: 'AVAILABLE', docs: {} };
+    const trl = v('tTrl').trim().toUpperCase().replace(/\s+/g, ' ');
+    if (trl && hasTrailer(t)) t.docs.tlogbook = trl;
+    const recSel = v('tRec');
+    if (recSel === 'bank') t.rec = t.trec = { joint: 'KCB Bank Kenya Ltd' };
+    if (recSel === 'other') t.rec = { name: 'Daniel Mutiso Kyalo', kra: 'A007219034H' };
     if (s.role === 'FLEET') t.owner = s.id; else { t.owner = 'IND'; t.ownerId = s.id; t.ownerName = s.name; }
     S.trucks.unshift(t);
     if (s.role === 'FLEET' && v('tDrv').trim()) S.drivers.push({ id: uid('DR'), name: v('tDrv').trim(), phone: v('tDrvPh').trim(), company: s.id, truck: t.id, licence: 'CE', licExp: isoDate(addDays(new Date(), 365)) });
