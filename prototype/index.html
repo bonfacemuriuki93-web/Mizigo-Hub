@@ -1142,8 +1142,9 @@ function advance(sp, label) {
   if (sp.stage === 2) {
     sp.log.push('Loaded & gate-out — 70% of truck share released: ' + kes(s.advance));
     addPayout(sp, 'ADV', s.advance);
-    if (sp.dispatcher) { const dp = S.dispatchers.find((x) => x.id === sp.dispatcher); if (dp) dp.earned += s.dispatcher; sp.log.push('Dispatcher paid 3.5% in full: ' + kes(s.dispatcher)); }
-    if (sp.agent) { const ag = S.dispatchers.find((x) => x.id === sp.agent), fee = Math.round(sp.price * FEES.agent); if (ag) ag.earned += fee; sp.log.push('Freight agent fee (2%, paid by the shipper) released: ' + kes(fee)); }
+    if (sp.dispatcher) { const dp = S.dispatchers.find((x) => x.id === sp.dispatcher); if (dp) { const w = Math.round(s.dispatcher * TAX.wht); dp.earned += s.dispatcher - w; kraRemit({ type: 'WHT', payee: dp.name, pin: dp.kra || 'Not on file', base: s.dispatcher, amount: w, ref: sp.pass + ' · dispatcher' }); } sp.log.push('Dispatcher paid 3.5%: ' + kes(s.dispatcher) + ' less ' + kes(Math.round(s.dispatcher * TAX.wht)) + ' withholding tax sent to KRA'); }
+    if (sp.agent) { const ag = S.dispatchers.find((x) => x.id === sp.agent), fee = Math.round(sp.price * FEES.agent); if (ag) { const w = Math.round(fee * TAX.wht); ag.earned += fee - w; kraRemit({ type: 'WHT', payee: ag.name, pin: ag.kra || 'Not on file', base: fee, amount: w, ref: sp.pass + ' · agent fee' }); } sp.log.push('Freight agent fee (2%, paid by the shipper) released: ' + kes(fee) + ', less ' + kes(Math.round(fee * TAX.wht)) + ' withholding tax sent to KRA'); }
+    { const pf = Math.round(sp.price * FEES.platform); kraRemit({ type: 'VAT', payee: 'MizigoHub', pin: 'MizigoHub PIN', base: pf, amount: Math.round(pf * TAX.vat), ref: sp.pass + ' · platform fee' }); }
   } else if (sp.stage === 3) sp.log.push('Arrived at ' + pname(sp.to));
   else if (sp.stage === 4 && isReturn(sp)) {
     sp.podAt = Date.now();
@@ -1261,7 +1262,7 @@ const TABS = {
   DRIVER: [['driver', 'My trip']],
   DISPATCHER: [['desk', 'Matching desk'], ['post', 'Post cargo for a client'], ['earnings', 'My earnings']],
   ACCOUNTANT: [['payouts', 'Payouts']],
-  SUPER_ADMIN: [['overview', 'Overview'], ['leads', 'Pilot sign-ups'], ['trucks', 'Trucks & documents'], ['docreqs', 'Document requests'], ['shipments', 'Shipments'], ['payouts', 'Fleet payouts'], ['accounts', 'Accounts'], ['board', 'Cargo board'], ['alerts', 'Breakdowns'], ['disputes', 'Disputes']]
+  SUPER_ADMIN: [['overview', 'Overview'], ['leads', 'Pilot sign-ups'], ['trucks', 'Trucks & documents'], ['docreqs', 'Document requests'], ['shipments', 'Shipments'], ['payouts', 'Fleet payouts'], ['kra', 'Tax to KRA'], ['accounts', 'Accounts'], ['board', 'Cargo board'], ['alerts', 'Breakdowns'], ['disputes', 'Disputes']]
 };
 const ui = { tab: null, book: null, boardMode: 'ALL', truckFilter: 'ALL', deskPost: null, phoneDriver: null, otp: null, authMode: 'SIGNUP' };
 const me = () => S.session || {};
@@ -1973,23 +1974,33 @@ VIEWS.docreqs = function () {
 // Fleet trucks: money released from escrow waits for the company's accountant, who checks the trip evidence and
 // approves payment to the company's bank or Paybill on file. Owner-operators are paid to M-Pesa straight away.
 const PAYOUT_AUTO_HOURS = 72;
+// Taxes. Rates are working assumptions to confirm with a Kenyan tax adviser before launch: 5% withholding on payments made through a
+// digital marketplace (Income Tax Act, as amended 2023) and 16% VAT on MizigoHub's own fee. Everything withheld is paid to KRA automatically.
+const TAX = { wht: 0.05, vat: 0.16, whtVat: 0.02 };
+const KRA_TYPE = { WHT: 'Withholding income tax', VAT: 'VAT on MizigoHub fee' };
+function kraRemit(o) { S.kra = S.kra || []; const r = { id: uid('KRA'), at: Date.now(), prn: 'PRN' + Math.floor(1e9 + Math.random() * 9e9), cert: 'WHT-' + Math.floor(100000 + Math.random() * 900000), ...o }; S.kra.unshift(r); return r; }
+function payeeInfo(p) { const c = p.company ? S.companies.find((x) => x.id === p.company) : null, o = p.owner ? (S.operators || []).find((x) => x.id === p.owner) : null; const a = c || o || {}; return { name: a.name || 'Payee', pin: a.kra || a.pin || 'Not on file' }; }
+function remitWht(p) { if (p.kra || !whtOf(p)) return; p.wht = whtOf(p); const w = payeeInfo(p); const r = kraRemit({ type: 'WHT', payee: w.name, pin: w.pin, base: p.amount, amount: p.wht, ref: p.pass + ' · ' + p.id }); p.kra = r.id; p.cert = r.cert; }
+function whtOf(p) { return p.wht != null ? p.wht : Math.round(p.amount * TAX.wht); }
+function payNet(p) { return p.amount - whtOf(p); }
 const PART_LABEL = { ADV: '70% at loading', BAL: '30% on delivery', RET: '30% after empty return', CXL: 'Cancellation fee (loading rejected without grounds)' };
 function addPayout(sp, part, amount) {
   const t = S.trucks.find((x) => x.id === sp.truck); if (!t || !amount) return;
   S.payouts = S.payouts || [];
   const fleet = t.owner !== 'IND';
   S.payouts.unshift({ id: uid('PO'), sp: sp.id, pass: sp.pass, route: pname(sp.from) + ' → ' + pname(sp.to), reg: t.reg, company: fleet ? t.owner : null, owner: fleet ? null : t.ownerId,
-    part, amount, evidence: part === 'ADV' ? 'Loading and gate-out confirmed on the truck device' : part === 'BAL' ? 'ePOD signed by the receiver' : part === 'CXL' ? 'Dispute ' + (sp.dispute || '') + ': rejection ruled unfounded' : 'Depot EIR ' + (sp.eir || ''),
+    part, amount, wht: Math.round(amount * TAX.wht), evidence: part === 'ADV' ? 'Loading and gate-out confirmed on the truck device' : part === 'BAL' ? 'ePOD signed by the receiver' : part === 'CXL' ? 'Dispute ' + (sp.dispute || '') + ': rejection ruled unfounded' : 'Depot EIR ' + (sp.eir || ''),
     status: fleet ? 'AWAITING' : 'PAID', at: Date.now(), paidAt: fleet ? null : Date.now(), ref: fleet ? null : 'MPESA-' + Math.random().toString(36).slice(2, 10).toUpperCase(), by: fleet ? null : 'Automatic (owner-operator)' });
+  if (!fleet) remitWht(S.payouts[0]);
 }
 function payAcct(co) { const p = co.payout || {}; return p.method ? p.method + ' · ' + p.acct : 'No payout account on file'; }
 function syncPayouts() {
-  (S.payouts || []).forEach((p) => { if (p.status === 'AWAITING' && Date.now() - p.at > PAYOUT_AUTO_HOURS * 36e5) { p.status = 'PAID'; p.paidAt = Date.now(); p.ref = 'MZP-' + Math.floor(100000 + Math.random() * 900000); p.by = 'Automatic after ' + PAYOUT_AUTO_HOURS + ' h with no answer'; } });
+  (S.payouts || []).forEach((p) => { if (p.status === 'AWAITING' && Date.now() - p.at > PAYOUT_AUTO_HOURS * 36e5) { p.status = 'PAID'; p.paidAt = Date.now(); p.ref = 'MZP-' + Math.floor(100000 + Math.random() * 900000); p.by = 'Automatic after ' + PAYOUT_AUTO_HOURS + ' h with no answer'; remitWht(p); } });
 }
 function myCompanyId() { const s = me(); if (s.role === 'FLEET') return s.id; if (s.role === 'ACCOUNTANT') return (S.accountants.find((a) => a.id === s.id) || {}).company; return null; }
 function payoutsCsv() {
   const co = myCompanyId(), L = (S.payouts || []).filter((p) => !co || p.company === co);
-  const rows = [['Payout', 'Gate pass', 'Route', 'Truck', 'Part', 'Amount (KES)', 'Status', 'Released', 'Paid', 'Reference', 'Approved by', 'Query']].concat(L.map((p) => [p.id, p.pass, p.route, p.reg, PART_LABEL[p.part], p.amount, p.status, new Date(p.at).toLocaleString('en-KE'), p.paidAt ? new Date(p.paidAt).toLocaleString('en-KE') : '', p.ref || '', p.by || '', p.query || '']));
+  const rows = [['Payout', 'Gate pass', 'Route', 'Truck', 'Part', 'Gross (KES)', 'Withholding tax 5% (KES)', 'Net paid (KES)', 'KRA certificate', 'Status', 'Released', 'Paid', 'Reference', 'Approved by', 'Query']].concat(L.map((p) => [p.id, p.pass, p.route, p.reg, PART_LABEL[p.part], p.amount, whtOf(p), payNet(p), p.cert || '', p.status, new Date(p.at).toLocaleString('en-KE'), p.paidAt ? new Date(p.paidAt).toLocaleString('en-KE') : '', p.ref || '', p.by || '', p.query || '']));
   const csv = rows.map((r) => r.map((c) => { const t = String(c ?? ''); return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; }).join(',')).join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' })); a.download = 'mizigohub-payouts-' + isoDate(new Date()) + '.csv';
   document.body.appendChild(a); a.click(); a.remove(); toast('Downloading the payout statement (CSV).');
@@ -2011,11 +2022,19 @@ VIEWS.payouts = function () {
       ${s.role === 'FLEET' ? accts.filter((a) => !a.approved).map((a) => `<p class="note info small">${esc(a.name)} (${esc(a.phone)}, ID ${esc(a.idNo || '?')}) wants to join as your accountant. <button class="btn ok sm" data-act="acctok" data-id="${a.id}">Approve</button></p>`).join('') : ''}</section>` : ''}
     <div class="kpis">${kpi(kes(sum('AWAITING')), 'Waiting for the accountant')}${kpi(kes(sum('QUERIED')), 'Queried')}${kpi(kes(sum('PAID')), 'Paid')}${kpi(L.length, 'Payouts')}</div>
     <div class="list">${L.map((p) => `<div class="item"><div class="main"><div class="row"><span class="mono small mute">${esc(p.pass)}</span><b>${esc(p.route)}</b>${pill(p.status === 'PAID' ? 'ok' : p.status === 'QUERIED' ? 'bad' : 'warn', p.status === 'PAID' ? 'Paid' : p.status === 'QUERIED' ? 'Queried' : 'Waiting for approval')}</div>
-      <span class="small"><span class="plate">${esc(p.reg)}</span> ${esc(PART_LABEL[p.part])} · <b class="money">${kes(p.amount)}</b>${admin ? ' · ' + esc((S.companies.find((c) => c.id === p.company) || {}).name || '') : ''}</span>
-      <span class="small mute">Evidence: ${esc(p.evidence)} · released ${ago(p.at)}${p.status === 'PAID' ? ' · paid ' + ago(p.paidAt) + ', ref ' + esc(p.ref) + ' · ' + esc(p.by) : p.status === 'AWAITING' ? ' · pays automatically in ' + left(p) + ' h if nobody answers' : ''}</span>
+      <span class="small"><span class="plate">${esc(p.reg)}</span> ${esc(PART_LABEL[p.part])} · <b class="money">${kes(payNet(p))}</b> <span class="mute">(${kes(p.amount)} less ${kes(whtOf(p))} tax)</span>${admin ? ' · ' + esc((S.companies.find((c) => c.id === p.company) || {}).name || '') : ''}</span>
+      <span class="small mute">Evidence: ${esc(p.evidence)} · released ${ago(p.at)}${p.status === 'PAID' ? ' · paid ' + ago(p.paidAt) + ', ref ' + esc(p.ref) + ' · ' + esc(p.by) + (p.cert ? ' · ' + kes(p.wht) + ' withheld and sent to KRA, certificate ' + esc(p.cert) : '') : p.status === 'AWAITING' ? ' · pays automatically in ' + left(p) + ' h if nobody answers' : ''}</span>
       ${p.query ? `<span class="small" style="color:var(--bad)">Query: ${esc(p.query)}</span>` : ''}</div>
       <div class="side">${acct && p.status !== 'PAID' ? `<button class="btn ok sm" data-act="payok" data-id="${p.id}">Approve &amp; pay</button>${p.status === 'AWAITING' ? `<button class="btn ghost sm" data-act="payq" data-id="${p.id}">Query</button>` : ''}` : ''}</div></div>`).join('') || '<p class="empty">No payouts yet. They appear when a truck is loaded and when it delivers.</p>'}</div>
-    <p class="small mute">Rules: only the accountant can approve. Money goes only to the account on file, and changing it needs both the fleet manager and the accountant. A query pauses the payout and alerts MizigoHub. Anything not answered in ${PAYOUT_AUTO_HOURS} h is paid automatically, so trucks are never left waiting.</p></div>`;
+    <p class="small mute">Tax: ${Math.round(TAX.wht * 100)}% withholding tax is held from every payout and sent to KRA through iTax automatically when the payout is paid. You get a certificate for each, and the CSV shows gross, tax and net. Rules: only the accountant can approve. Money goes only to the account on file, and changing it needs both the fleet manager and the accountant. A query pauses the payout and alerts MizigoHub. Anything not answered in ${PAYOUT_AUTO_HOURS} h is paid automatically, so trucks are never left waiting.</p></div>`;
+};
+VIEWS.kra = function () {
+  const L = S.kra || [], sum = (t) => L.filter((x) => x.type === t).reduce((a, x) => a + x.amount, 0);
+  return `<div class="stack-m"><div class="row between"><div><h1 style="font-size:30px">Tax sent to KRA</h1><p class="mute">Every shilling of tax is held at payment and sent to KRA automatically through iTax. Nothing waits for month end.</p></div><button class="btn dk sm" data-act="kracsv">Download ledger (CSV)</button></div>
+    <div class="kpis">${kpi(kes(sum('WHT')), 'Withholding tax remitted')}${kpi(kes(sum('VAT')), 'VAT on MizigoHub fees')}${kpi(kes(sum('WHT') + sum('VAT')), 'Total sent to KRA')}${kpi(L.length, 'Remittances')}</div>
+    <section class="card stack-s"><h3>What is taxed</h3><ul class="small stack-s" style="padding-left:18px"><li><b>Fleets, owner-operators, dispatchers and freight agents:</b> ${Math.round(TAX.wht * 100)}% withholding tax on each payment they receive. They get a certificate to set against their own return.</li><li><b>MizigoHub's ${Math.round(FEES.platform * 100)}% fee:</b> ${Math.round(TAX.vat * 100)}% VAT, paid to KRA when the truck loads.</li><li><b>Drivers:</b> they are fleet employees, so the fleet runs their PAYE. MizigoHub does not pay them.</li><li><b>Withholding VAT (${Math.round(TAX.whtVat * 100)}%):</b> only applies if KRA appoints MizigoHub as a withholding VAT agent. Switched off for now.</li></ul>
+    <p class="xs mute">These rates are working assumptions. Have a Kenyan tax adviser confirm them before launch, because Finance Acts change them often.</p></section>
+    <div class="list">${L.map((x) => `<div class="item"><div class="main"><div class="row"><b>${esc(x.payee)}</b>${pill('ok', 'Sent to KRA')} <span class="small mute">${esc(KRA_TYPE[x.type])}</span></div><span class="small">${kes(x.amount)} on ${kes(x.base)} · PIN ${esc(x.pin)} · ${esc(x.ref)}</span><span class="small mute">iTax ${esc(x.prn)}${x.type === 'WHT' ? ' · certificate ' + esc(x.cert) : ''} · ${ago(x.at)}</span></div></div>`).join('') || '<p class="empty">Nothing yet. Tax lines appear when trucks load and payouts are paid.</p>'}</div></div>`;
 };
 // ================= PILOT SIGN-UPS (Phase 1 concierge) =================
 const PAPERS = [['logbook', 'Logbook'], ['ntsa', 'NTSA inspection'], ['ins', 'Commercial insurance'], ['git', 'Goods-in-transit cover'], ['c28', 'KRA transit licence (C28, cross-border only)'], ['gc', 'Driver Good Conduct']];
@@ -2310,7 +2329,8 @@ document.addEventListener('click', (e) => {
     case 'docs': return docsModal(id);
     case 'wachat': return waModal(id);
     case 'paycsv': return payoutsCsv();
-    case 'payok': { const p = S.payouts.find((x) => x.id === id); p.status = 'PAID'; p.paidAt = Date.now(); p.ref = 'MZP-' + Math.floor(100000 + Math.random() * 900000); p.by = me().name; refresh(); return toast(kes(p.amount) + ' approved and sent to ' + payAcct(S.companies.find((c) => c.id === p.company)) + '.'); }
+    case 'kracsv': { const rows = [['Type', 'Payee', 'KRA PIN', 'Base (KES)', 'Tax (KES)', 'iTax reference', 'Certificate', 'Date', 'Job']].concat((S.kra || []).map((x) => [KRA_TYPE[x.type], x.payee, x.pin, x.base, x.amount, x.prn, x.type === 'WHT' ? x.cert : '', new Date(x.at).toLocaleString('en-KE'), x.ref])); const csv = rows.map((r) => r.map((c) => '"' + String(c ?? '').replace(/"/g, '""') + '"').join(',')).join('\r\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' })); a.download = 'mizigohub-kra-ledger-' + isoDate(new Date()) + '.csv'; document.body.appendChild(a); a.click(); a.remove(); return toast('Downloading the KRA ledger.'); }
+    case 'payok': { const p = S.payouts.find((x) => x.id === id); p.status = 'PAID'; p.paidAt = Date.now(); p.ref = 'MZP-' + Math.floor(100000 + Math.random() * 900000); p.by = me().name; remitWht(p); refresh(); return toast(kes(payNet(p)) + ' sent to ' + payAcct(S.companies.find((c) => c.id === p.company)) + '. ' + kes(p.wht) + ' tax sent to KRA.'); }
     case 'payq': return modal(`<form id="payqForm" data-id="${id}" class="stack-m"><div class="row between"><h2>Query this payout</h2><button type="button" class="btn ghost sm" data-act="close">\u2715</button></div><div class="field"><label for="pqWhy">What is wrong?</label><textarea id="pqWhy" rows="3" placeholder="e.g. Wrong truck, or the receiver says 2 bags were short"></textarea></div><p id="pqErr" class="note bad small hidden"></p><button class="btn danger" type="submit">Pause and send query</button></form>`);
     case 'paychg': { const co = S.companies.find((c) => c.id === myCompanyId()); return modal(`<form id="paychgForm" class="stack-m"><div class="row between"><h2>Change payout account</h2><button type="button" class="btn ghost sm" data-act="close">\u2715</button></div><p class="small mute">Now: ${esc(payAcct(co))}. The change takes effect only after the ${me().role === 'FLEET' ? 'accountant' : 'fleet manager'} confirms it.</p><div class="field"><label for="pcM">Pay to</label><select id="pcM"><option>Bank (Equity)</option><option>Bank (KCB)</option><option>Bank (NCBA)</option><option>Bank (Co-op)</option><option>M-Pesa Paybill</option></select></div><div class="field"><label for="pcA">Account or Paybill number</label><input id="pcA" inputmode="numeric"></div><p class="xs mute">The account must be in the company's name (checked against the KRA PIN). A bank letter or Paybill certificate is asked for on WhatsApp.</p><button class="btn pri" type="submit">Request change</button></form>`); }
     case 'paychgok': { const co = S.companies.find((c) => c.id === myCompanyId()); co.payout = { method: co.payoutChange.method, acct: co.payoutChange.acct }; delete co.payoutChange; refresh(); return toast('Payout account changed. Both the manager and the accountant confirmed.'); }
