@@ -127,6 +127,9 @@ main.app{padding:24px 0 60px}
 .truck .a{font-size:13px;font-weight:600}
 .truck .rec{position:absolute;top:10px;right:10px}
 .wa{border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#EFE7DD}
+.mailbox{background:#fff;display:grid;gap:8px;padding:12px;max-height:46vh;overflow:auto}
+.mail{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:grid;gap:6px}.mail summary{cursor:pointer;display:grid;gap:2px}
+.mail.them{background:#EEF3FA;justify-self:end;max-width:85%}.mailtxt{white-space:pre-wrap;font-size:14px;line-height:1.45}
 .wahd{background:#075E54;color:#fff;padding:10px 14px;display:grid;gap:2px}.wahd span{font-size:12px;opacity:.85}
 .wabody{display:flex;flex-direction:column;gap:8px;padding:12px;max-height:46vh;overflow:auto}
 .wab{max-width:85%;padding:8px 10px 18px;border-radius:10px;position:relative;font-size:14px;line-height:1.4;box-shadow:0 1px 1px rgba(0,0,0,.08);display:grid;gap:6px}
@@ -456,11 +459,11 @@ function seedBase() {
   let lb = 0;
   const allDocs = (n, extra) => Object.assign({ logbook: 'LB-' + (480213 + 37 * ++lb), ntsa: d(n), ins: d(n + 40), git: d(n + 90) }, extra || {});
   return {
-    version: 5,
+    version: 6,
     companies: [
-      { id:'CO-RVH', name:'Rift Valley Hauliers Ltd', manager:'James Kariuki', phone:'+254 711 402 118', base:'C-Nakuru', kra:'P051478236K', brs:'PVT-RJU7K2LQ', mgrId:'21550983', mgrRole:'Director (BRS)', payout: { method:'Bank (Equity)', acct:'A/C ••••4471' } },
-      { id:'CO-MCL', name:'Mombasa Coastline Logistics', manager:'Amina Hassan', phone:'+254 722 650 341', base:'C-Mombasa', kra:'P051893320M', brs:'PVT-MCL4D8QX', mgrId:'24409671', mgrRole:'Director (BRS)', payout: { method:'Bank (KCB)', acct:'A/C ••••7710' } },
-      { id:'CO-SBT', name:'Simba Bulk Transporters', manager:'Peter Mwangi', phone:'+254 733 219 870', base:'C-Machakos', kra:'P052116497R', brs:'PVT-SBT9X3AA', mgrId:'27718302', mgrRole:'Operations manager (director\'s authority letter on file)', payout: { method:'M-Pesa Paybill 247247', acct:'Acc ••••0912' } }
+      { id:'CO-RVH', name:'Rift Valley Hauliers Ltd', manager:'James Kariuki', phone:'+254 711 402 118', email:'fleet@riftvalleyhauliers.co.ke', base:'C-Nakuru', kra:'P051478236K', brs:'PVT-RJU7K2LQ', mgrId:'21550983', mgrRole:'Director (BRS)', payout: { method:'Bank (Equity)', acct:'A/C ••••4471' } },
+      { id:'CO-MCL', name:'Mombasa Coastline Logistics', manager:'Amina Hassan', phone:'+254 722 650 341', email:'ops@coastline-logistics.co.ke', base:'C-Mombasa', kra:'P051893320M', brs:'PVT-MCL4D8QX', mgrId:'24409671', mgrRole:'Director (BRS)', payout: { method:'Bank (KCB)', acct:'A/C ••••7710' } },
+      { id:'CO-SBT', name:'Simba Bulk Transporters', manager:'Peter Mwangi', phone:'+254 733 219 870', email:'transport@simbabulk.co.ke', base:'C-Machakos', kra:'P052116497R', brs:'PVT-SBT9X3AA', mgrId:'27718302', mgrRole:'Operations manager (director\'s authority letter on file)', payout: { method:'M-Pesa Paybill 247247', acct:'Acc ••••0912' } }
     ],
     trucks: [
       { id:'TK1', axle:'DD', kpa:true, reg:'KDN 305X', type:'SKL', owner:'CO-MCL', licence:'DUAL', loc:'T-Mombasa Port (Kilindini)', status:'AVAILABLE', docs: allDocs(120, { c28: d(200), comesa: d(150), tlogbook: 'ZF 2231', kpa: d(150) }) },
@@ -494,8 +497,8 @@ function seedBase() {
       { id:'SH4', name:'Eldoret Highland Grains', phone:'+254 701 334 789', email:'grain@eldorethighland.co.ke', county:'C-Uasin Gishu', source:'Sample account' }
     ],
     operators: [
-      { id:'OO1', name:'Mary Wambui', phone:'+254 715 662 090', kra:'A009845521Z', idNo:'22983140' },
-      { id:'OO2', name:'Joseph Otieno', phone:'+254 726 118 543', kra:'A010334872F', idNo:'27301954' }
+      { id:'OO1', name:'Mary Wambui', phone:'+254 715 662 090', email:'mary.wambui.trucks@gmail.com', kra:'A009845521Z', idNo:'22983140' },
+      { id:'OO2', name:'Joseph Otieno', phone:'+254 726 118 543', email:'otieno.transport@gmail.com', kra:'A010334872F', idNo:'27301954' }
     ],
     accountants: [
       { id:'AC1', name:'Lucy Wairimu', phone:'+254 722 115 908', email:'accounts@coastline-logistics.co.ke', idNo:'26118450', company:'CO-MCL', approved:true },
@@ -562,10 +565,10 @@ function uid(p) { return p + '-' + Math.random().toString(36).slice(2, 7).toUppe
 function digits(s) { return String(s || '').replace(/\D/g, '').slice(-9); }
 
 // ================= STATE (saved in this browser) =================
-const STORE_KEY = 'mizigohub-demo-v5';
+const STORE_KEY = 'mizigohub-demo-v6';
 let S = null;
 function loadState() {
-  try { const raw = localStorage.getItem(STORE_KEY); if (raw) { const s = JSON.parse(raw); if (s && s.version === 5) return s; } } catch (e) {}
+  try { const raw = localStorage.getItem(STORE_KEY); if (raw) { const s = JSON.parse(raw); if (s && s.version === 6) return s; } } catch (e) {}
   return seedData();
 }
 function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) {} }
@@ -745,6 +748,30 @@ function reqTarget(r) {
   const co = S.companies.find((c) => c.id === t.owner) || {};
   return { name: co.manager || co.name || 'Fleet manager', phone: co.phone || '' };
 }
+// ---- Email alerts (sent alongside every WhatsApp request) ----
+// Drivers sign in on the locked truck device and give no email, so their alerts go to the fleet manager who employs them.
+const DOCS_EMAIL = 'docs@mizigohub.africa';
+function reqMailTo(r) {
+  const t = S.trucks.find((x) => x.id === r.truck) || {};
+  let coId = t.owner;
+  if (r.driver) coId = (S.drivers.find((x) => x.id === r.driver) || {}).company;
+  if (coId === 'IND' || (!r.driver && t.owner === 'IND')) { const o = S.operators.find((x) => x.id === t.ownerId) || {}; return { name: o.name || t.ownerName || 'Owner', email: o.email || '' }; }
+  const co = S.companies.find((c) => c.id === coId) || {};
+  return { name: co.manager || co.name || 'Fleet manager', email: co.email || '', company: co.name };
+}
+function reqMailBody(r, kind, text) {
+  const to = reqMailTo(r), t = S.trucks.find((x) => x.id === r.truck), drv = r.driver ? S.drivers.find((x) => x.id === r.driver) : null;
+  const what = reqName(r.key) + (drv ? ' for driver ' + drv.name : t ? ' for ' + t.reg : '');
+  const subject = kind === 'request' ? 'Action needed: ' + what : kind === 'reminder' ? 'Reminder: ' + what + ' still needed' : kind === 'verified' ? 'Verified: ' + what : kind === 'review' ? 'Passed to our team: ' + what : kind === 'closed' ? 'No longer needed: ' + what : 'Please resend: ' + what;
+  const how = 'To send it, reply to this email with the photo or PDF attached, use the secure upload link below, or reply on WhatsApp. We run the same checks whichever way it comes in.';
+  const body = 'Dear ' + to.name.split(' ')[0] + ',\n\n' + (drv && kind === 'request' ? 'This is about your driver ' + drv.name + ' (' + (t ? t.reg : 'no truck paired') + '). ' : '') + text + (kind === 'request' || kind === 'reminder' || kind === 'rejected' ? '\n\n' + how : '') + '\n\nMizigoHub Documents team';
+  return { id: uid('EM'), kind, to: to.email, name: to.name, subject, body, at: Date.now() };
+}
+function sendReqMail(r, kind, text) {
+  const m = reqMailBody(r, kind, text); r.mail = r.mail || [];
+  if (!m.to) { m.failed = 'No email on file'; }
+  r.mail.push(m); return m;
+}
 function reqAsk(r, why) {
   const t = S.trucks.find((x) => x.id === r.truck) || {}, to = reqTarget(r), first = to.name.split(' ')[0];
   if (r.key === 'natid' || r.key === 'oid') { const who = r.driver ? S.drivers.find((x) => x.id === r.driver) : operatorOf(t); const bad = idChecks(who, r.driver ? 'driver' : 'owner').filter((c) => !c.ok); return 'Hi ' + first + ', this is MizigoHub. Your details don\u2019t match across records (' + bad.map((c) => c.src + ': ' + c.note).join('; ') + '), so ' + (r.driver ? 'you can\u2019t be paired with a truck' : t.reg + ' can\u2019t take bookings') + ' yet. Please reply with ' + REQ_DOCS[r.key].look + '. We check it against IPRS automatically.'; }
@@ -772,10 +799,17 @@ function syncDocRequests() {
     if (S.docReqs.some((r) => reqOpen(r) && same(r, n))) return;
     const r = { id: uid('WA'), truck: n.truck || null, driver: n.driver || null, key: n.key, status: 'SENT', tries: 0, at: Date.now(), chat: [] };
     r.chat.push({ from: 'bot', text: reqAsk(r, n.why), at: r.at });
-    if (first) { r.at -= 3 * 36e5; r.chat[0].at = r.at; }
+    sendReqMail(r, 'request', reqAsk(r, n.why).replace(/^Hi [^,]+, this is MizigoHub\. /, ''));
+    if (first) { r.at -= 3 * 36e5; r.chat[0].at = r.at; r.mail[0].at = r.at; }
     S.docReqs.unshift(r);
   });
-  S.docReqs.forEach((r) => { if (reqOpen(r) && !need.some((n) => same(r, n))) { r.status = 'CLOSED'; r.chat.push({ from: 'bot', text: 'Thanks, this paper was updated on the website. Nothing more needed here.', at: Date.now() }); } });
+  // Unanswered requests get an email reminder every 24 h, up to three times, then the case shows as overdue.
+  S.docReqs.forEach((r) => {
+    if (r.status !== 'SENT' && r.status !== 'REJECTED') return;
+    const mails = r.mail || [], last = mails[mails.length - 1], sent = mails.filter((m) => m.kind === 'reminder').length;
+    if (last && !last.failed && sent < 3 && Date.now() - last.at > 24 * 36e5) sendReqMail(r, 'reminder', 'We still need ' + REQ_DOCS[r.key].look + '. Until we get it, ' + (r.driver ? 'the driver can’t be assigned to trips.' : 'the truck can’t take bookings.'));
+  });
+  S.docReqs.forEach((r) => { if (reqOpen(r) && !need.some((n) => same(r, n))) { r.status = 'CLOSED'; r.chat.push({ from: 'bot', text: 'Thanks, this paper was updated on the website. Nothing more needed here.', at: Date.now() }); sendReqMail(r, 'closed', 'The ' + reqName(r.key) + ' was updated on the website, so nothing more is needed for this request.'); } });
 }
 function reqsForTruck(id) { return (S.docReqs || []).filter((r) => (r.truck === id || (r.driver && (S.drivers.find((d) => d.id === r.driver) || {}).truck === id)) && reqOpen(r)); }
 function reqPill(r) { return r.status === 'VERIFIED' ? pill('ok', 'Verified') : r.status === 'REJECTED' ? pill('bad', 'Wrong file — asked again') : r.status === 'REVIEW' ? pill('warn', 'Needs a person to check') : r.status === 'CLOSED' ? pill('info', 'Closed') : pill('warn', 'Waiting for reply'); }
@@ -804,7 +838,7 @@ function checkReply(r, kind, file) {
 }
 function receiveReply(r, kind, file) {
   const label = file ? file.name : (WA_SAMPLES.find(([k]) => k === kind) || [, 'Photo'])[1];
-  r.chat.push({ from: 'them', text: (file && /^image\//.test(file.type) ? '📷 ' : '📄 ') + label, file: true, img: file && /^image\//.test(file.type) ? URL.createObjectURL(file) : null, at: Date.now() });
+  r.chat.push({ from: 'them', via: r.via || 'wa', text: (r.via === 'email' ? '✉️ By email: ' : file && /^image\//.test(file.type) ? '📷 ' : '📄 ') + label, file: true, img: file && /^image\//.test(file.type) ? URL.createObjectURL(file) : null, at: Date.now() });
   r.tries += 1; r.status = 'CHECKING';
   const res = checkReply(r, kind, file);
   r.last = res.checks.map((c) => ({ label: c.label, state: c.state }));
@@ -817,12 +851,15 @@ function receiveReply(r, kind, file) {
     const tt = t || (drv && S.trucks.find((x) => x.id === drv.truck));
     const left = tt ? compliance(tt).reasons : [];
     r.chat.push({ from: 'bot', text: '✅ Verified: ' + reqName(r.key) + (res.expiry ? ', valid to ' + niceDate(res.expiry) : ' ' + res.number) + '. ' + (tt ? (left.length ? tt.reg + ' still needs: ' + left.join(', ') + '. We’ve asked for those too.' : tt.reg + ' is cleared and can take bookings now.') : 'You’re cleared to drive on MizigoHub.'), at: Date.now(), checks: r.last });
+    sendReqMail(r, 'verified', r.chat[r.chat.length - 1].text.replace(/^✅ /, ''));
   } else if (r.tries >= 3) {
     r.status = 'REVIEW';
     r.chat.push({ from: 'bot', text: '❌ ' + res.why + ' After three tries we’ve passed this to the MizigoHub team. Someone will call you today.', at: Date.now(), checks: r.last });
+    sendReqMail(r, 'review', res.why + ' After three tries we’ve passed this to the MizigoHub team. Someone will call you today.');
   } else {
     r.status = 'REJECTED';
     r.chat.push({ from: 'bot', text: '❌ ' + res.why + ' Please send ' + REQ_DOCS[r.key].look + '.', at: Date.now(), checks: r.last });
+    sendReqMail(r, 'rejected', 'We couldn’t accept the file you sent: ' + res.why + ' Please send ' + REQ_DOCS[r.key].look + '.');
   }
   return r;
 }
@@ -1026,7 +1063,7 @@ const TABS = {
   DRIVER: [['driver', 'My trip']],
   DISPATCHER: [['desk', 'Matching desk'], ['earnings', 'My earnings']],
   ACCOUNTANT: [['payouts', 'Payouts']],
-  SUPER_ADMIN: [['overview', 'Overview'], ['leads', 'Pilot sign-ups'], ['trucks', 'Trucks & documents'], ['docreqs', 'WhatsApp documents'], ['shipments', 'Shipments'], ['payouts', 'Fleet payouts'], ['accounts', 'Accounts'], ['board', 'Cargo board'], ['alerts', 'Breakdowns']]
+  SUPER_ADMIN: [['overview', 'Overview'], ['leads', 'Pilot sign-ups'], ['trucks', 'Trucks & documents'], ['docreqs', 'Document requests'], ['shipments', 'Shipments'], ['payouts', 'Fleet payouts'], ['accounts', 'Accounts'], ['board', 'Cargo board'], ['alerts', 'Breakdowns']]
 };
 const ui = { tab: null, book: null, boardMode: 'ALL', truckFilter: 'ALL', deskPost: null, phoneDriver: null, otp: null, authMode: 'SIGNUP' };
 const me = () => S.session || {};
@@ -1478,15 +1515,19 @@ VIEWS.shipments = function () { return `<div class="stack-m"><h1 style="font-siz
 function reqRow(r) {
   const t = S.trucks.find((x) => x.id === r.truck), to = reqTarget(r), last = r.chat[r.chat.length - 1];
   return `<div class="item"><div class="main"><div class="row">${t ? `<span class="plate">${esc(t.reg)}</span>` : ''}<b>${esc(reqName(r.key))}</b>${reqPill(r)}</div>
-    <span class="small mute">WhatsApp to ${esc(to.name)} · ${esc(to.phone)} · sent ${ago(r.at)}${r.tries ? ' · ' + r.tries + ' repl' + (r.tries === 1 ? 'y' : 'ies') : ''}</span>
+    <span class="small mute">WhatsApp to ${esc(to.name)} · ${esc(to.phone)} · ${mailLine(r)} · sent ${ago(r.at)}${r.tries ? ' · ' + r.tries + ' repl' + (r.tries === 1 ? 'y' : 'ies') : ''}</span>
     <span class="small" style="opacity:.8">${esc(last.from === 'bot' ? 'MizigoHub: ' : to.name.split(' ')[0] + ': ')}${esc(last.text.length > 110 ? last.text.slice(0, 110) + '…' : last.text)}</span></div>
     <div class="side"><button class="btn ${reqOpen(r) ? 'pri' : 'ghost'} sm" type="button" data-act="wachat" data-id="${r.id}">Open chat</button></div></div>`;
 }
+function mailLine(r) {
+  const m = (r.mail || [])[0]; if (!m) return 'no email sent';
+  return m.failed ? 'email not sent (no address on file)' : 'email to ' + esc(m.to) + ((r.mail || []).length > 1 ? ' (' + r.mail.length + ' emails)' : '');
+}
 function reqSection(list, intro) {
   const open = list.filter(reqOpen), done = list.filter((r) => !reqOpen(r)).slice(0, 6);
-  return `<section class="stack-m"><div class="row between"><h2>Missing documents on WhatsApp</h2>${open.length ? pill('warn', open.length + ' waiting') : pill('ok', 'Nothing missing')}</div>
+  return `<section class="stack-m"><div class="row between"><h2>Missing documents (WhatsApp and email)</h2>${open.length ? pill('warn', open.length + ' waiting') : pill('ok', 'Nothing missing')}</div>
     <p class="small mute">${intro}</p>
-    <div class="list">${open.map(reqRow).join('') || '<p class="empty">No papers missing. When one is, we ask for it on WhatsApp automatically.</p>'}</div>
+    <div class="list">${open.map(reqRow).join('') || '<p class="empty">No papers missing. When one is, we ask for it on WhatsApp and by email automatically.</p>'}</div>
     ${done.length ? `<details><summary class="small">Finished requests (${done.length})</summary><div class="list" style="margin-top:8px">${done.map(reqRow).join('')}</div></details>` : ''}</section>`;
 }
 function myReqs() {
@@ -1498,23 +1539,30 @@ function waModal(id) {
   const to = reqTarget(r), t = S.trucks.find((x) => x.id === r.truck), first = to.name.split(' ')[0];
   const chk = (c) => `<li class="${c.state}">${c.state === 'ok' ? '✓' : c.state === 'bad' ? '✗' : '–'} ${esc(c.label)}</li>`;
   const bub = (m) => `<div class="wab ${m.from === 'bot' ? 'in' : 'out'}">${m.img ? `<img src="${esc(m.img)}" alt="Attached photo">` : ''}<span>${esc(m.text)}</span>${m.checks ? `<ul class="wachk">${m.checks.map(chk).join('')}</ul>` : ''}<time>${new Date(m.at).toLocaleTimeString('en-KE', { hour: '2-digit', minute: '2-digit' })}</time></div>`;
-  const admin = me().role === 'SUPER_ADMIN';
+  const admin = me().role === 'SUPER_ADMIN', mt = reqMailTo(r), view = ui.reqView === 'email' ? 'email' : 'wa', via = view === 'email' ? 'email' : 'wa';
+  const mails = r.mail || [];
+  const mailHtml = `<div class="mailbox">${mails.map((m) => `<details class="mail"${m === mails[mails.length - 1] ? ' open' : ''}><summary><b>${esc(m.subject)}</b><span class="xs mute">${m.failed ? 'Not sent: ' + esc(m.failed) : 'To ' + esc(m.to)} · ${ago(m.at)}</span></summary>
+      <div class="xs mute">From MizigoHub Documents &lt;${DOCS_EMAIL}&gt;</div><div class="mailtxt">${esc(m.body)}</div>
+      ${m.kind === 'request' || m.kind === 'reminder' || m.kind === 'rejected' ? `<div class="row"><span class="btn pri sm" aria-disabled="true">Upload the document securely</span><span class="xs mute">Link works once, for this request only, and expires in 7 days.</span></div>` : ''}</details>`).join('') || '<p class="empty">No emails yet.</p>'}
+      ${r.chat.filter((m) => m.via === 'email').map((m) => `<div class="mail them"><b>Reply from ${esc(mt.name)}</b><span class="xs">${esc(m.text)}</span></div>`).join('')}</div>`;
   modal(`<div class="stack-m" id="waChat" data-id="${r.id}"><div class="row between"><h2>${esc(reqName(r.key))}${t ? ` · <span class="plate">${esc(t.reg)}</span>` : ''}</h2><button class="btn ghost sm" data-act="close" aria-label="Close">✕</button></div>
-    <div class="wa"><div class="wahd"><b>${esc(to.name)}</b><span>${esc(to.phone)} · from MizigoHub WhatsApp Business</span></div>
-      <div class="wabody" id="waBody">${r.chat.map(bub).join('')}${r.status === 'CHECKING' ? '<div class="wab in"><span>Checking the document…</span></div>' : ''}</div></div>
-    ${reqOpen(r) ? `<div class="stack-s"><b class="small">Demo: reply as ${esc(first)} with an attachment</b>
-      <div class="row">${WA_SAMPLES.map(([k, l]) => `<button class="btn ghost sm" type="button" data-act="wareply" data-id="${r.id}" data-kind="${k}">📎 ${esc(k === 'other' && REQ_DOCS[r.key].person ? 'Someone else’s' : l)}</button>`).join('')}
-      <label class="btn ghost sm" style="margin:0;cursor:pointer;position:relative">📷 Attach a real file<input type="file" accept="image/*,application/pdf" data-ch="wafile" data-id="${r.id}" class="sr" style="position:absolute;width:1px;height:1px;opacity:0"></label></div>
-      <p class="xs mute">In the live system the reply arrives from WhatsApp by itself. A real file you attach here passes the checks, because this demo can't read it; the samples show what happens with a wrong or bad copy.</p></div>
+    <div class="seg"><button type="button" data-act="reqview" data-id="${r.id}" data-v="wa" class="${view === 'wa' ? 'on' : ''}">WhatsApp</button><button type="button" data-act="reqview" data-id="${r.id}" data-v="email" class="${view === 'email' ? 'on' : ''}">Email${mails.length ? ' (' + mails.length + ')' : ''}</button></div>
+    ${view === 'wa' ? `<div class="wa"><div class="wahd"><b>${esc(to.name)}</b><span>${esc(to.phone)} · from MizigoHub WhatsApp Business</span></div>
+      <div class="wabody" id="waBody">${r.chat.map(bub).join('')}${r.status === 'CHECKING' ? '<div class="wab in"><span>Checking the document…</span></div>' : ''}</div></div>`
+    : `<div class="wa"><div class="wahd" style="background:#1F3A5F"><b>${esc(mt.name)}${mt.company ? ' · ' + esc(mt.company) : ''}</b><span>${mt.email ? esc(mt.email) : 'No email on file'} · from ${DOCS_EMAIL}${r.driver ? ' · driver alerts go to the fleet manager' : ''}</span></div>${mailHtml}</div>`}
+    ${reqOpen(r) ? `<div class="stack-s"><b class="small">Demo: reply as ${esc(view === 'email' ? mt.name.split(' ')[0] : first)} ${view === 'email' ? 'by email' : 'on WhatsApp'} with an attachment</b>
+      <div class="row">${WA_SAMPLES.map(([k, l]) => `<button class="btn ghost sm" type="button" data-act="wareply" data-id="${r.id}" data-kind="${k}" data-via="${via}">📎 ${esc(k === 'other' && REQ_DOCS[r.key].person ? 'Someone else’s' : l)}</button>`).join('')}
+      <label class="btn ghost sm" style="margin:0;cursor:pointer;position:relative">📷 Attach a real file<input type="file" accept="image/*,application/pdf" data-ch="wafile" data-id="${r.id}" data-via="${via}" class="sr" style="position:absolute;width:1px;height:1px;opacity:0"></label></div>
+      <p class="xs mute">In the live system replies arrive from WhatsApp and the ${DOCS_EMAIL} inbox by themselves, and both go through the same checks. A real file you attach here passes the checks, because this demo can't read it; the samples show what happens with a wrong or bad copy.</p></div>
       <div class="row"><a class="btn ghost sm" href="https://wa.me/${esc(waNum(to.phone))}?text=${encodeURIComponent(r.chat[0].text)}" target="_blank" rel="noopener">Send from my own WhatsApp</a>
       <button class="btn ghost sm" type="button" data-act="waremind" data-id="${r.id}">Send a reminder</button>
       ${admin && r.status === 'REVIEW' ? `<button class="btn ok sm" type="button" data-act="wareply" data-id="${r.id}" data-kind="good">Checked by hand — approve</button>` : ''}</div>` : ''}</div>`);
   const b = document.getElementById('waBody'); if (b) b.scrollTop = b.scrollHeight;
 }
-function waReply(id, kind, file) {
+function waReply(id, kind, file, via) {
   const r = (S.docReqs || []).find((x) => x.id === id); if (!r || !reqOpen(r)) return;
-  const prev = r.status;
-  r.status = 'CHECKING'; r.chat.push({ from: 'them', text: (file && /^image\//.test(file.type) ? '📷 ' : '📄 ') + (file ? file.name : (WA_SAMPLES.find(([k]) => k === kind) || [, 'Document'])[1]), img: file && /^image\//.test(file.type) ? URL.createObjectURL(file) : null, at: Date.now() });
+  const prev = r.status; r.via = via || 'wa';
+  r.status = 'CHECKING'; r.chat.push({ from: 'them', via: r.via, text: (r.via === 'email' ? '✉️ By email: ' : file && /^image\//.test(file.type) ? '📷 ' : '📄 ') + (file ? file.name : (WA_SAMPLES.find(([k]) => k === kind) || [, 'Document'])[1]), img: file && /^image\//.test(file.type) ? URL.createObjectURL(file) : null, at: Date.now() });
   waModal(id);
   setTimeout(() => {
     r.chat.pop(); r.status = prev;
@@ -1524,14 +1572,14 @@ function waReply(id, kind, file) {
     refresh();
     r.chat.forEach((m, i) => { if (keep[i]) m.img = keep[i]; });
     const open = document.getElementById('waChat'); if (open && open.dataset.id === id && !document.getElementById('modal').classList.contains('hidden')) waModal(id);
-    toast(r.status === 'VERIFIED' ? reqName(r.key) + ' verified.' : r.status === 'REVIEW' ? 'Passed to the MizigoHub team to check by hand.' : 'Wrong or unreadable document. Asked again on WhatsApp.');
+    toast(r.status === 'VERIFIED' ? reqName(r.key) + ' verified. Confirmation sent on WhatsApp and email.' : r.status === 'REVIEW' ? 'Passed to the MizigoHub team to check by hand.' : 'Wrong or unreadable document. Asked again on WhatsApp and by email.');
   }, 1100);
 }
 VIEWS.docreqs = function () {
   const R = S.docReqs || [];
   const n = (s) => R.filter((r) => r.status === s).length;
-  return `<div class="stack-m"><div><h1 style="font-size:30px">WhatsApp documents</h1><p class="mute">Every missing or expired paper gets a WhatsApp message to the truck owner, fleet manager or driver. Replies are read and checked automatically; after three bad tries the case comes to you.</p></div>
-    <div class="kpis">${kpi(n('SENT') + n('REJECTED'), 'Waiting for a reply')}${kpi(n('REVIEW'), 'Need a person to check')}${kpi(n('VERIFIED'), 'Verified')}${kpi(R.length, 'Requests sent')}</div>
+  return `<div class="stack-m"><div><h1 style="font-size:30px">Document requests</h1><p class="mute">Every missing or expired paper gets a WhatsApp message and an email from ${DOCS_EMAIL}. WhatsApp goes to the truck owner, fleet manager or driver; email goes to the owner-operator or fleet manager (drivers' alerts go to their fleet manager). Replies on either channel are read and checked automatically; after three bad tries the case comes to you.</p></div>
+    <div class="kpis">${kpi(n('SENT') + n('REJECTED'), 'Waiting for a reply')}${kpi(n('REVIEW'), 'Need a person to check')}${kpi(n('VERIFIED'), 'Verified')}${kpi(R.length, 'Requests sent')}${kpi(R.reduce((a, r) => a + (r.mail || []).filter((m) => !m.failed).length, 0), 'Emails sent')}</div>
     <div class="list">${R.filter((r) => r.status === 'REVIEW').concat(R.filter((r) => r.status !== 'REVIEW')).map(reqRow).join('') || '<p class="empty">No requests yet.</p>'}</div></div>`;
 };
 // ================= COMPANY PAYOUTS (accountant approval) =================
@@ -1878,8 +1926,9 @@ document.addEventListener('click', (e) => {
     case 'paychgno': { const co = S.companies.find((c) => c.id === myCompanyId()); delete co.payoutChange; refresh(); return toast('Change rejected. Payouts still go to ' + payAcct(co) + '.'); }
     case 'acctok': { const a = S.accountants.find((x) => x.id === id); a.approved = true; refresh(); return toast(a.name + ' can now approve your payouts.'); }
     case 'devsign': { const v = (document.getElementById('devCode-' + id) || {}).value || ''; if (v.trim() !== el.dataset.code) return toast('Wrong code. Ask your fleet manager.'); ui.devSign = ui.devSign || {}; ui.devSign[id] = el.dataset.drv; render(); return toast('Signed in. This truck\'s trips, ePOD and SOS are now recorded under you.'); }
-    case 'wareply': return waReply(id, el.dataset.kind);
-    case 'waremind': { const r = S.docReqs.find((x) => x.id === id); r.chat.push({ from: 'bot', text: 'Reminder: we still need ' + REQ_DOCS[r.key].look + '. Reply here with a photo or PDF.', at: Date.now() }); refresh(); waModal(id); return toast('Reminder sent on WhatsApp.'); }
+    case 'wareply': return waReply(id, el.dataset.kind, null, el.dataset.via);
+    case 'reqview': ui.reqView = el.dataset.v; return waModal(id);
+    case 'waremind': { const r = S.docReqs.find((x) => x.id === id); r.chat.push({ from: 'bot', text: 'Reminder: we still need ' + REQ_DOCS[r.key].look + '. Reply here with a photo or PDF.', at: Date.now() }); const m = sendReqMail(r, 'reminder', 'We still need ' + REQ_DOCS[r.key].look + '. Until we get it, ' + (r.driver ? 'the driver can’t be assigned to trips.' : 'the truck can’t take bookings.')); refresh(); waModal(id); return toast(m.failed ? 'Reminder sent on WhatsApp. No email on file, so no email was sent.' : 'Reminder sent on WhatsApp and by email.'); }
     case 'addtruck': return addTruckModal();
     case 'adddriver': return addDriverModal();
     case 'next': { const sp = S.shipments.find((x) => x.id === id); const tk = S.trucks.find((x) => x.id === sp.truck);
@@ -1939,7 +1988,7 @@ document.addEventListener('change', (e) => {
     if (el.dataset.f === 'mode' || el.dataset.f === 'depot' || el.dataset.f === 'size') return k === 'bcont' ? updateBook() : updatePostHint();
     return;
   }
-  if (k === 'wafile') { const f = el.files && el.files[0]; if (f) waReply(el.dataset.id, 'good', f); return; }
+  if (k === 'wafile') { const f = el.files && el.files[0]; if (f) waReply(el.dataset.id, 'good', f, el.dataset.via); return; }
   if (k === 'phonedrv') { ui.phoneDriver = el.value; return render(); }
   if (k === 'phint') return updatePostHint();
 });
@@ -1981,6 +2030,9 @@ document.addEventListener('submit', (e) => {
   }
   if (f.id === 'docsForm') {
     const t = S.trucks.find((x) => x.id === f.dataset.id);
+    const trlIn = (v('d-tlogbook') || '').trim().toUpperCase();
+    if (hasTrailer(t) && trlIn && !/^Z[A-Z] ?\d{3,4}[A-Z]?$/.test(trlIn)) return toast('Trailer plates start with Z, like ZF 1234.');
+    if (trlIn) document.getElementById('d-tlogbook').value = trlIn;
     t.licence = v('dLic'); t.docs = t.docs || {}; t.kpa = !!(document.getElementById('dKpa') || {}).checked; if (hasTrailer(t) && v('dAxle')) t.axle = v('dAxle');
     Object.keys(DOCS).forEach((k) => { const val = v('d-' + k); if (val) t.docs[k] = val; else delete t.docs[k]; });
     closeModal(); refresh();
