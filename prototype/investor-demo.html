@@ -332,9 +332,9 @@ const SCENES = [
   { key: 'post', title: 'Shipper posts a load', who: 'Shipper web portal', screen: 'app.mizigohub.africa/shipper/loads/new' },
   { key: 'bids', title: 'Verified fleets bid', who: 'Shipper web portal', screen: 'app.mizigohub.africa/shipper/loads/LD-7314/bids' },
   { key: 'pay', title: 'Accept bid, fund escrow', who: 'Shipper web portal', screen: 'app.mizigohub.africa/shipper/checkout/LD-7314' },
-  { key: 'load', title: 'Driver loads & seals', who: 'Driver app (Android)', screen: null },
+  { key: 'load', title: 'Driver loads & seals', who: 'Truck device (in-cab)', screen: null },
   { key: 'track', title: 'Live trip tracking', who: 'Shipper web portal', screen: 'app.mizigohub.africa/shipper/track/MZH-7314' },
-  { key: 'epod', title: 'ePOD releases payment', who: 'Driver app + escrow', screen: null },
+  { key: 'epod', title: 'ePOD releases payment', who: 'Truck device + escrow', screen: null },
   { key: 'fleet', title: 'Fleet owner: return load', who: 'Fleet owner web portal', screen: 'fleet.mizigohub.africa/dashboard' },
   { key: 'econ', title: 'The economics', who: 'For investors', screen: null }
 ];
@@ -494,7 +494,7 @@ VIEWS.intro = () => `<div class="stack-l">
   <div class="grid3">
     <div class="card stack-s"><span class="pill or">Shipper</span><h3>Post, compare, pay into escrow</h3><p class="small mute">Manufacturers, importers, clearing agents and distributors, working from a desktop browser.</p></div>
     <div class="card stack-s"><span class="pill info">Fleet owner</span><h3>Bid, assign trucks, take return loads</h3><p class="small mute">Transport companies with 2 to 50+ trucks, plus owner-operators.</p></div>
-    <div class="card stack-s"><span class="pill ok">Driver</span><h3>Simple phone app</h3><p class="small mute">Loading checks, seal and weighbridge status, photo and signature ePOD, SOS. Works offline.</p></div>
+    <div class="card stack-s"><span class="pill ok">Truck device</span><h3>In-cab phone or tablet</h3><p class="small mute">Loading checks, seal and weighbridge status, photo and signature ePOD, SOS. Works offline.</p></div>
   </div></div>`;
 
 VIEWS.post = () => {
@@ -586,7 +586,7 @@ function escrowCard() {
 }
 
 function phone(inner, title) {
-  return `<div class="phone"><div class="notch"></div><div class="scr"><div class="sb"><span>06:0${D.loaded ? 9 : 2}</span><span>MizigoHub Driver</span><span>4G ▮▮▮</span></div>${title ? `<h3>${esc(title)}</h3>` : ''}${inner}</div></div>`;
+  return `<div class="phone"><div class="notch"></div><div class="scr"><div class="sb"><span>06:0${D.loaded ? 9 : 2}</span><span>MizigoHub · Truck</span><span>4G ▮▮▮</span></div>${title ? `<h3>${esc(title)}</h3>` : ''}${inner}</div></div>`;
 }
 const CONTAINER_PHOTO = `<svg viewBox="0 0 320 110" width="100%" height="110" aria-label="Photo of loaded container"><rect width="320" height="110" fill="#1F2937"/><rect x="0" y="80" width="320" height="30" fill="#374151"/><rect x="30" y="22" width="250" height="62" fill="#B45309"/><g stroke="#92400E" stroke-width="3">${Array.from({ length: 12 }, (_, i) => `<line x1="${42 + i * 20}" y1="24" x2="${42 + i * 20}" y2="82"/>`).join('')}</g><text x="155" y="48" fill="#FDE68A" font-family="monospace" font-size="12" text-anchor="middle">MSKU 718204-3 · 40HC</text><rect x="246" y="56" width="16" height="10" fill="#F59E0B"/><text x="254" y="74" fill="#fff" font-size="8" text-anchor="middle">SEAL</text><circle cx="70" cy="92" r="10" fill="#0F172A"/><circle cx="240" cy="92" r="10" fill="#0F172A"/></svg>`;
 VIEWS.load = () => {
@@ -780,7 +780,7 @@ VIEWS.econ = () => {
     ${stakeholders()}
     <div class="grid3">
       <div class="card stack-s"><span class="pill or">Next 4 weeks</span><h3>Manual pilot</h3><p class="small mute">Onboard 30 to 50 truck owners and match first loads by WhatsApp to prove margins and payment times.</p></div>
-      <div class="card stack-s"><span class="pill info">Weeks 5 to 14</span><h3>MVP</h3><p class="small mute">Web portal and driver app on Nairobi–Mombasa and Nairobi–Nakuru–Eldoret–Kisumu, with M-Pesa escrow, GPS and ePOD.</p></div>
+      <div class="card stack-s"><span class="pill info">Weeks 5 to 14</span><h3>MVP</h3><p class="small mute">Web portal and locked in-cab truck device on Nairobi–Mombasa and Nairobi–Nakuru–Eldoret–Kisumu, with M-Pesa escrow, GPS and ePOD.</p></div>
       <div class="card stack-s"><span class="pill ok">Months 4 to 9</span><h3>Anchors and EAC</h3><p class="small mute">Clearing agents, FMCG and cement shippers in Mombasa, then Malaba/Busia to Kampala and Kigali, and Namanga to Dar es Salaam.</p></div>
     </div></div>`;
 };

@@ -426,7 +426,7 @@ const ROLES = {
   SHIPPER:        { label:'Shipper / cargo owner', desc:'Book a verified truck, post cargo, and follow your goods once loaded.' },
   FLEET:          { label:'Fleet company admin', desc:'Onboard trucks and drivers, pair them, track documents and breakdown alerts.' },
   OWNER_OPERATOR: { label:'Owner-operator (drive my own truck)', desc:'Find cargo and return loads for your own truck. You can hire a remote dispatcher.' },
-  DRIVER:         { label:'Fleet driver', desc:'Simple phone screen: your truck, your trip, loading, checkpoints, delivery and SOS.' },
+  DRIVER:         { label:'Truck device (in-cab)', desc:'The phone or tablet fixed in the truck, owned by the fleet or owner. The vetted driver signs in with a code; their personal phone is never used.' },
   DISPATCHER:     { label:'Remote dispatcher', desc:'Connect trucks to cargo and cargo to trucks. Paid 3.5% once the truck is loaded.' },
   SUPER_ADMIN:    { label:'Super admin (platform owner)', desc:'See everything: accounts, fleets, document checks, escrow and fees.' }
 };
@@ -1253,10 +1253,10 @@ VIEWS.fleet = function () {
       <div class="list">${trucks.map((t) => truckCard(t, `<button class="btn ghost sm" data-act="docs" data-id="${t.id}">Update documents</button>`)).join('')}</div></section>
     ${reqSection(myReqs(), 'When a paper is missing or expired, MizigoHub asks on WhatsApp: truck papers go to you, the Good Conduct and licence go to the driver. They reply with a photo or PDF and we check it is the right, valid document.')}
     <section class="stack-m"><div class="row between"><h2>Drivers</h2><button class="btn dk sm" type="button" data-act="adddriver">+ Add a driver</button></div>
-      <p class="small mute">Pair each driver with a truck. Once paired, the driver sees only their truck and trip on the phone app.</p>
+      <p class="small mute">Pair each driver with a truck. Once paired, the driver signs in on that truck's own device with a sign-in code. We never use the driver's personal phone.</p>
       <div class="list">${drivers.map((d) => { const n = daysUntil(d.licExp); return `<div class="item"><div class="main"><b>${esc(d.name)}</b><span class="small mute">${esc(d.phone)} · licence class ${esc(d.licence)} · ${(() => { const g = d.gcExp ? daysUntil(d.gcExp) : null; return g === null ? '<b style="color:var(--bad)">Good Conduct missing</b> · ' : g < 0 ? '<b style="color:var(--bad)">Good Conduct expired</b> · ' : g <= 30 ? '<b style="color:var(--warn)">Good Conduct expires in ' + g + ' d</b> · ' : 'Good Conduct ✓ · '; })()}${n < 0 ? '<b style="color:var(--bad)">licence expired</b>' : n <= 30 ? '<b style="color:var(--warn)">licence expires in ' + n + ' d</b>' : 'licence valid to ' + niceDate(d.licExp)}</span></div>
         <div class="side"><label for="pair-${d.id}" class="small" style="margin:0">Truck</label><select id="pair-${d.id}" data-ch="pair" data-id="${d.id}" style="width:auto;min-width:200px"><option value="">— not paired —</option>${trucks.map((t) => `<option value="${t.id}" ${d.truck === t.id ? 'selected' : ''}>${esc(t.reg)} · ${esc(typeById(t.type).name)}</option>`).join('')}</select></div></div>`; }).join('') || '<p class="empty">No drivers yet.</p>'}</div></section>
-    <section class="stack-m"><div class="row between"><h2>Driver phone app (preview)</h2>${drivers.length ? `<select data-ch="phonedrv" style="width:auto">${drivers.map((d) => `<option value="${d.id}" ${d.id === pd ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select>` : ''}</div>
+    <section class="stack-m"><div class="row between"><h2>Truck device (preview)</h2>${drivers.length ? `<select data-ch="phonedrv" style="width:auto">${drivers.map((d) => `<option value="${d.id}" ${d.id === pd ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select>` : ''}</div>
       ${pd ? phone(pd) : ''}</section></div>`;
 };
 
@@ -1266,7 +1266,12 @@ function phone(driverId, truckId) {
   const t = S.trucks.find((x) => x.id === (truckId || (d && d.truck)));
   const name = d ? d.name : (t ? truckOwnerName(t) : '');
   let body;
+  ui.devSign = ui.devSign || {};
+  const code = d ? String(1000 + (parseInt(d.id.replace(/\D/g, ''), 10) || 7) * 137 % 9000) : null;
   if (!t) body = '<p class="note info">Your company has not paired you with a truck yet. You will see your trip here once they do.</p>';
+  else if (d && ui.devSign[t.id] !== d.id) body = `<div class="stack-s"><b>Driver sign-in</b><p class="small mute">Enter your 4-digit MizigoHub code. Your fleet manager gave it to you when you were vetted.</p>
+    <input id="devCode-${t.id}" inputmode="numeric" maxlength="4" class="mono" style="text-align:center;font-size:22px;letter-spacing:.3em" aria-label="Sign-in code">
+    <button class="btn pri block" data-act="devsign" data-id="${t.id}" data-drv="${d.id}" data-code="${code}">Sign in to this truck</button><p class="xs mute">Demo code for ${esc(d.name)}: <b class="mono">${code}</b></p></div>`;
   else {
     const sp = S.shipments.find((x) => x.truck === t.id && isActive(x));
     const c = compliance(t);
@@ -1278,7 +1283,7 @@ function phone(driverId, truckId) {
         ${!sp.hold && sp.stage >= 2 ? `<button class="btn danger block" data-act="sos" data-id="${t.id}">Breakdown — send help</button>` : ''}`
       : `<p class="note info">No trip right now. Your truck is waiting for cargo at <b>${esc(pname(t.loc))}</b>.</p>`}`;
   }
-  return `<div class="phone"><div class="notch"></div><div class="scr"><div class="row between"><b>MizigoHub Driver</b><span class="small mute">${esc(name)}</span></div>${body}</div></div>`;
+  return `<div class="phone"><div class="notch"></div><div class="scr"><div class="row between"><b>MizigoHub · ${esc(t ? t.reg : 'Truck')}</b><span class="small mute">${t ? 'Signed in: ' + esc(name) : esc(name)}</span></div><p class="xs mute" style="margin:0">Truck's own device, locked to MizigoHub. The driver signs in with a code.</p>${body}</div></div>`;
 }
 VIEWS.driver = function () { return phone(me().id); };
 
@@ -1561,7 +1566,7 @@ function addDriverModal() {
     <div class="grid2"><div class="field"><label for="nExp">Licence expiry</label><input id="nExp" type="date" value="${isoDate(addDays(new Date(), 365))}"></div>
     <div class="field"><label for="nGc">Certificate of Good Conduct valid to</label><input id="nGc" type="date"><p class="xs mute" style="margin-top:4px">Required before the driver can be paired. Renew every 12 months.</p></div></div>
     <p id="nErr" class="note bad small hidden"></p>
-    <p class="small mute">The driver gets a phone login showing only their truck and trip.</p>
+    <p class="small mute">The driver gets a sign-in code for the truck's own device, which shows only their truck and trip.</p>
     <button class="btn pri" type="submit">Add driver</button></form>`);
 }
 function bookPostModal(postId, truckId) {
@@ -1714,6 +1719,7 @@ document.addEventListener('click', (e) => {
     case 'pass': return showPass(S.shipments.find((x) => x.id === id));
     case 'docs': return docsModal(id);
     case 'wachat': return waModal(id);
+    case 'devsign': { const v = (document.getElementById('devCode-' + id) || {}).value || ''; if (v.trim() !== el.dataset.code) return toast('Wrong code. Ask your fleet manager.'); ui.devSign = ui.devSign || {}; ui.devSign[id] = el.dataset.drv; render(); return toast('Signed in. This truck\'s trips, ePOD and SOS are now recorded under you.'); }
     case 'wareply': return waReply(id, el.dataset.kind);
     case 'waremind': { const r = S.docReqs.find((x) => x.id === id); r.chat.push({ from: 'bot', text: 'Reminder: we still need ' + REQ_DOCS[r.key].look + '. Reply here with a photo or PDF.', at: Date.now() }); refresh(); waModal(id); return toast('Reminder sent on WhatsApp.'); }
     case 'addtruck': return addTruckModal();

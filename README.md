@@ -28,5 +28,5 @@ MIZIGO HUB connects shippers (manufacturers, distributors, clearing agents, SMEs
 ## Roadmap
 
 1. **Validation and manual concierge (weeks 1–4):** onboard 30–50 truck owners, match loads manually via a web form and WhatsApp Business.
-2. **MVP build (weeks 5–14):** web portal and driver app on the Nairobi–Mombasa and Nairobi–Nakuru–Eldoret–Kisumu corridors, with escrow payments, GPS tracking and ePOD.
+2. **MVP build (weeks 5–14):** web portal and a locked in-cab truck device (truck-owned phone, rugged tablet optional) on the Nairobi–Mombasa and Nairobi–Nakuru–Eldoret–Kisumu corridors, with escrow payments, GPS tracking and ePOD.
 3. **B2B acquisition and EAC expansion (months 4–9):** anchor shippers in Mombasa, guaranteed backhauls for transporters, then the Northern and Central corridors.
