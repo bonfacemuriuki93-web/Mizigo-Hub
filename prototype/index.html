@@ -1158,9 +1158,7 @@ function swapModal(bdId) {
 }
 function doSwap(bd, newId) {
   const t = S.trucks.find((x) => x.id === bd.truck), n = S.trucks.find((x) => x.id === newId), sp = S.shipments.find((x) => x.id === bd.shipment);
-  const trl = { tl: t.docs.tlogbook, trec: t.trec, type: t.type }, nTrl = { tl: n.docs.tlogbook, trec: n.trec, type: n.type };
-  n.docs.tlogbook = trl.tl; n.trec = trl.trec; n.type = trl.type; if (!n.trec) delete n.trec;
-  t.docs.tlogbook = nTrl.tl; t.trec = nTrl.trec; t.type = nTrl.type; if (!t.trec) delete t.trec;
+  const sw = swapTrailers(t, n), trl = { tl: sw.a }, nTrl = { tl: sw.c };
   const why = 'Breakdown swap for ' + sp.pass;
   n.trailerLog = [{ from: nTrl.tl, to: trl.tl, at: Date.now(), by: me().name, why }].concat(n.trailerLog || []);
   t.trailerLog = [{ from: trl.tl, to: nTrl.tl, at: Date.now(), by: me().name, why: why + ' (left at the repair site)' }].concat(t.trailerLog || []);
@@ -1225,7 +1223,7 @@ function truckCard(t, extra) {
       ${docPills(t)}
       ${t.driverLog && t.driverLog.length ? `<span class="xs mute">Driver changed ${ago(t.driverLog[0].at)}: ${esc(t.driverLog[0].from || 'none')} \u2192 ${esc(t.driverLog[0].to)} (${esc(t.driverLog[0].why)})</span>` : ''}
       ${t.trailerLog && t.trailerLog.length ? `<span class="xs mute">Trailer changed ${ago(t.trailerLog[0].at)}: ${esc(t.trailerLog[0].from || 'none')} \u2192 ${esc(t.trailerLog[0].to)} (${esc(t.trailerLog[0].why)})</span>` : ''}
-    </div><div class="side">${extra || ''}${me().role === 'FLEET' && t.owner !== 'IND' ? `<button class="btn ghost sm" type="button" data-act="chdriver" data-id="${t.id}">Change driver</button>` : ''}${hasTrailer(t) && (me().role === 'FLEET' || me().role === 'OWNER_OPERATOR') ? `<button class="btn ghost sm" type="button" data-act="trailer" data-id="${t.id}">Change trailer</button>` : ''}</div></div>`;
+    </div><div class="side">${extra || ''}${me().role === 'FLEET' && t.owner !== 'IND' ? `<button class="btn ghost sm" type="button" data-act="chdriver" data-id="${t.id}">Change driver</button>` : ''}${hasTrailer(t) && (me().role === 'FLEET' || me().role === 'OWNER_OPERATOR') ? `<button class="btn ghost sm" type="button" data-act="chtruck" data-id="${t.id}">Change truck (prime mover)</button><button class="btn ghost sm" type="button" data-act="trailer" data-id="${t.id}">Change trailer</button>` : ''}</div></div>`;
 }
 // Issues a driver would have if put on this truck (the KPA pass only counts for trucks that use KPA).
 const driverIssuesFor = (d, t) => driverIssues({ ...d, truck: t.id });
@@ -1259,6 +1257,30 @@ function driverModal(id) {
     <p class="xs mute">Only your vetted drivers can be picked: ID matched across IPRS, NTSA, DCI and M-Pesa, licence and Good Conduct valid${t.kpa ? ', and a valid KPA driver port pass' : ''}. The new driver signs in on ${esc(t.reg)}\u2019s device with their own code.</p>
     ${sp ? `<p class="note warn small">${sp.stage === 1 ? esc(t.reg) + ' is booked (gate pass ' + esc(sp.pass) + ') but not loaded. The shipper will see the new driver and check them at loading.' : esc(t.reg) + ' is on a trip (gate pass ' + esc(sp.pass) + '). The shipper is told, the gate pass updates, and the truck device asks the new driver to sign in.'}</p>` : ''}
     <div class="row"><button class="btn pri" type="submit" ${pool.length ? '' : 'disabled'}>Change driver</button><button type="button" class="btn ghost" data-act="close">Cancel</button></div></form>`);
+}
+// Move this truck's trailer onto another prime mover of the same owner. The two swap trailers, so neither is left without one.
+// Papers that belong to the trailer (tank licences) travel with it; the rest stay with the prime mover.
+const TRAILER_PAPERS = ['tlogbook', 'epra', 'nema'];
+function swapTrailers(t, n) {
+  const pick = (x) => ({ docs: Object.fromEntries(TRAILER_PAPERS.map((k) => [k, (x.docs || {})[k]])), trec: x.trec, type: x.type });
+  const a = pick(t), c = pick(n);
+  const put = (x, from) => { TRAILER_PAPERS.forEach((k) => { if (from.docs[k]) x.docs[k] = from.docs[k]; else delete x.docs[k]; }); x.type = from.type; if (from.trec) x.trec = from.trec; else delete x.trec; };
+  put(n, a); put(t, c);
+  return { a: a.docs.tlogbook, c: c.docs.tlogbook };
+}
+function primeMoverModal(id) {
+  const t = S.trucks.find((x) => x.id === id); if (!t) return;
+  const busy = (x) => S.shipments.some((sp) => sp.truck === x.id && isActive(sp));
+  if (busy(t)) return toast(t.reg + ' has a booking. Change its truck after the trip, or use the breakdown swap if it has broken down.');
+  const trl = (t.docs || {}).tlogbook || 'no trailer';
+  const pool = myTrucks().filter((x) => x.id !== t.id && hasTrailer(x));
+  const opt = (x) => { const why = busy(x) ? 'has a booking' : x.status !== 'AVAILABLE' ? 'not available' : ''; return `<option value="${x.id}" ${why ? 'disabled' : ''}>${esc(x.reg)} \u00b7 ${esc(AXLES[x.axle] || 'axle not set')} \u00b7 now pulls ${esc((x.docs || {}).tlogbook || 'no trailer')}${why ? ' \u2014 ' + why : ''}</option>`; };
+  modal(`<form id="pmForm" data-id="${t.id}" class="stack-m"><div class="row between"><h2>Change truck for trailer <span class="plate">${esc(trl)}</span></h2><button type="button" class="btn ghost sm" data-act="close">\u2715</button></div>
+    <p class="small">Now pulled by <span class="plate">${esc(t.reg)}</span>. Pick the prime mover that will pull it instead. The two trucks swap trailers, and each keeps its own driver.</p>
+    <div class="grid2"><div class="field"><label for="pmNew">New prime mover</label><select id="pmNew">${pool.map(opt).join('') || '<option value="">No other prime mover</option>'}</select></div>
+      <div class="field"><label for="pmWhy">Reason</label><select id="pmWhy"><option>Prime mover due for service</option><option>Better axle setup for the next load</option><option>Prime mover sold or off the road</option><option>Fleet reshuffle</option></select></div></div>
+    <p class="xs mute">Only your own trucks can be picked, since the trailer\u2019s NTSA owner must match. Both trucks are checked again: papers, axle setup, transit licence and KPA pass. Neither can have a booking. For a broken-down truck on a trip, use the breakdown swap instead.</p>
+    <div class="row"><button class="btn pri" type="submit" ${pool.length ? '' : 'disabled'}>Change truck</button><button type="button" class="btn ghost" data-act="close">Cancel</button></div></form>`);
 }
 function trailerModal(id) {
   const t = S.trucks.find((x) => x.id === id); if (!t) return;
@@ -2148,6 +2170,7 @@ document.addEventListener('click', (e) => {
     case 'trailer': return trailerModal(id);
     case 'chdriver': return driverModal(id);
     case 'swap': return swapModal(id);
+    case 'chtruck': return primeMoverModal(id);
     case 'custok': { const bd = S.breakdowns.find((x) => x.id === id), sp = S.shipments.find((x) => x.id === bd.shipment); sp.swap.seal = 'KRA-' + Math.floor(1e6 + Math.random() * 9e6); sp.log.push('Customs officer verified the cargo at the breakdown site and resealed (' + sp.swap.seal + '). Transhipment recorded; border and destination offices notified.'); doSwap(bd, bd.swapReq); bd.swapReq = null; refresh(); return toast('Customs approved. ' + S.trucks.find((x) => x.id === sp.truck).reg + ' now pulls the trailer.'); }
     case 'adsample': { ui.agentDocs = ui.agentDocs || {}; AGENT_DOCS.forEach((d) => { ui.agentDocs[d.key] = d.key + '-scan.pdf'; const st = document.getElementById('adSt-' + d.key); if (st) st.textContent = '\u2713 ' + d.key + '-scan.pdf'; }); return toast('Sample files attached.'); }
     case 'aoconfirm': { const p = S.posts.find((x) => x.id === id); p.status = 'OPEN'; p.posted = Date.now(); p.onBehalf.confirmedAt = Date.now(); refresh(); return toast(p.onBehalf.name + ' confirmed. The load is on the cargo board.'); }
@@ -2268,6 +2291,18 @@ document.addEventListener('submit', (e) => {
     ui.pcont = null;
     if (onBehalf) { ui.agentDocs = {}; refresh(); return toast('Documents checked. ' + onBehalf.name + ' has been asked on WhatsApp and email to confirm; the load goes on the board once they do.'); }
     refresh(); return toast(tons >= 7 ? 'Posted for bids. Verified fleets near the pickup were notified.' : 'Posted at a fixed price. Truck owners can book it now.');
+  }
+  if (f.id === 'pmForm') {
+    const t = S.trucks.find((x) => x.id === f.dataset.id), n = S.trucks.find((x) => x.id === v('pmNew'));
+    if (!n) return toast('Pick a prime mover.');
+    if (S.shipments.some((sp) => (sp.truck === n.id || sp.truck === t.id) && isActive(sp))) return toast('One of these trucks has a booking.');
+    const sw = swapTrailers(t, n), a = { tl: sw.a }, c = { tl: sw.c };
+    const why = v('pmWhy');
+    n.trailerLog = [{ from: c.tl, to: a.tl, at: Date.now(), by: me().name, why: why + ' (from ' + t.reg + ')' }].concat(n.trailerLog || []);
+    t.trailerLog = [{ from: a.tl, to: c.tl, at: Date.now(), by: me().name, why: why + ' (to ' + n.reg + ')' }].concat(t.trailerLog || []);
+    closeModal(); refresh();
+    const left = [t, n].filter((x) => compliance(x).blocked).map((x) => x.reg + ': ' + compliance(x).reasons.join(', '));
+    return toast('Trailer ' + a.tl + ' is now pulled by ' + n.reg + ', and ' + t.reg + ' takes ' + (c.tl || 'no trailer') + '.' + (left.length ? ' Check: ' + left.join('; ') : ''));
   }
   if (f.id === 'swapForm') {
     const bd = S.breakdowns.find((x) => x.id === f.dataset.id), sp = S.shipments.find((x) => x.id === bd.shipment);
