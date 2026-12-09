@@ -250,7 +250,8 @@ main.app{padding:24px 0 60px}
 .lp-steps3 b{display:block;color:#fff;font:700 21px Archivo,sans-serif}.lp-steps3 p{color:#94A3B8;margin:8px 0 0;font-size:15.5px}
 .lp-end{text-align:center;background:radial-gradient(600px 300px at 50% 0%,rgba(234,88,12,.18),transparent 70%)}
 .lp-demo{margin-top:34px;display:flex;flex-direction:column;align-items:center;gap:10px}.lp-demo>span{color:#64748B;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
-.lp-demo .demo-row{justify-content:center}.lp-demo .demo-row button{background:rgba(255,255,255,.06);color:#E2E8F0;border-color:rgba(255,255,255,.16)}.lp-demo .demo-row button:hover{border-color:#FB923C;color:#fff}
+.lp-demo .demo-row{justify-content:center;align-items:center}
+.demo-grp{display:inline-flex;align-items:center;gap:4px;padding:3px 3px 3px 12px;border-radius:12px;border:1px dashed rgba(251,146,60,.45);background:rgba(251,146,60,.06)}.demo-grp>span{color:#FDBA74;font-size:12.5px;font-weight:700;margin-right:4px}.lp-demo .demo-row button{background:rgba(255,255,255,.06);color:#E2E8F0;border-color:rgba(255,255,255,.16)}.lp-demo .demo-row button:hover{border-color:#FB923C;color:#fff}
 .authwrap{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:rgba(7,18,35,.72);backdrop-filter:blur(6px);overflow:auto}
 .authwrap.hidden{display:none}
 .auth{position:relative;width:min(480px,100%);background:var(--paper);color:var(--ink);border-radius:22px;padding:clamp(20px,3vw,30px);box-shadow:0 30px 80px rgba(0,0,0,.5);animation:rise .25s ease-out both;max-height:calc(100vh - 32px);overflow:auto}
@@ -518,7 +519,7 @@ const ROLES = {
   SHIPPER:        { label:'Shipper / cargo owner', desc:'Book a verified truck, post cargo, and follow your goods once loaded.' },
   FLEET:          { label:'Logistics company admin', desc:'Onboard trucks and drivers, pair them, track documents and breakdown alerts.' },
   OWNER_OPERATOR: { label:'Owner-operator (drive my own truck)', desc:'Find cargo and return loads for your own truck. You can hire a remote dispatcher.' },
-  DRIVER:         { label:'Truck device (in-cab)', desc:'The phone or tablet fixed in the truck, owned by the fleet or owner. The vetted driver signs in with a code; their personal phone is never used.' },
+  DRIVER:         { label:'Logistics company truck device (in-cab)', desc:'The phone or tablet fixed in the truck, owned by the fleet or owner. The vetted driver signs in with a code; their personal phone is never used.' },
   DISPATCHER:     { label:'Freight agent (dispatcher)', desc:'Find cargo for the trucks that hire you (3.5% of the job), and post cargo for shippers as their agent with their documents attached (a 2% agent fee the shipper pays on top of the job price). Paid once the truck is loaded.' },
   ACCOUNTANT:     { label:'Logistics company accountant', desc:'Check each trip payout against the evidence and approve payment to your company account.' },
   SUPER_ADMIN:    { label:'Super admin (platform owner)', desc:'See everything: accounts, fleets, document checks, escrow and fees.' }
@@ -2797,9 +2798,11 @@ S = loadState();
 S.custom = S.custom || [];
 syncDocRequests(); save();
 try { if (localStorage.getItem('mh-big')) document.body.classList.add('big'); } catch (x) {}
-document.getElementById('roleSel').innerHTML = Object.entries(ROLES).map(([k, r]) => `<option value="${k}">${esc(r.label)}</option>`).join('');
+// Accountants and truck devices belong to a logistics company, so they sit under it in the role list and demo shortcuts.
+const ROLE_GROUPS = [['SHIPPER'], ['Logistics company', [['FLEET', 'Company admin (fleet manager)', 'Admin'], ['ACCOUNTANT', 'Company accountant', 'Accountant'], ['DRIVER', 'Company truck device (in-cab)', 'Truck device']]], ['OWNER_OPERATOR'], ['DISPATCHER'], ['SUPER_ADMIN']];
+document.getElementById('roleSel').innerHTML = ROLE_GROUPS.map((g) => g[1] ? `<optgroup label="${esc(g[0])}">${g[1].map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</optgroup>` : `<option value="${g[0]}">${esc(ROLES[g[0]].label)}</option>`).join('');
 document.getElementById('roleSel').addEventListener('change', syncAuth);
-document.getElementById('demoRow').innerHTML = Object.entries(ROLES).map(([k, r]) => `<button type="button" data-act="demo" data-role="${k}">${esc(r.label.split(' (')[0].split(' /')[0])}</button>`).join('');
+document.getElementById('demoRow').innerHTML = ROLE_GROUPS.map((g) => g[1] ? `<span class="demo-grp"><span>${esc(g[0])}</span>${g[1].map(([k, l, sh]) => `<button type="button" data-act="demo" data-role="${k}" title="${esc(l)}">${esc(sh)}</button>`).join('')}</span>` : `<button type="button" data-act="demo" data-role="${g[0]}">${esc(ROLES[g[0]].label.split(' (')[0].split(' /')[0])}</button>`).join('');
 syncAuth();
 renderLanding();
 if (S.session && ROLES[S.session.role]) enter(S.session);
