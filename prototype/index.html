@@ -3,10 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MizigoHub — Freight Platform</title>
+<title>MizigoHub — Where shippers and transporters meet</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 42 42%27%3E%3Crect width=%2742%27 height=%2742%27 rx=%2710%27 fill=%27%23EA580C%27/%3E%3Cpath d=%27M5 33L12 10L21 25%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%275%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3Cpath d=%27M21 25L30 10L37 33%27 fill=%27none%27 stroke=%27%230B192C%27 stroke-width=%275%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3Ccircle cx=%2721%27 cy=%2725%27 r=%274.2%27 fill=%27%23FDE68A%27 stroke=%27%230B192C%27 stroke-width=%272.4%27/%3E%3C/svg%3E">
 <meta name="claude:search" content="MizigoHub is a working demo of an East African freight marketplace. Shippers book verified trucks or post cargo, fleets manage trucks, drivers and documents, dispatchers match trucks to loads, and drivers follow trips on a phone-style screen. Navy and orange dispatch-board look with escrow, return loads and breakdown alerts. Similar to a load board or trucking TMS.">
 <meta name="description" content="Book verified trucks from 1-ton pickups to 30-ton trailers across Kenya and East Africa. Escrow payments, document checks, return loads.">
-<meta property="og:title" content="MizigoHub — Verified trucks across Kenya & East Africa">
+<meta property="og:title" content="MizigoHub — The meeting place for shippers and transporters">
 <meta property="og:url" content="https://mizigohub.africa">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -88,8 +89,8 @@ input[type=range]{min-height:auto;padding:0;border:0;accent-color:var(--or)}
 .bgmap .rt.flow{stroke:#FB923C;stroke-width:2.2;stroke-dasharray:6 22;opacity:.85;animation:flow 2.4s linear infinite}
 .bgmap .rt.plan{stroke:rgba(148,163,184,.35);stroke-dasharray:3 9}
 .bgmap .city circle.c{fill:#FDBA74}.bgmap .city circle.p{fill:none;stroke:#FB923C;stroke-width:1.5;transform-box:fill-box;transform-origin:center;animation:ping 2.8s ease-out infinite}
-.bgmap .city text{fill:rgba(226,232,240,.55);font:600 13px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase}
-.bgmap .mover{fill:#fff;filter:drop-shadow(0 0 6px #FB923C)}
+.bgmap .city text{fill:rgba(226,232,240,.3);font:600 13px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.bgmap .mover{fill:#fff;filter:drop-shadow(0 0 6px #FB923C)}.bgmap .mover.c2{fill:#7DD3FC;filter:drop-shadow(0 0 6px #38BDF8)}.bgmap .mover.c3{fill:#FDE68A;filter:drop-shadow(0 0 6px #FACC15)}
 .bgmap .fade{fill:url(#lpFade)}
 @keyframes flow{to{stroke-dashoffset:-56}}
 @keyframes ping{0%{transform:scale(.6);opacity:.9}100%{transform:scale(2.6);opacity:0}}
@@ -99,6 +100,10 @@ input[type=range]{min-height:auto;padding:0;border:0;accent-color:var(--or)}
 .hero .kick{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:rgba(234,88,12,.16);border:1px solid rgba(251,146,60,.4);color:#FDBA74;font-weight:700;font-size:13px;letter-spacing:.04em;text-transform:uppercase;margin-bottom:16px}
 .hero .kick i{width:8px;height:8px;border-radius:50%;background:#22C55E;box-shadow:0 0 0 4px rgba(34,197,94,.22);font-style:normal}
 .hero h1 em{font-style:normal;background:linear-gradient(90deg,#FDBA74,#FB923C 55%,#F97316);-webkit-background-clip:text;background-clip:text;color:transparent}
+.meet{display:flex;align-items:center;gap:12px;margin-top:18px;flex-wrap:wrap}
+.meet>span:not(.x){padding:8px 14px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:#CBD5E1;font-size:14px}.meet b{color:#fff}
+.meet .x{position:relative;width:64px;height:2px;background:linear-gradient(90deg,#FDBA74,#38BDF8)}.meet .x i{position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px;border-radius:50%;background:#FDE68A;box-shadow:0 0 0 5px rgba(253,230,138,.2);animation:ping2 2s ease-in-out infinite}
+@keyframes ping2{50%{box-shadow:0 0 0 9px rgba(253,230,138,.05)}}
 .lp-sec{padding:clamp(28px,5vw,56px) 0;border-top:1px solid rgba(255,255,255,.08)}
 .lp-sec h2{color:#fff;font-size:clamp(24px,3vw,34px)}
 .lp-sec .sub{color:#94A3B8;margin-top:6px;max-width:46em}
@@ -122,6 +127,7 @@ input[type=range]{min-height:auto;padding:0;border:0;accent-color:var(--or)}
 .lp-steps div::before{counter-increment:st;content:counter(st,decimal-leading-zero);display:block;font:800 22px Archivo,sans-serif;color:#FB923C;margin-bottom:6px}
 .lp-steps b{display:block;color:#fff}.lp-steps span{color:#94A3B8;font-size:14px}
 .lp-note{color:#8FA0B6;font-size:13px;margin-top:14px}
+@media (max-width:640px){.road .lane .veh:nth-child(n+3){display:none}.road .lane.near .veh{--s:.8!important}}
 @media (max-width:980px){.bgmap{opacity:.5}.bgmap .city text{display:none}}
 @media (max-width:980px){.lp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.lp-perf,.lp-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:600px){.lp-perf,.lp-steps{grid-template-columns:minmax(0,1fr)}}
@@ -129,18 +135,31 @@ input[type=range]{min-height:auto;padding:0;border:0;accent-color:var(--or)}
 .landing header{border-bottom:1px solid rgba(255,255,255,.1)}
 .landing footer{border-top:1px solid rgba(255,255,255,.1);color:#94A3B8;font-size:14px;margin-top:auto}
 .logo{display:flex;align-items:center;gap:10px;background:none;border:0;cursor:pointer;color:inherit;padding:0;text-align:left}
-.logo .mk{width:42px;height:42px;border-radius:12px;background:var(--or);display:grid;place-items:center;flex:none}
-.logo b{font-family:Archivo,sans-serif;font-size:18px;display:block}
+.logo .mk{width:44px;height:44px;border-radius:13px;background:linear-gradient(145deg,#FB923C,#EA580C 55%,#C2410C);display:grid;place-items:center;flex:none;box-shadow:0 6px 18px rgba(234,88,12,.35),inset 0 1px 0 rgba(255,255,255,.35)}
+.logo .mk path{fill:none;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}.logo .mk .a{stroke:#fff}.logo .mk .b{stroke:#0B192C}
+.logo .mk .h{fill:#FDE68A;stroke:#0B192C;stroke-width:2.4}
+.logo .wm{letter-spacing:-.01em}.logo .wm i{font-style:normal;color:#FB923C}
+.logo b{font-family:Archivo,sans-serif;font-size:20px;display:block;line-height:1.1}
 .logo small{font-size:13px;opacity:.75}
 .hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center;padding-block:clamp(28px,5vw,64px)}
 .hero h1{color:#fff;font-size:clamp(32px,4.6vw,50px)}
 .hero p.lead{color:#CBD5E1;font-size:18px;margin-top:14px;max-width:34em}
-.road{position:relative;height:150px;margin-top:28px;border-radius:16px;overflow:hidden;background:linear-gradient(#13294A 0 58%,#2A3445 58% 100%)}
-.road .dash{position:absolute;left:0;right:0;bottom:30px;height:5px;background:repeating-linear-gradient(90deg,#FBBF24 0 40px,transparent 40px 80px);animation:dash 1.2s linear infinite}
-.road svg{position:absolute;left:8%;bottom:16px;width:min(360px,70%);height:auto;animation:bob 1.6s ease-in-out infinite}
+.road{position:relative;height:230px;margin-top:26px;border-radius:18px;overflow:hidden;container-type:inline-size;border:1px solid rgba(255,255,255,.1);background:linear-gradient(180deg,#0E2340 0%,#16304F 34%,#2A3445 34%,#1F2937 100%);box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.road .sky{position:absolute;left:0;right:0;top:0;height:34%}.road .sky svg{width:100%;height:100%;display:block}
+.road .sign{position:absolute;right:14px;top:12px;background:#065F46;border:2px solid #ECFDF5;border-radius:6px;padding:4px 10px;color:#ECFDF5;font-size:11px;line-height:1.25;text-align:center;box-shadow:0 4px 10px rgba(0,0,0,.3)}
+.road .sign b{display:block;font-family:Archivo,sans-serif;font-size:13px;color:#fff}
+.road .lane{position:absolute;left:0;right:0}.road .lane.far{top:34%;height:30%}.road .lane.near{bottom:6px;height:34%}
+.road .mid{position:absolute;left:0;right:0;top:calc(34% + 30% + 2px);height:4px;background:repeating-linear-gradient(90deg,#FBBF24 0 34px,transparent 34px 70px);opacity:.9}
+.road .veh{position:absolute;left:0;bottom:0;width:calc(var(--w) * var(--s));animation-timing-function:linear;animation-iteration-count:infinite}
+.road .veh svg{width:100%;height:auto;display:block}
+.road .lane.far .veh{bottom:4px;opacity:.82}
+.road .veh.r{animation-name:driveR}.road .veh.l{animation-name:driveL}.road .veh.l svg{transform:scaleX(-1)}
+.road .veh.r svg{animation:bob 1.4s ease-in-out infinite}
+@keyframes driveR{from{transform:translateX(calc(var(--w) * var(--s) * -1 - 20px))}to{transform:translateX(calc(100cqw + 20px))}}
+@keyframes driveL{from{transform:translateX(calc(100cqw + 20px))}to{transform:translateX(calc(var(--w) * var(--s) * -1 - 20px))}}
 @keyframes dash{to{background-position:-80px 0}}
 @keyframes bob{50%{transform:translateY(-2px)}}
-@media (prefers-reduced-motion:reduce){.road .dash,.road svg{animation:none}}
+@media (prefers-reduced-motion:reduce){.road .veh,.road .veh svg{animation-play-state:paused!important}}
 .facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:20px}
 .facts div{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:12px}
 .facts b{display:block;font-family:Archivo,sans-serif;font-size:20px;color:#FDBA74}
@@ -153,7 +172,7 @@ input[type=range]{min-height:auto;padding:0;border:0;accent-color:var(--or)}
 /* App shell */
 .topbar{position:sticky;top:0;z-index:30;background:rgba(250,248,244,.96);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
 .topbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:66px;flex-wrap:wrap;padding-block:8px}
-.topbar .logo .mk{background:var(--navy)}
+.topbar .logo .mk{background:linear-gradient(145deg,#13294A,#0B192C);box-shadow:none}.topbar .logo .mk .b{stroke:#FB923C}.topbar .logo .wm i{color:var(--or)}
 .who{font-size:13px;color:var(--mute)}
 .tabs{display:flex;gap:4px;overflow-x:auto;padding:2px}
 .tabs button{flex:none;min-height:42px;padding:8px 14px;border-radius:12px;border:0;background:transparent;font-weight:700;font-size:15px;color:var(--ink2);cursor:pointer}
@@ -243,23 +262,23 @@ main.app{padding:24px 0 60px}
 <!-- ============ LANDING: who are you, sign up, log in ============ -->
 <div id="landing" class="landing">
   <div class="bgmap" aria-hidden="true"><svg viewBox="230 20 980 680" preserveAspectRatio="xMidYMid slice">
-  <defs><linearGradient id="lpFade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#071223" stop-opacity=".7"/><stop offset=".55" stop-color="#071223" stop-opacity=".2"/><stop offset="1" stop-color="#071223" stop-opacity="0"/></linearGradient></defs>
+  <defs><linearGradient id="lpFade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#071223" stop-opacity=".88"/><stop offset=".6" stop-color="#071223" stop-opacity=".45"/><stop offset="1" stop-color="#071223" stop-opacity="0"/></linearGradient></defs>
   <line class="grid" x1="0" y1="-200" x2="0" y2="900"/><line class="grid" x1="60" y1="-200" x2="60" y2="900"/><line class="grid" x1="120" y1="-200" x2="120" y2="900"/><line class="grid" x1="180" y1="-200" x2="180" y2="900"/><line class="grid" x1="240" y1="-200" x2="240" y2="900"/><line class="grid" x1="300" y1="-200" x2="300" y2="900"/><line class="grid" x1="360" y1="-200" x2="360" y2="900"/><line class="grid" x1="420" y1="-200" x2="420" y2="900"/><line class="grid" x1="480" y1="-200" x2="480" y2="900"/><line class="grid" x1="540" y1="-200" x2="540" y2="900"/><line class="grid" x1="600" y1="-200" x2="600" y2="900"/><line class="grid" x1="660" y1="-200" x2="660" y2="900"/><line class="grid" x1="720" y1="-200" x2="720" y2="900"/><line class="grid" x1="780" y1="-200" x2="780" y2="900"/><line class="grid" x1="840" y1="-200" x2="840" y2="900"/><line class="grid" x1="900" y1="-200" x2="900" y2="900"/><line class="grid" x1="960" y1="-200" x2="960" y2="900"/><line class="grid" x1="1020" y1="-200" x2="1020" y2="900"/><line class="grid" x1="1080" y1="-200" x2="1080" y2="900"/><line class="grid" x1="1140" y1="-200" x2="1140" y2="900"/><line class="grid" x1="1200" y1="-200" x2="1200" y2="900"/><line class="grid" x1="1260" y1="-200" x2="1260" y2="900"/><line class="grid" x1="-100" y1="-200" x2="1300" y2="-200"/><line class="grid" x1="-100" y1="-140" x2="1300" y2="-140"/><line class="grid" x1="-100" y1="-80" x2="1300" y2="-80"/><line class="grid" x1="-100" y1="-20" x2="1300" y2="-20"/><line class="grid" x1="-100" y1="40" x2="1300" y2="40"/><line class="grid" x1="-100" y1="100" x2="1300" y2="100"/><line class="grid" x1="-100" y1="160" x2="1300" y2="160"/><line class="grid" x1="-100" y1="220" x2="1300" y2="220"/><line class="grid" x1="-100" y1="280" x2="1300" y2="280"/><line class="grid" x1="-100" y1="340" x2="1300" y2="340"/><line class="grid" x1="-100" y1="400" x2="1300" y2="400"/><line class="grid" x1="-100" y1="460" x2="1300" y2="460"/><line class="grid" x1="-100" y1="520" x2="1300" y2="520"/><line class="grid" x1="-100" y1="580" x2="1300" y2="580"/><line class="grid" x1="-100" y1="640" x2="1300" y2="640"/><line class="grid" x1="-100" y1="700" x2="1300" y2="700"/><line class="grid" x1="-100" y1="760" x2="1300" y2="760"/><line class="grid" x1="-100" y1="820" x2="1300" y2="820"/><line class="grid" x1="-100" y1="880" x2="1300" y2="880"/>
   <path class="rt plan" d="M1190 427 L858 165"/>
   <path class="rt" d="M1067 604 L956 540 L782 329 L707 230 L627 149 L528 136 L358 165 L106 395"/><path class="rt" d="M707 230 L576 209 L511 154 L358 165"/><path class="rt" d="M782 329 L779 455 L768 537"/><path class="rt" d="M782 329 L858 165"/>
   <path class="rt flow" d="M1067 604 L956 540 L782 329 L707 230 L627 149 L528 136 L358 165 L106 395"/><path class="rt flow" d="M707 230 L576 209 L511 154 L358 165"/><path class="rt flow" d="M782 329 L779 455 L768 537"/>
-  <g class="city"><circle class="p" cx="1067" cy="604" r="7"/><circle class="c" cx="1067" cy="604" r="4.5"/><text x="1077" y="594">Mombasa</text></g><g class="city"><circle class="p" cx="782" cy="329" r="7"/><circle class="c" cx="782" cy="329" r="4.5"/><text x="792" y="319">Nairobi</text></g><g class="city"><circle class="p" cx="707" cy="230" r="5"/><circle class="c" cx="707" cy="230" r="3"/><text x="717" y="220">Nakuru</text></g><g class="city"><circle class="p" cx="627" cy="149" r="5"/><circle class="c" cx="627" cy="149" r="3"/><text x="637" y="139">Eldoret</text></g><g class="city"><circle class="p" cx="528" cy="136" r="5"/><circle class="c" cx="528" cy="136" r="3"/><text x="538" y="126">Malaba</text></g><g class="city"><circle class="p" cx="358" cy="165" r="7"/><circle class="c" cx="358" cy="165" r="4.5"/><text x="368" y="155">Kampala</text></g><g class="city"><circle class="p" cx="106" cy="395" r="5"/><circle class="c" cx="106" cy="395" r="3"/><text x="116" y="385">Kigali</text></g><g class="city"><circle class="p" cx="576" cy="209" r="5"/><circle class="c" cx="576" cy="209" r="3"/><text x="586" y="199">Kisumu</text></g><g class="city"><circle class="p" cx="768" cy="537" r="5"/><circle class="c" cx="768" cy="537" r="3"/><text x="778" y="527">Arusha</text></g><g class="city"><circle class="p" cx="858" cy="165" r="5"/><circle class="c" cx="858" cy="165" r="3"/><text x="868" y="155">Isiolo</text></g><g class="city"><circle class="p" cx="1190" cy="427" r="5"/><circle class="c" cx="1190" cy="427" r="3"/><text x="1200" y="417">Lamu</text></g>
-  <circle class="mover" r="4"><animateMotion dur="16s" repeatCount="indefinite" path="M1067 604 L956 540 L782 329 L707 230 L627 149 L528 136 L358 165 L106 395"/></circle>
-<circle class="mover" r="3.5"><animateMotion dur="16s" begin="-8s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear" path="M1067 604 L956 540 L782 329 L707 230 L627 149 L528 136 L358 165 L106 395"/></circle>
-<circle class="mover" r="3.5"><animateMotion dur="9s" repeatCount="indefinite" path="M707 230 L576 209 L511 154 L358 165"/></circle>
+  <g class="city"><circle class="p" cx="1067" cy="604" r="7"/><circle class="c" cx="1067" cy="604" r="4.5"/><text x="1077" y="594">Mombasa</text></g><g class="city"><circle class="p" cx="782" cy="329" r="7"/><circle class="c" cx="782" cy="329" r="4.5"/><text x="792" y="319">Nairobi</text></g><g class="city"><circle class="p" cx="707" cy="230" r="5"/><circle class="c" cx="707" cy="230" r="3"/><text x="717" y="220">Nakuru</text></g><g class="city"><circle class="p" cx="627" cy="149" r="5"/><circle class="c" cx="627" cy="149" r="3"/><text x="637" y="139">Eldoret</text></g><g class="city"><circle class="p" cx="528" cy="136" r="5"/><circle class="c" cx="528" cy="136" r="3"/><text x="538" y="126">Malaba</text></g><g class="city"><circle class="p" cx="358" cy="165" r="7"/><circle class="c" cx="358" cy="165" r="4.5"/></g><g class="city"><circle class="p" cx="106" cy="395" r="5"/><circle class="c" cx="106" cy="395" r="3"/><text x="116" y="385">Kigali</text></g><g class="city"><circle class="p" cx="576" cy="209" r="5"/><circle class="c" cx="576" cy="209" r="3"/></g><g class="city"><circle class="p" cx="768" cy="537" r="5"/><circle class="c" cx="768" cy="537" r="3"/><text x="778" y="527">Arusha</text></g><g class="city"><circle class="p" cx="858" cy="165" r="5"/><circle class="c" cx="858" cy="165" r="3"/><text x="868" y="155">Isiolo</text></g><g class="city"><circle class="p" cx="1190" cy="427" r="5"/><circle class="c" cx="1190" cy="427" r="3"/><text x="1200" y="417">Lamu</text></g>
+  <circle class="mover" r="4"><animateMotion dur="16s" repeatCount="indefinite" path="M1067 604 L956 540 L782 329 L707 230 L627 149 L528 136 L358 165 L106 395"/></circle><circle class="mover c3" r="3"><animateMotion dur="16s" begin="-4s" repeatCount="indefinite" path="M1067 604 L956 540 L782 329 L707 230 L627 149 L528 136 L358 165 L106 395"/></circle><circle class="mover c2" r="3"><animateMotion dur="16s" begin="-12s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear" path="M1067 604 L956 540 L782 329 L707 230 L627 149 L528 136 L358 165 L106 395"/></circle>
+<circle class="mover c2" r="3.5"><animateMotion dur="16s" begin="-8s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear" path="M1067 604 L956 540 L782 329 L707 230 L627 149 L528 136 L358 165 L106 395"/></circle>
+<circle class="mover c3" r="3.5"><animateMotion dur="9s" repeatCount="indefinite" path="M707 230 L576 209 L511 154 L358 165"/></circle>
 <circle class="mover" r="3"><animateMotion dur="6s" repeatCount="indefinite" path="M782 329 L779 455 L768 537"/></circle>
   <rect class="fade" x="230" y="20" width="560" height="680"/>
 </svg></div>
   <header>
     <div class="wrap row between">
       <button class="logo" type="button" data-act="home" aria-label="MizigoHub home">
-        <span class="mk"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="7" width="15" height="11" rx="1.5" fill="#fff"/><path d="M16 10h5l4 4v4h-9z" fill="#fff"/><circle cx="6" cy="20" r="2.6" fill="#0B192C" stroke="#fff" stroke-width="1.5"/><circle cx="20" cy="20" r="2.6" fill="#0B192C" stroke="#fff" stroke-width="1.5"/></svg></span>
-        <span><b>MizigoHub</b><small>mizigohub.africa · Kenya &amp; East Africa</small></span>
+        <span class="mk"><svg width="30" height="30" viewBox="0 0 42 42" aria-hidden="true"><path class="a" d="M5 33 L12 10 L21 25"/><path class="b" d="M21 25 L30 10 L37 33"/><circle class="h" cx="21" cy="25" r="4.2"/></svg></span>
+        <span><b class="wm">Mizigo<i>Hub</i></b><small>Where shippers &amp; transporters meet</small></span>
       </button>
       <div class="row">
         <a class="btn pri sm" href="investor-demo.html" style="text-decoration:none">▶ Investor demo</a>
@@ -270,23 +289,15 @@ main.app{padding:24px 0 60px}
 
   <div class="wrap hero">
     <div>
-      <span class="kick"><i></i>Live on the Northern &amp; Central corridors</span>
-      <h1>Verified trucks for every load, <em>from a 1-ton pickup to a 30-ton trailer.</em></h1>
-      <p class="lead">Book a truck or post your cargo across all 47 counties and the EAC transit corridors. Your money is held safely until the goods arrive.</p>
+      <span class="kick"><i></i>The shippers &amp; transporters meeting place</span>
+      <h1>Where shippers and transporters <em>meet, deal and deliver.</em></h1>
+      <p class="lead">Shippers post cargo. Verified transporters, from a 1-ton pickup to a 30-ton trailer, bid or get booked. The money waits safely in escrow until the goods arrive, across all 47 counties and the EAC corridors.</p>
+      <div class="meet" aria-label="Who meets on MizigoHub"><span><b>Shippers</b> post loads</span><span class="x" aria-hidden="true"><i></i></span><span><b>Transporters</b> fill trucks</span></div>
       <div class="road" aria-hidden="true">
-        <svg viewBox="0 0 360 96">
-          <rect x="4" y="22" width="232" height="56" rx="3" fill="#E2E8F0"/>
-          <g fill="#CBD5E1"><rect x="16" y="30" width="4" height="40"/><rect x="40" y="30" width="4" height="40"/><rect x="64" y="30" width="4" height="40"/><rect x="88" y="30" width="4" height="40"/><rect x="112" y="30" width="4" height="40"/><rect x="136" y="30" width="4" height="40"/><rect x="160" y="30" width="4" height="40"/><rect x="184" y="30" width="4" height="40"/><rect x="208" y="30" width="4" height="40"/></g>
-          <text x="120" y="56" text-anchor="middle" font-family="Archivo,sans-serif" font-weight="800" font-size="15" fill="#0B192C">MIZIGOHUB</text>
-          <rect x="236" y="70" width="70" height="6" fill="#334155"/>
-          <path d="M248 18h62c8 0 14 6 14 14v44h-76z" fill="#EA580C"/>
-          <rect x="290" y="26" width="26" height="20" rx="2" fill="#BFDBFE"/>
-          <rect x="250" y="62" width="74" height="5" fill="#FBBF24"/>
-          <g fill="#0F172A"><circle cx="40" cy="80" r="10"/><circle cx="64" cy="80" r="10"/><circle cx="200" cy="80" r="10"/><circle cx="270" cy="80" r="10"/><circle cx="308" cy="80" r="10"/></g>
-          <g fill="#94A3B8"><circle cx="40" cy="80" r="4"/><circle cx="64" cy="80" r="4"/><circle cx="200" cy="80" r="4"/><circle cx="270" cy="80" r="4"/><circle cx="308" cy="80" r="4"/></g>
-          <rect x="322" y="54" width="8" height="6" rx="1" fill="#FDE68A"/>
-        </svg>
-        <div class="dash"></div>
+        <div class="sky"><svg viewBox="0 0 600 120" preserveAspectRatio="none"><path d="M0 120 V86 L40 70 L90 84 L150 58 L210 80 L260 66 L320 84 L380 52 L440 78 L500 62 L560 80 L600 70 V120Z" fill="#16304F"/><g fill="#1E3A5F"><rect x="430" y="46" width="6" height="74"/><rect x="408" y="44" width="60" height="5"/><rect x="460" y="44" width="5" height="26"/><rect x="470" y="60" width="4" height="60"/><rect x="452" y="58" width="44" height="4"/></g><g fill="#1E3A5F"><rect x="60" y="76" width="16" height="44"/><rect x="80" y="64" width="12" height="56"/><rect x="96" y="72" width="18" height="48"/><rect x="118" y="58" width="10" height="62"/></g></svg><div class="sign"><b>MizigoHub</b><span>Shippers ⇄ Transporters</span></div></div>
+        <div class="lane far"><div class="veh l" style="--w:210px;--s:.74;animation-duration:30s;animation-delay:-0.0s"><svg viewBox="0 0 210 64" width="210" height="64"><rect x="2" y="47" width="168" height="5" fill="#334155"/><rect x="4" y="10" width="160" height="36" rx="3" fill="#F1F5F9"/><rect x="152" y="14" width="10" height="20" rx="2" fill="#64748B"/><path d="M70 20 v18 M62 24 l16 10 M62 34 l16-10" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round"/><path d="M166 50 V20 q0-6 6-6 h24 l10 14 v22 z" fill="#7C3AED"/><path d="M192 17 h6 l8 11 h-14 z" fill="#BFDBFE"/><rect x="198" y="40" width="8" height="5" rx="1" fill="#FDE68A"/><rect x="168" y="46" width="38" height="5" fill="#334155"/><circle cx="24" cy="56" r="7.5" fill="#0F172A"/><circle cx="24" cy="56" r="3.1" fill="#94A3B8"/><circle cx="42" cy="56" r="7.5" fill="#0F172A"/><circle cx="42" cy="56" r="3.1" fill="#94A3B8"/><circle cx="140" cy="56" r="7.5" fill="#0F172A"/><circle cx="140" cy="56" r="3.1" fill="#94A3B8"/><circle cx="178" cy="56" r="7.5" fill="#0F172A"/><circle cx="178" cy="56" r="3.1" fill="#94A3B8"/><circle cx="194" cy="56" r="7.5" fill="#0F172A"/><circle cx="194" cy="56" r="3.1" fill="#94A3B8"/></svg></div><div class="veh l" style="--w:90px;--s:.74;animation-duration:30s;animation-delay:-7.5s"><svg viewBox="0 0 90 64" width="90" height="64"><path d="M4 46 v-14 h38 v-12 q0-4 4-4 h16 l14 14 h8 q4 0 4 4 v12 z" fill="#DC2626"/><path d="M48 19 h12 l10 11 h-22 z" fill="#BFDBFE"/><rect x="10" y="24" width="22" height="8" fill="#92400E"/><rect x="14" y="18" width="14" height="8" fill="#D97706"/><circle cx="20" cy="52" r="6.5" fill="#0F172A"/><circle cx="20" cy="52" r="2.7" fill="#94A3B8"/><circle cx="70" cy="52" r="6.5" fill="#0F172A"/><circle cx="70" cy="52" r="2.7" fill="#94A3B8"/></svg></div><div class="veh l" style="--w:220px;--s:.74;animation-duration:30s;animation-delay:-15.0s"><svg viewBox="0 0 220 64" width="220" height="64"><rect x="2" y="42" width="176" height="6" fill="#475569"/><rect x="10" y="30" width="150" height="4" rx="2" fill="#94A3B8" transform="translate(0,0)"/><rect x="14" y="30" width="150" height="4" rx="2" fill="#94A3B8" transform="translate(0,-4)"/><rect x="18" y="30" width="150" height="4" rx="2" fill="#94A3B8" transform="translate(0,-8)"/><rect x="10" y="20" width="4" height="22" fill="#475569"/><path d="M176 50 V20 q0-6 6-6 h24 l10 14 v22 z" fill="#0B192C"/><path d="M202 17 h6 l8 11 h-14 z" fill="#BFDBFE"/><rect x="208" y="40" width="8" height="5" rx="1" fill="#FDE68A"/><rect x="178" y="46" width="38" height="5" fill="#334155"/><circle cx="26" cy="56" r="7.5" fill="#0F172A"/><circle cx="26" cy="56" r="3.1" fill="#94A3B8"/><circle cx="44" cy="56" r="7.5" fill="#0F172A"/><circle cx="44" cy="56" r="3.1" fill="#94A3B8"/><circle cx="150" cy="56" r="7.5" fill="#0F172A"/><circle cx="150" cy="56" r="3.1" fill="#94A3B8"/><circle cx="188" cy="56" r="7.5" fill="#0F172A"/><circle cx="188" cy="56" r="3.1" fill="#94A3B8"/><circle cx="204" cy="56" r="7.5" fill="#0F172A"/><circle cx="204" cy="56" r="3.1" fill="#94A3B8"/></svg></div><div class="veh l" style="--w:160px;--s:.74;animation-duration:30s;animation-delay:-22.5s"><svg viewBox="0 0 160 64" width="160" height="64"><rect x="2" y="46" width="118" height="5" fill="#334155"/><path d="M4 18 h108 l-6 28 h-96 z" fill="#FACC15"/><path d="M14 22 h84 l-3 6 h-81 z" fill="#78350F" opacity=".55"/><path d="M116 50 V20 q0-6 6-6 h24 l10 14 v22 z" fill="#16A34A"/><path d="M142 17 h6 l8 11 h-14 z" fill="#BFDBFE"/><rect x="148" y="40" width="8" height="5" rx="1" fill="#FDE68A"/><rect x="118" y="46" width="38" height="5" fill="#334155"/><circle cx="26" cy="56" r="7.5" fill="#0F172A"/><circle cx="26" cy="56" r="3.1" fill="#94A3B8"/><circle cx="44" cy="56" r="7.5" fill="#0F172A"/><circle cx="44" cy="56" r="3.1" fill="#94A3B8"/><circle cx="136" cy="56" r="7.5" fill="#0F172A"/><circle cx="136" cy="56" r="3.1" fill="#94A3B8"/></svg></div></div>
+        <div class="lane near"><div class="veh r" style="--w:250px;--s:1;animation-duration:24s;animation-delay:0s"><svg viewBox="0 0 250 64" width="250" height="64"><rect x="2" y="47" width="200" height="5" fill="#334155"/><rect x="4" y="9" width="186" height="37" rx="2" fill="#E2E8F0"/><rect x="14" y="13" width="3" height="29" fill="#CBD5E1"/><rect x="28" y="13" width="3" height="29" fill="#CBD5E1"/><rect x="42" y="13" width="3" height="29" fill="#CBD5E1"/><rect x="56" y="13" width="3" height="29" fill="#CBD5E1"/><rect x="70" y="13" width="3" height="29" fill="#CBD5E1"/><rect x="84" y="13" width="3" height="29" fill="#CBD5E1"/><rect x="98" y="13" width="3" height="29" fill="#CBD5E1"/><rect x="112" y="13" width="3" height="29" fill="#CBD5E1"/><rect x="126" y="13" width="3" height="29" fill="#CBD5E1"/><rect x="140" y="13" width="3" height="29" fill="#CBD5E1"/><rect x="154" y="13" width="3" height="29" fill="#CBD5E1"/><rect x="168" y="13" width="3" height="29" fill="#CBD5E1"/><rect x="182" y="13" width="3" height="29" fill="#CBD5E1"/><text x="97" y="33" text-anchor="middle" font-family="Archivo,sans-serif" font-weight="800" font-size="14" fill="#0B192C">MIZIGOHUB</text><path d="M198 50 V20 q0-6 6-6 h28 l10 14 v22 z" fill="#EA580C"/><path d="M228 17 h6 l8 11 h-14 z" fill="#BFDBFE"/><rect x="234" y="40" width="8" height="5" rx="1" fill="#FDE68A"/><rect x="200" y="46" width="42" height="5" fill="#334155"/><circle cx="30" cy="56" r="7.5" fill="#0F172A"/><circle cx="30" cy="56" r="3.1" fill="#94A3B8"/><circle cx="48" cy="56" r="7.5" fill="#0F172A"/><circle cx="48" cy="56" r="3.1" fill="#94A3B8"/><circle cx="170" cy="56" r="7.5" fill="#0F172A"/><circle cx="170" cy="56" r="3.1" fill="#94A3B8"/><circle cx="212" cy="56" r="7.5" fill="#0F172A"/><circle cx="212" cy="56" r="3.1" fill="#94A3B8"/><circle cx="230" cy="56" r="7.5" fill="#0F172A"/><circle cx="230" cy="56" r="3.1" fill="#94A3B8"/></svg></div><div class="veh r" style="--w:130px;--s:1;animation-duration:24s;animation-delay:-8s"><svg viewBox="0 0 130 64" width="130" height="64"><rect x="2" y="46" width="92" height="5" fill="#334155"/><rect x="4" y="14" width="86" height="32" rx="2" fill="#F8FAFC"/><rect x="4" y="14" width="86" height="6" fill="#EA580C"/><text x="47" y="36" text-anchor="middle" font-family="Archivo,sans-serif" font-weight="800" font-size="9" fill="#0B192C">FMCG</text><path d="M90 50 V20 q0-6 6-6 h18 l10 14 v22 z" fill="#F8FAFC"/><path d="M110 17 h6 l8 11 h-14 z" fill="#BFDBFE"/><rect x="116" y="40" width="8" height="5" rx="1" fill="#FDE68A"/><rect x="92" y="46" width="32" height="5" fill="#334155"/><circle cx="24" cy="56" r="7.5" fill="#0F172A"/><circle cx="24" cy="56" r="3.1" fill="#94A3B8"/><circle cx="108" cy="56" r="6.5" fill="#0F172A"/><circle cx="108" cy="56" r="2.7" fill="#94A3B8"/></svg></div><div class="veh r" style="--w:230px;--s:1;animation-duration:24s;animation-delay:-16s"><svg viewBox="0 0 230 64" width="230" height="64"><rect x="2" y="46" width="186" height="5" fill="#334155"/><rect x="6" y="16" width="170" height="30" rx="15" fill="#CBD5E1"/><rect x="6" y="28" width="170" height="4" fill="#F59E0B"/><rect x="60" y="11" width="16" height="6" rx="1" fill="#94A3B8"/><text x="92" y="25" text-anchor="middle" font-family="Inter,sans-serif" font-weight="700" font-size="8" fill="#475569">FLAMMABLE · 1202</text><path d="M182 50 V20 q0-6 6-6 h26 l10 14 v22 z" fill="#0EA5E9"/><path d="M210 17 h6 l8 11 h-14 z" fill="#BFDBFE"/><rect x="216" y="40" width="8" height="5" rx="1" fill="#FDE68A"/><rect x="184" y="46" width="40" height="5" fill="#334155"/><circle cx="26" cy="56" r="7.5" fill="#0F172A"/><circle cx="26" cy="56" r="3.1" fill="#94A3B8"/><circle cx="44" cy="56" r="7.5" fill="#0F172A"/><circle cx="44" cy="56" r="3.1" fill="#94A3B8"/><circle cx="150" cy="56" r="7.5" fill="#0F172A"/><circle cx="150" cy="56" r="3.1" fill="#94A3B8"/><circle cx="196" cy="56" r="7.5" fill="#0F172A"/><circle cx="196" cy="56" r="3.1" fill="#94A3B8"/><circle cx="212" cy="56" r="7.5" fill="#0F172A"/><circle cx="212" cy="56" r="3.1" fill="#94A3B8"/></svg></div></div>
+        <div class="mid"></div>
       </div>
       <div class="facts">
         <div><b>70 / 30</b><span>Truck paid 70% at loading, 30% on delivery</span></div>
@@ -360,7 +371,7 @@ main.app{padding:24px 0 60px}
       <div><b>Match at loading</b><span>Plate, trailer and driver ID checked against the booking before gate-out.</span></div>
       <div><b>Deliver and settle</b><span>ePOD releases the balance. Tax goes to KRA and the carrier gets a certificate.</span></div>
     </div></div></section>
-  <footer><div class="wrap row between"><span>mizigohub.africa · mizigohub.co.ke · demo build with sample data</span><span>Platform fee 8% · Dispatcher 3.5% (only when a dispatcher matched the load) · Rates at Dec 2026 market prices</span></div></footer>
+  <footer><div class="wrap row between"><span><b style="color:#fff">MizigoHub</b>: the meeting place for shippers and transporters · mizigohub.africa · mizigohub.co.ke · demo build with sample data</span><span>Platform fee 8% · Dispatcher 3.5% (only when a dispatcher matched the load) · Rates at Dec 2026 market prices</span></div></footer>
 </div>
 
 <!-- ============ APP SHELL ============ -->
@@ -368,8 +379,8 @@ main.app{padding:24px 0 60px}
   <div class="topbar">
     <div class="wrap">
       <button class="logo" type="button" data-act="logout" title="Log out and return home">
-        <span class="mk"><svg width="24" height="24" viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="7" width="15" height="11" rx="1.5" fill="#fff"/><path d="M16 10h5l4 4v4h-9z" fill="#EA580C"/><circle cx="6" cy="20" r="2.6" fill="#0B192C" stroke="#fff" stroke-width="1.5"/><circle cx="20" cy="20" r="2.6" fill="#0B192C" stroke="#fff" stroke-width="1.5"/></svg></span>
-        <span><b style="color:var(--ink)">MizigoHub</b><small class="who" id="whoLabel"></small></span>
+        <span class="mk"><svg width="26" height="26" viewBox="0 0 42 42" aria-hidden="true"><path class="a" d="M5 33 L12 10 L21 25"/><path class="b" d="M21 25 L30 10 L37 33"/><circle class="h" cx="21" cy="25" r="4.2"/></svg></span>
+        <span><b class="wm" style="color:var(--ink)">Mizigo<i>Hub</i></b><small class="who" id="whoLabel"></small></span>
       </button>
       <nav class="tabs" id="tabs" aria-label="Sections"></nav>
       <div class="row">
