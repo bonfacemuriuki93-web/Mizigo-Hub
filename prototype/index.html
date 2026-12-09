@@ -84,6 +84,8 @@ input[type=range]{min-height:auto;padding:0;border:0;accent-color:var(--or)}
 .landing>*{position:relative;z-index:1}
 .landing .bgmap{position:absolute;left:0;right:0;top:0;height:min(1040px,115vh);z-index:0;pointer-events:none;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
 .bgmap svg{width:100%;height:100%;display:block}
+.bgmap::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 46% 48% at 50% 42%,rgba(7,18,35,.9),rgba(7,18,35,.55) 55%,transparent 80%)}
+.bgmap .city text{display:none}
 .bgmap .grid{stroke:rgba(148,163,184,.07);stroke-width:1}
 .bgmap .rt{fill:none;stroke:rgba(253,186,116,.35);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .bgmap .rt.flow{stroke:#FB923C;stroke-width:2.2;stroke-dasharray:6 22;opacity:.85;animation:flow 2.4s linear infinite}
@@ -95,42 +97,9 @@ input[type=range]{min-height:auto;padding:0;border:0;accent-color:var(--or)}
 @keyframes flow{to{stroke-dashoffset:-56}}
 @keyframes ping{0%{transform:scale(.6);opacity:.9}100%{transform:scale(2.6);opacity:0}}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.bgmap .rt.flow,.bgmap .city circle.p{animation:none}.bgmap .mover{display:none}.lp-tile,.hero>div{animation:none!important}}
-.hero>div:first-child{animation:rise .7s ease-out both}
-.hero .kick{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:rgba(234,88,12,.16);border:1px solid rgba(251,146,60,.4);color:#FDBA74;font-weight:700;font-size:13px;letter-spacing:.04em;text-transform:uppercase;margin-bottom:16px}
-.hero .kick i{width:8px;height:8px;border-radius:50%;background:#22C55E;box-shadow:0 0 0 4px rgba(34,197,94,.22);font-style:normal}
-.hero h1 em{font-style:normal;background:linear-gradient(90deg,#FDBA74,#FB923C 55%,#F97316);-webkit-background-clip:text;background-clip:text;color:transparent}
-.meet{display:flex;align-items:center;gap:12px;margin-top:18px;flex-wrap:wrap}
-.meet>span:not(.x){padding:8px 14px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:#CBD5E1;font-size:14px}.meet b{color:#fff}
-.meet .x{position:relative;width:64px;height:2px;background:linear-gradient(90deg,#FDBA74,#38BDF8)}.meet .x i{position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px;border-radius:50%;background:#FDE68A;box-shadow:0 0 0 5px rgba(253,230,138,.2);animation:ping2 2s ease-in-out infinite}
-@keyframes ping2{50%{box-shadow:0 0 0 9px rgba(253,230,138,.05)}}
-.lp-sec{padding:clamp(28px,5vw,56px) 0;border-top:1px solid rgba(255,255,255,.08)}
-.lp-sec h2{color:#fff;font-size:clamp(24px,3vw,34px)}
-.lp-sec .sub{color:#94A3B8;margin-top:6px;max-width:46em}
-.lp-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:22px}
-.lp-badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:5px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.18);color:#CBD5E1}
-.lp-badge.live::before{content:"";width:7px;height:7px;border-radius:50%;background:#22C55E;box-shadow:0 0 0 3px rgba(34,197,94,.25)}
-.lp-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.lp-tile{position:relative;padding:18px 18px 16px;border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(4px);animation:rise .6s ease-out both;overflow:hidden}
-.lp-tile::after{content:"";position:absolute;left:0;top:0;height:3px;width:42px;background:var(--or);border-radius:0 0 3px 0}
-.lp-tile b{display:block;font:800 clamp(26px,2.6vw,34px)/1.1 Archivo,sans-serif;color:#fff;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
-.lp-tile span{display:block;color:#CBD5E1;font-size:14px;font-weight:600;margin-top:6px}
-.lp-tile small{display:block;color:#8FA0B6;font-size:12.5px;margin-top:4px}
-.lp-bar{height:6px;border-radius:999px;background:rgba(255,255,255,.1);margin-top:12px;overflow:hidden}
-.lp-bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#F97316,#FDBA74);transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
-.lp-perf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.lp-perf .lp-tile b{font-size:clamp(24px,2.3vw,30px)}
-.lp-tag{position:absolute;right:12px;top:12px;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:3px 8px;border-radius:999px}
-.lp-tag.live{background:rgba(34,197,94,.15);color:#86EFAC}.lp-tag.rule{background:rgba(56,189,248,.15);color:#7DD3FC}.lp-tag.goal{background:rgba(251,146,60,.16);color:#FDBA74}
-.lp-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;counter-reset:st}
-.lp-steps div{padding:16px;border-radius:14px;border:1px dashed rgba(255,255,255,.16)}
-.lp-steps div::before{counter-increment:st;content:counter(st,decimal-leading-zero);display:block;font:800 22px Archivo,sans-serif;color:#FB923C;margin-bottom:6px}
-.lp-steps b{display:block;color:#fff}.lp-steps span{color:#94A3B8;font-size:14px}
-.lp-note{color:#8FA0B6;font-size:13px;margin-top:14px}
+@media (prefers-reduced-motion:reduce){.bgmap .rt.flow,.bgmap .city circle.p{animation:none}.bgmap .mover{display:none}.lp-hero,.auth{animation:none!important}}
 @media (max-width:640px){.road .lane .veh:nth-child(n+3){display:none}.road .lane.near .veh{--s:.8!important}}
 @media (max-width:980px){.bgmap{opacity:.5}.bgmap .city text{display:none}}
-@media (max-width:980px){.lp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.lp-perf,.lp-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:600px){.lp-perf,.lp-steps{grid-template-columns:minmax(0,1fr)}}
 .landing header,.landing footer{padding:16px 0}
 .landing header{border-bottom:1px solid rgba(255,255,255,.1)}
 .landing footer{border-top:1px solid rgba(255,255,255,.1);color:#94A3B8;font-size:14px;margin-top:auto}
@@ -141,9 +110,6 @@ input[type=range]{min-height:auto;padding:0;border:0;accent-color:var(--or)}
 .logo .wm{letter-spacing:-.01em}.logo .wm i{font-style:normal;color:#FB923C}
 .logo b{font-family:Archivo,sans-serif;font-size:20px;display:block;line-height:1.1}
 .logo small{font-size:13px;opacity:.75}
-.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center;padding-block:clamp(28px,5vw,64px)}
-.hero h1{color:#fff;font-size:clamp(32px,4.6vw,50px)}
-.hero p.lead{color:#CBD5E1;font-size:18px;margin-top:14px;max-width:34em}
 .road{position:relative;height:230px;margin-top:26px;border-radius:18px;overflow:hidden;container-type:inline-size;border:1px solid rgba(255,255,255,.1);background:linear-gradient(180deg,#0E2340 0%,#16304F 34%,#2A3445 34%,#1F2937 100%);box-shadow:0 20px 50px rgba(0,0,0,.35)}
 .road .sky{position:absolute;left:0;right:0;top:0;height:34%}.road .sky svg{width:100%;height:100%;display:block}
 .road .sign{position:absolute;right:14px;top:12px;background:#065F46;border:2px solid #ECFDF5;border-radius:6px;padding:4px 10px;color:#ECFDF5;font-size:11px;line-height:1.25;text-align:center;box-shadow:0 4px 10px rgba(0,0,0,.3)}
@@ -160,11 +126,6 @@ input[type=range]{min-height:auto;padding:0;border:0;accent-color:var(--or)}
 @keyframes dash{to{background-position:-80px 0}}
 @keyframes bob{50%{transform:translateY(-2px)}}
 @media (prefers-reduced-motion:reduce){.road .veh,.road .veh svg{animation-play-state:paused!important}}
-.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:20px}
-.facts div{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:12px}
-.facts b{display:block;font-family:Archivo,sans-serif;font-size:20px;color:#FDBA74}
-.facts span{font-size:13px;color:#CBD5E1}
-.auth{background:var(--paper);color:var(--ink);border-radius:20px;padding:clamp(18px,3vw,28px);box-shadow:0 24px 60px rgba(0,0,0,.35)}
 .demo-row{display:flex;flex-wrap:wrap;gap:6px}
 .demo-row button{min-height:38px;padding:6px 12px;border-radius:10px;border:1.5px solid #CBD5E1;background:#fff;font-weight:600;font-size:14px;cursor:pointer}
 .demo-row button:hover{border-color:var(--or)}
@@ -256,6 +217,47 @@ main.app{padding:24px 0 60px}
 
 @media (max-width:980px){.layout{grid-template-columns:minmax(0,1fr)}.sticky{position:static}.hero{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}.grid3{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:600px){.grid2,.trucks{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:minmax(0,1fr)}.steps div{text-align:left}.facts{grid-template-columns:minmax(0,1fr)}.tabs button{font-size:14px;padding:8px 10px}}
+
+/* ---------- Landing (v3: simple, one message) ---------- */
+.lp-top{padding:14px 0;border-bottom:1px solid rgba(255,255,255,.08);backdrop-filter:blur(6px)}
+.lp-nav{display:flex;gap:26px}.lp-nav a{color:#CBD5E1;text-decoration:none;font-weight:600;font-size:15px}.lp-nav a:hover{color:#fff}
+.btn.lp-ghost{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.28)}.btn.lp-ghost:hover{border-color:#FB923C}
+.btn.lp-out{background:rgba(255,255,255,.06);color:#fff;border:1.5px solid rgba(255,255,255,.35)}.btn.lp-out:hover{border-color:#FB923C;background:rgba(251,146,60,.1)}
+.btn.lg{min-height:56px;padding:12px 26px;font-size:17px;border-radius:14px}
+.lp-hero{text-align:center;padding-block:clamp(56px,10vh,120px) clamp(28px,5vh,56px);display:flex;flex-direction:column;align-items:center;animation:rise .7s ease-out both}
+.kick{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:rgba(234,88,12,.14);border:1px solid rgba(251,146,60,.4);color:#FDBA74;font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+.kick i{width:8px;height:8px;border-radius:50%;background:#22C55E;box-shadow:0 0 0 4px rgba(34,197,94,.22)}
+.lp-hero h1{color:#fff;font-size:clamp(40px,7.2vw,88px);line-height:1.02;letter-spacing:-.025em;margin-top:22px;max-width:12em;text-shadow:0 4px 30px rgba(7,18,35,.8)}
+.lp-hero h1 em{font-style:normal;text-shadow:none;background:linear-gradient(90deg,#FDBA74,#FB923C 50%,#F97316);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lp-hero .lead{color:#CBD5E1;font-size:clamp(17px,1.6vw,20px);margin-top:18px;max-width:32em}
+.lp-cta{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:30px}
+.lp-trust{list-style:none;display:flex;gap:22px;flex-wrap:wrap;justify-content:center;padding:0;margin:26px 0 0;color:#94A3B8;font-size:14px;font-weight:600}
+.lp-trust li::before{content:"\2713";color:#22C55E;margin-right:7px;font-weight:800}
+.lp-roadband{position:relative}
+.lp-roadband .road{height:250px;margin:0;border-radius:0;border-left:0;border-right:0;box-shadow:none}
+.lp-sec{padding:clamp(40px,6vw,72px) 0}
+#lpNums{padding-bottom:8px}
+.lp-h2{color:#fff;font-size:clamp(28px,3.6vw,44px);text-align:center;letter-spacing:-.015em}
+.lp-nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));text-align:center}
+.lp-nums>div{padding:8px 16px;border-left:1px solid rgba(255,255,255,.1)}.lp-nums>div:first-child{border-left:0}
+.lp-nums b{display:block;font:800 clamp(34px,4.6vw,58px)/1 Archivo,sans-serif;color:#fff;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.lp-nums b small{font-size:.45em;color:#FB923C;margin-left:2px}
+.lp-nums span{display:block;margin-top:10px;color:#94A3B8;font-weight:600;font-size:15px}
+.lp-live{display:block;text-align:center;margin-top:26px;color:#64748B;font-size:13px}.lp-live::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#22C55E;margin-right:7px;vertical-align:1px}
+.lp-steps3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:36px}
+.lp-steps3>div{padding:26px 24px;border-radius:20px;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.1)}
+.lp-steps3 .ic{display:grid;place-items:center;width:52px;height:52px;border-radius:14px;background:rgba(251,146,60,.14);font-size:26px;margin-bottom:16px}
+.lp-steps3 b{display:block;color:#fff;font:700 21px Archivo,sans-serif}.lp-steps3 p{color:#94A3B8;margin:8px 0 0;font-size:15.5px}
+.lp-end{text-align:center;background:radial-gradient(600px 300px at 50% 0%,rgba(234,88,12,.18),transparent 70%)}
+.lp-demo{margin-top:34px;display:flex;flex-direction:column;align-items:center;gap:10px}.lp-demo>span{color:#64748B;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.lp-demo .demo-row{justify-content:center}.lp-demo .demo-row button{background:rgba(255,255,255,.06);color:#E2E8F0;border-color:rgba(255,255,255,.16)}.lp-demo .demo-row button:hover{border-color:#FB923C;color:#fff}
+.authwrap{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:rgba(7,18,35,.72);backdrop-filter:blur(6px);overflow:auto}
+.authwrap.hidden{display:none}
+.auth{position:relative;width:min(480px,100%);background:var(--paper);color:var(--ink);border-radius:22px;padding:clamp(20px,3vw,30px);box-shadow:0 30px 80px rgba(0,0,0,.5);animation:rise .25s ease-out both;max-height:calc(100vh - 32px);overflow:auto}
+.authx{position:absolute;right:14px;top:14px;width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:15px}
+@media (max-width:860px){.lp-nav{display:none}.lp-nums{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:30px}.lp-nums>div:nth-child(3){border-left:0}.lp-steps3{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:1000px){.road .lane .veh:nth-child(n+4){display:none}}
+@media (max-width:480px){.lp-top .logo small{display:none}.lp-cta .btn{flex:1 1 100%}}
 </style>
 </head>
 <body>
@@ -272,47 +274,63 @@ main.app{padding:24px 0 60px}
 <circle class="mover c2" r="3.5"><animateMotion dur="16s" begin="-8s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear" path="M1067 604 L956 540 L782 329 L707 230 L627 149 L528 136 L358 165 L106 395"/></circle>
 <circle class="mover c3" r="3.5"><animateMotion dur="9s" repeatCount="indefinite" path="M707 230 L576 209 L511 154 L358 165"/></circle>
 <circle class="mover" r="3"><animateMotion dur="6s" repeatCount="indefinite" path="M782 329 L779 455 L768 537"/></circle>
-  <rect class="fade" x="230" y="20" width="560" height="680"/>
 </svg></div>
-  <header>
-    <div class="wrap row between">
+  <header class="lp-top"><div class="wrap row between">
       <button class="logo" type="button" data-act="home" aria-label="MizigoHub home">
         <span class="mk"><svg width="30" height="30" viewBox="0 0 42 42" aria-hidden="true"><path class="a" d="M5 33 L12 10 L21 25"/><path class="b" d="M21 25 L30 10 L37 33"/><circle class="h" cx="21" cy="25" r="4.2"/></svg></span>
         <span><b class="wm">Mizigo<i>Hub</i></b><small>Where shippers &amp; transporters meet</small></span>
       </button>
-      <div class="row">
-        <a class="btn pri sm" href="investor-demo.html" style="text-decoration:none">▶ Investor demo</a>
-        <button class="btn ghost sm" type="button" data-act="textsize" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.3)">A+ Larger text</button>
-      </div>
-    </div>
-  </header>
+      <nav class="lp-nav" aria-label="Page"><a href="#lpHow">How it works</a><a href="#lpNums">Numbers</a><a href="investor-demo.html">Investor demo</a></nav>
+      <div class="row" style="gap:8px"><button class="btn sm lp-ghost" type="button" data-act="openauth" data-mode="LOGIN">Log in</button><button class="btn pri sm" type="button" data-act="openauth" data-mode="SIGNUP">Get started</button></div>
+  </div></header>
 
-  <div class="wrap hero">
-    <div>
-      <span class="kick"><i></i>The shippers &amp; transporters meeting place</span>
-      <h1>Where shippers and transporters <em>meet, deal and deliver.</em></h1>
-      <p class="lead">Shippers post cargo. Verified transporters, from a 1-ton pickup to a 30-ton trailer, bid or get booked. The money waits safely in escrow until the goods arrive, across all 47 counties and the EAC corridors.</p>
-      <div class="meet" aria-label="Who meets on MizigoHub"><span><b>Shippers</b> post loads</span><span class="x" aria-hidden="true"><i></i></span><span><b>Transporters</b> fill trucks</span></div>
+  <section class="lp-hero wrap">
+    <span class="kick"><i></i>Kenya &amp; East Africa</span>
+    <h1>Where shippers and transporters <em>meet.</em></h1>
+    <p class="lead">Post a load or fill your truck. Every truck is verified, and the money is held safe until delivery.</p>
+    <div class="lp-cta">
+      <button class="btn pri lg" type="button" data-act="openauth" data-mode="SIGNUP" data-role="SHIPPER"><span aria-hidden="true">📦</span> I have cargo</button>
+      <button class="btn lp-out lg" type="button" data-act="openauth" data-mode="SIGNUP" data-role="FLEET"><span aria-hidden="true">🚚</span> I have trucks</button>
+    </div>
+    <ul class="lp-trust"><li>Verified trucks</li><li>Escrow payments</li><li>1 t pickups to 30 t trailers</li></ul>
+  </section>
+
+  <div class="lp-roadband">
       <div class="road" aria-hidden="true">
         <div class="sky"><svg viewBox="0 0 600 120" preserveAspectRatio="none"><path d="M0 120 V86 L40 70 L90 84 L150 58 L210 80 L260 66 L320 84 L380 52 L440 78 L500 62 L560 80 L600 70 V120Z" fill="#16304F"/><g fill="#1E3A5F"><rect x="430" y="46" width="6" height="74"/><rect x="408" y="44" width="60" height="5"/><rect x="460" y="44" width="5" height="26"/><rect x="470" y="60" width="4" height="60"/><rect x="452" y="58" width="44" height="4"/></g><g fill="#1E3A5F"><rect x="60" y="76" width="16" height="44"/><rect x="80" y="64" width="12" height="56"/><rect x="96" y="72" width="18" height="48"/><rect x="118" y="58" width="10" height="62"/></g></svg><div class="sign"><b>MizigoHub</b><span>Shippers ⇄ Transporters</span></div></div>
         <div class="lane far"><div class="veh l" style="--w:210px;--s:.74;animation-duration:30s;animation-delay:-0.0s"><svg viewBox="0 0 210 64" width="210" height="64"><rect x="2" y="47" width="168" height="5" fill="#334155"/><rect x="4" y="10" width="160" height="36" rx="3" fill="#F1F5F9"/><rect x="152" y="14" width="10" height="20" rx="2" fill="#64748B"/><path d="M70 20 v18 M62 24 l16 10 M62 34 l16-10" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round"/><path d="M166 50 V20 q0-6 6-6 h24 l10 14 v22 z" fill="#7C3AED"/><path d="M192 17 h6 l8 11 h-14 z" fill="#BFDBFE"/><rect x="198" y="40" width="8" height="5" rx="1" fill="#FDE68A"/><rect x="168" y="46" width="38" height="5" fill="#334155"/><circle cx="24" cy="56" r="7.5" fill="#0F172A"/><circle cx="24" cy="56" r="3.1" fill="#94A3B8"/><circle cx="42" cy="56" r="7.5" fill="#0F172A"/><circle cx="42" cy="56" r="3.1" fill="#94A3B8"/><circle cx="140" cy="56" r="7.5" fill="#0F172A"/><circle cx="140" cy="56" r="3.1" fill="#94A3B8"/><circle cx="178" cy="56" r="7.5" fill="#0F172A"/><circle cx="178" cy="56" r="3.1" fill="#94A3B8"/><circle cx="194" cy="56" r="7.5" fill="#0F172A"/><circle cx="194" cy="56" r="3.1" fill="#94A3B8"/></svg></div><div class="veh l" style="--w:90px;--s:.74;animation-duration:30s;animation-delay:-7.5s"><svg viewBox="0 0 90 64" width="90" height="64"><path d="M4 46 v-14 h38 v-12 q0-4 4-4 h16 l14 14 h8 q4 0 4 4 v12 z" fill="#DC2626"/><path d="M48 19 h12 l10 11 h-22 z" fill="#BFDBFE"/><rect x="10" y="24" width="22" height="8" fill="#92400E"/><rect x="14" y="18" width="14" height="8" fill="#D97706"/><circle cx="20" cy="52" r="6.5" fill="#0F172A"/><circle cx="20" cy="52" r="2.7" fill="#94A3B8"/><circle cx="70" cy="52" r="6.5" fill="#0F172A"/><circle cx="70" cy="52" r="2.7" fill="#94A3B8"/></svg></div><div class="veh l" style="--w:220px;--s:.74;animation-duration:30s;animation-delay:-15.0s"><svg viewBox="0 0 220 64" width="220" height="64"><rect x="2" y="42" width="176" height="6" fill="#475569"/><rect x="10" y="30" width="150" height="4" rx="2" fill="#94A3B8" transform="translate(0,0)"/><rect x="14" y="30" width="150" height="4" rx="2" fill="#94A3B8" transform="translate(0,-4)"/><rect x="18" y="30" width="150" height="4" rx="2" fill="#94A3B8" transform="translate(0,-8)"/><rect x="10" y="20" width="4" height="22" fill="#475569"/><path d="M176 50 V20 q0-6 6-6 h24 l10 14 v22 z" fill="#0B192C"/><path d="M202 17 h6 l8 11 h-14 z" fill="#BFDBFE"/><rect x="208" y="40" width="8" height="5" rx="1" fill="#FDE68A"/><rect x="178" y="46" width="38" height="5" fill="#334155"/><circle cx="26" cy="56" r="7.5" fill="#0F172A"/><circle cx="26" cy="56" r="3.1" fill="#94A3B8"/><circle cx="44" cy="56" r="7.5" fill="#0F172A"/><circle cx="44" cy="56" r="3.1" fill="#94A3B8"/><circle cx="150" cy="56" r="7.5" fill="#0F172A"/><circle cx="150" cy="56" r="3.1" fill="#94A3B8"/><circle cx="188" cy="56" r="7.5" fill="#0F172A"/><circle cx="188" cy="56" r="3.1" fill="#94A3B8"/><circle cx="204" cy="56" r="7.5" fill="#0F172A"/><circle cx="204" cy="56" r="3.1" fill="#94A3B8"/></svg></div><div class="veh l" style="--w:160px;--s:.74;animation-duration:30s;animation-delay:-22.5s"><svg viewBox="0 0 160 64" width="160" height="64"><rect x="2" y="46" width="118" height="5" fill="#334155"/><path d="M4 18 h108 l-6 28 h-96 z" fill="#FACC15"/><path d="M14 22 h84 l-3 6 h-81 z" fill="#78350F" opacity=".55"/><path d="M116 50 V20 q0-6 6-6 h24 l10 14 v22 z" fill="#16A34A"/><path d="M142 17 h6 l8 11 h-14 z" fill="#BFDBFE"/><rect x="148" y="40" width="8" height="5" rx="1" fill="#FDE68A"/><rect x="118" y="46" width="38" height="5" fill="#334155"/><circle cx="26" cy="56" r="7.5" fill="#0F172A"/><circle cx="26" cy="56" r="3.1" fill="#94A3B8"/><circle cx="44" cy="56" r="7.5" fill="#0F172A"/><circle cx="44" cy="56" r="3.1" fill="#94A3B8"/><circle cx="136" cy="56" r="7.5" fill="#0F172A"/><circle cx="136" cy="56" r="3.1" fill="#94A3B8"/></svg></div></div>
-        <div class="lane near"><div class="veh r" style="--w:250px;--s:1;animation-duration:24s;animation-delay:0s"><svg viewBox="0 0 250 64" width="250" height="64"><rect x="2" y="47" width="200" height="5" fill="#334155"/><rect x="4" y="9" width="186" height="37" rx="2" fill="#E2E8F0"/><rect x="14" y="13" width="3" height="29" fill="#CBD5E1"/><rect x="28" y="13" width="3" height="29" fill="#CBD5E1"/><rect x="42" y="13" width="3" height="29" fill="#CBD5E1"/><rect x="56" y="13" width="3" height="29" fill="#CBD5E1"/><rect x="70" y="13" width="3" height="29" fill="#CBD5E1"/><rect x="84" y="13" width="3" height="29" fill="#CBD5E1"/><rect x="98" y="13" width="3" height="29" fill="#CBD5E1"/><rect x="112" y="13" width="3" height="29" fill="#CBD5E1"/><rect x="126" y="13" width="3" height="29" fill="#CBD5E1"/><rect x="140" y="13" width="3" height="29" fill="#CBD5E1"/><rect x="154" y="13" width="3" height="29" fill="#CBD5E1"/><rect x="168" y="13" width="3" height="29" fill="#CBD5E1"/><rect x="182" y="13" width="3" height="29" fill="#CBD5E1"/><text x="97" y="33" text-anchor="middle" font-family="Archivo,sans-serif" font-weight="800" font-size="14" fill="#0B192C">MIZIGOHUB</text><path d="M198 50 V20 q0-6 6-6 h28 l10 14 v22 z" fill="#EA580C"/><path d="M228 17 h6 l8 11 h-14 z" fill="#BFDBFE"/><rect x="234" y="40" width="8" height="5" rx="1" fill="#FDE68A"/><rect x="200" y="46" width="42" height="5" fill="#334155"/><circle cx="30" cy="56" r="7.5" fill="#0F172A"/><circle cx="30" cy="56" r="3.1" fill="#94A3B8"/><circle cx="48" cy="56" r="7.5" fill="#0F172A"/><circle cx="48" cy="56" r="3.1" fill="#94A3B8"/><circle cx="170" cy="56" r="7.5" fill="#0F172A"/><circle cx="170" cy="56" r="3.1" fill="#94A3B8"/><circle cx="212" cy="56" r="7.5" fill="#0F172A"/><circle cx="212" cy="56" r="3.1" fill="#94A3B8"/><circle cx="230" cy="56" r="7.5" fill="#0F172A"/><circle cx="230" cy="56" r="3.1" fill="#94A3B8"/></svg></div><div class="veh r" style="--w:130px;--s:1;animation-duration:24s;animation-delay:-8s"><svg viewBox="0 0 130 64" width="130" height="64"><rect x="2" y="46" width="92" height="5" fill="#334155"/><rect x="4" y="14" width="86" height="32" rx="2" fill="#F8FAFC"/><rect x="4" y="14" width="86" height="6" fill="#EA580C"/><text x="47" y="36" text-anchor="middle" font-family="Archivo,sans-serif" font-weight="800" font-size="9" fill="#0B192C">FMCG</text><path d="M90 50 V20 q0-6 6-6 h18 l10 14 v22 z" fill="#F8FAFC"/><path d="M110 17 h6 l8 11 h-14 z" fill="#BFDBFE"/><rect x="116" y="40" width="8" height="5" rx="1" fill="#FDE68A"/><rect x="92" y="46" width="32" height="5" fill="#334155"/><circle cx="24" cy="56" r="7.5" fill="#0F172A"/><circle cx="24" cy="56" r="3.1" fill="#94A3B8"/><circle cx="108" cy="56" r="6.5" fill="#0F172A"/><circle cx="108" cy="56" r="2.7" fill="#94A3B8"/></svg></div><div class="veh r" style="--w:230px;--s:1;animation-duration:24s;animation-delay:-16s"><svg viewBox="0 0 230 64" width="230" height="64"><rect x="2" y="46" width="186" height="5" fill="#334155"/><rect x="6" y="16" width="170" height="30" rx="15" fill="#CBD5E1"/><rect x="6" y="28" width="170" height="4" fill="#F59E0B"/><rect x="60" y="11" width="16" height="6" rx="1" fill="#94A3B8"/><text x="92" y="25" text-anchor="middle" font-family="Inter,sans-serif" font-weight="700" font-size="8" fill="#475569">FLAMMABLE · 1202</text><path d="M182 50 V20 q0-6 6-6 h26 l10 14 v22 z" fill="#0EA5E9"/><path d="M210 17 h6 l8 11 h-14 z" fill="#BFDBFE"/><rect x="216" y="40" width="8" height="5" rx="1" fill="#FDE68A"/><rect x="184" y="46" width="40" height="5" fill="#334155"/><circle cx="26" cy="56" r="7.5" fill="#0F172A"/><circle cx="26" cy="56" r="3.1" fill="#94A3B8"/><circle cx="44" cy="56" r="7.5" fill="#0F172A"/><circle cx="44" cy="56" r="3.1" fill="#94A3B8"/><circle cx="150" cy="56" r="7.5" fill="#0F172A"/><circle cx="150" cy="56" r="3.1" fill="#94A3B8"/><circle cx="196" cy="56" r="7.5" fill="#0F172A"/><circle cx="196" cy="56" r="3.1" fill="#94A3B8"/><circle cx="212" cy="56" r="7.5" fill="#0F172A"/><circle cx="212" cy="56" r="3.1" fill="#94A3B8"/></svg></div></div>
+        <div class="lane near"><div class="veh r" style="--w:250px;--s:1;animation-duration:24s;animation-delay:0s"><svg viewBox="0 0 250 64" width="250" height="64"><rect x="2" y="47" width="200" height="5" fill="#334155"/><rect x="4" y="9" width="186" height="37" rx="2" fill="#E2E8F0"/><rect x="14" y="13" width="3" height="29" fill="#CBD5E1"/><rect x="28" y="13" width="3" height="29" fill="#CBD5E1"/><rect x="42" y="13" width="3" height="29" fill="#CBD5E1"/><rect x="56" y="13" width="3" height="29" fill="#CBD5E1"/><rect x="70" y="13" width="3" height="29" fill="#CBD5E1"/><rect x="84" y="13" width="3" height="29" fill="#CBD5E1"/><rect x="98" y="13" width="3" height="29" fill="#CBD5E1"/><rect x="112" y="13" width="3" height="29" fill="#CBD5E1"/><rect x="126" y="13" width="3" height="29" fill="#CBD5E1"/><rect x="140" y="13" width="3" height="29" fill="#CBD5E1"/><rect x="154" y="13" width="3" height="29" fill="#CBD5E1"/><rect x="168" y="13" width="3" height="29" fill="#CBD5E1"/><rect x="182" y="13" width="3" height="29" fill="#CBD5E1"/><text x="97" y="33" text-anchor="middle" font-family="Archivo,sans-serif" font-weight="800" font-size="14" fill="#0B192C">MIZIGOHUB</text><path d="M198 50 V20 q0-6 6-6 h28 l10 14 v22 z" fill="#EA580C"/><path d="M228 17 h6 l8 11 h-14 z" fill="#BFDBFE"/><rect x="234" y="40" width="8" height="5" rx="1" fill="#FDE68A"/><rect x="200" y="46" width="42" height="5" fill="#334155"/><circle cx="30" cy="56" r="7.5" fill="#0F172A"/><circle cx="30" cy="56" r="3.1" fill="#94A3B8"/><circle cx="48" cy="56" r="7.5" fill="#0F172A"/><circle cx="48" cy="56" r="3.1" fill="#94A3B8"/><circle cx="170" cy="56" r="7.5" fill="#0F172A"/><circle cx="170" cy="56" r="3.1" fill="#94A3B8"/><circle cx="212" cy="56" r="7.5" fill="#0F172A"/><circle cx="212" cy="56" r="3.1" fill="#94A3B8"/><circle cx="230" cy="56" r="7.5" fill="#0F172A"/><circle cx="230" cy="56" r="3.1" fill="#94A3B8"/></svg></div><div class="veh r" style="--w:130px;--s:1;animation-duration:24s;animation-delay:-6s"><svg viewBox="0 0 130 64" width="130" height="64"><rect x="2" y="46" width="92" height="5" fill="#334155"/><rect x="4" y="14" width="86" height="32" rx="2" fill="#F8FAFC"/><rect x="4" y="14" width="86" height="6" fill="#EA580C"/><text x="47" y="36" text-anchor="middle" font-family="Archivo,sans-serif" font-weight="800" font-size="9" fill="#0B192C">FMCG</text><path d="M90 50 V20 q0-6 6-6 h18 l10 14 v22 z" fill="#F8FAFC"/><path d="M110 17 h6 l8 11 h-14 z" fill="#BFDBFE"/><rect x="116" y="40" width="8" height="5" rx="1" fill="#FDE68A"/><rect x="92" y="46" width="32" height="5" fill="#334155"/><circle cx="24" cy="56" r="7.5" fill="#0F172A"/><circle cx="24" cy="56" r="3.1" fill="#94A3B8"/><circle cx="108" cy="56" r="6.5" fill="#0F172A"/><circle cx="108" cy="56" r="2.7" fill="#94A3B8"/></svg></div><div class="veh r" style="--w:230px;--s:1;animation-duration:24s;animation-delay:-12s"><svg viewBox="0 0 230 64" width="230" height="64"><rect x="2" y="46" width="186" height="5" fill="#334155"/><rect x="6" y="16" width="170" height="30" rx="15" fill="#CBD5E1"/><rect x="6" y="28" width="170" height="4" fill="#F59E0B"/><rect x="60" y="11" width="16" height="6" rx="1" fill="#94A3B8"/><text x="92" y="25" text-anchor="middle" font-family="Inter,sans-serif" font-weight="700" font-size="8" fill="#475569">FLAMMABLE · 1202</text><path d="M182 50 V20 q0-6 6-6 h26 l10 14 v22 z" fill="#0EA5E9"/><path d="M210 17 h6 l8 11 h-14 z" fill="#BFDBFE"/><rect x="216" y="40" width="8" height="5" rx="1" fill="#FDE68A"/><rect x="184" y="46" width="40" height="5" fill="#334155"/><circle cx="26" cy="56" r="7.5" fill="#0F172A"/><circle cx="26" cy="56" r="3.1" fill="#94A3B8"/><circle cx="44" cy="56" r="7.5" fill="#0F172A"/><circle cx="44" cy="56" r="3.1" fill="#94A3B8"/><circle cx="150" cy="56" r="7.5" fill="#0F172A"/><circle cx="150" cy="56" r="3.1" fill="#94A3B8"/><circle cx="196" cy="56" r="7.5" fill="#0F172A"/><circle cx="196" cy="56" r="3.1" fill="#94A3B8"/><circle cx="212" cy="56" r="7.5" fill="#0F172A"/><circle cx="212" cy="56" r="3.1" fill="#94A3B8"/></svg></div><div class="veh r" style="--w:90px;--s:1;animation-duration:24s;animation-delay:-18s"><svg viewBox="0 0 90 64" width="90" height="64"><path d="M4 46 v-14 h38 v-12 q0-4 4-4 h16 l14 14 h8 q4 0 4 4 v12 z" fill="#DC2626"/><path d="M48 19 h12 l10 11 h-22 z" fill="#BFDBFE"/><rect x="10" y="24" width="22" height="8" fill="#92400E"/><rect x="14" y="18" width="14" height="8" fill="#D97706"/><circle cx="20" cy="52" r="6.5" fill="#0F172A"/><circle cx="20" cy="52" r="2.7" fill="#94A3B8"/><circle cx="70" cy="52" r="6.5" fill="#0F172A"/><circle cx="70" cy="52" r="2.7" fill="#94A3B8"/></svg></div></div>
         <div class="mid"></div>
       </div>
-      <div class="facts">
-        <div><b>70 / 30</b><span>Truck paid 70% at loading, 30% on delivery</span></div>
-        <div><b>Docs checked</b><span>Trucks with missing or expired papers can't be booked</span></div>
-        <div><b>Return loads</b><span>Matched near the drop-off before the truck unloads</span></div>
-      </div>
-    </div>
+  </div>
 
+  <section id="lpNums" class="lp-sec"><div class="wrap" id="lpStats"></div></section>
+
+  <section id="lpHow" class="lp-sec"><div class="wrap">
+    <h2 class="lp-h2">Three steps. That's it.</h2>
+    <div class="lp-steps3">
+      <div><span class="ic" aria-hidden="true">📦</span><b>Post</b><p>The shipper posts a load. Small loads get a fixed price, bigger ones get bids.</p></div>
+      <div><span class="ic" aria-hidden="true">🤝</span><b>Match</b><p>A verified transporter takes it. Truck and driver are checked at loading.</p></div>
+      <div><span class="ic" aria-hidden="true">✅</span><b>Deliver &amp; get paid</b><p>Money waits in escrow and is released on delivery.</p></div>
+    </div></div></section>
+
+  <section class="lp-sec lp-end"><div class="wrap">
+    <h2 class="lp-h2">Ready to move?</h2>
+    <div class="lp-cta"><button class="btn pri lg" type="button" data-act="openauth" data-mode="SIGNUP">Get started free</button><button class="btn lp-out lg" type="button" data-act="joinpilot">Join the truck pilot</button></div>
+    <div class="lp-demo"><span>Or try the demo as</span><div class="demo-row" id="demoRow"></div></div>
+  </div></section>
+
+  <footer><div class="wrap row between"><span><b style="color:#fff">MizigoHub</b> · Where shippers &amp; transporters meet · mizigohub.africa · mizigohub.co.ke</span><span><button type="button" class="linkbtn" data-act="textsize" style="color:#CBD5E1">A+ Larger text</button> · Demo build, sample data</span></div></footer>
+
+  <div id="authPanel" class="authwrap hidden" role="dialog" aria-modal="true" aria-label="Sign up or log in">
     <div class="auth stack-m">
+      <button type="button" class="authx" data-act="closeauth" aria-label="Close">✕</button>
       <div class="seg" role="tablist">
         <button type="button" id="authSignup" class="on" data-act="authmode" data-mode="SIGNUP">Sign up</button>
         <button type="button" id="authLogin" data-act="authmode" data-mode="LOGIN">Log in</button>
       </div>
       <div class="field">
-        <label for="roleSel">Choose who you are</label>
+        <label for="roleSel">I am a</label>
         <select id="roleSel"></select>
         <p id="roleDesc" class="small mute" style="margin-top:6px"></p>
       </div>
@@ -353,25 +371,8 @@ main.app{padding:24px 0 60px}
         </div>
       </form>
 
-      <div class="stack-s" style="border-top:1px solid var(--line);padding-top:14px">
-        <p class="small strong">Quick demo — enter as</p>
-        <div class="demo-row" id="demoRow"></div>
-      </div>
-      <div class="note or small row between" style="gap:10px"><span><b>Own trucks?</b> Join the pilot: free onboarding and return loads on your routes.</span><button class="btn pri sm" type="button" data-act="joinpilot">Join the pilot</button></div>
     </div>
   </div>
-
-  <section class="lp-sec"><div class="wrap" id="lpStats"></div></section>
-  <section class="lp-sec"><div class="wrap" id="lpPerf"></div></section>
-  <section class="lp-sec"><div class="wrap">
-    <div class="lp-head"><div><h2>How it works</h2><p class="sub">From posting to payment, every step is checked and recorded.</p></div></div>
-    <div class="lp-steps">
-      <div><b>Post or book</b><span>Fixed price for small loads, bids from verified carriers for 7 t and up.</span></div>
-      <div><b>Pay into escrow</b><span>M-Pesa or bank. Nobody gets paid until the truck is loaded.</span></div>
-      <div><b>Match at loading</b><span>Plate, trailer and driver ID checked against the booking before gate-out.</span></div>
-      <div><b>Deliver and settle</b><span>ePOD releases the balance. Tax goes to KRA and the carrier gets a certificate.</span></div>
-    </div></div></section>
-  <footer><div class="wrap row between"><span><b style="color:#fff">MizigoHub</b>: the meeting place for shippers and transporters · mizigohub.africa · mizigohub.co.ke · demo build with sample data</span><span>Platform fee 8% · Dispatcher 3.5% (only when a dispatcher matched the load) · Rates at Dec 2026 market prices</span></div></footer>
 </div>
 
 <!-- ============ APP SHELL ============ -->
@@ -1561,38 +1562,16 @@ function landingStats() {
   };
 }
 const shortKes = (v) => v >= 1e6 ? 'KES ' + (v / 1e6).toFixed(v >= 1e7 ? 0 : 1) + 'M' : v >= 1e3 ? 'KES ' + Math.round(v / 1e3) + 'K' : 'KES ' + Math.round(v);
-function lpTile(val, label, note, opts) {
-  const o = opts || {};
-  return `<div class="lp-tile" style="animation-delay:${o.d || 0}ms">${o.tag ? `<span class="lp-tag ${o.tag}">${o.tag === 'live' ? 'Live' : o.tag === 'rule' ? 'By design' : 'Pilot target'}</span>` : ''}<b ${o.count != null ? `data-count="${o.count}" data-fmt="${o.fmt || 'n'}"` : ''}>${val}</b><span>${esc(label)}</span>${note ? `<small>${esc(note)}</small>` : ''}${o.bar != null ? `<div class="lp-bar"><i data-w="${o.bar}" style="width:0"></i></div>` : ''}</div>`;
-}
 function renderLanding() {
-  const m = landingStats(), st = document.getElementById('lpStats'), pf = document.getElementById('lpPerf');
+  const m = landingStats(), st = document.getElementById('lpStats');
   if (!st) return;
-  st.innerHTML = `<div class="lp-head"><div><h2>The network today</h2><p class="sub">Counted live from the platform's records. Every truck, carrier and payment below is checked by the system.</p></div><span class="lp-badge live">Live demo data</span></div>
-    <div class="lp-grid">
-      ${lpTile(m.okT, 'Verified trucks ready to book', `${m.okPct}% of ${m.trucks} listed trucks pass every document check`, { count: m.okT, bar: m.okPct, d: 0 })}
-      ${lpTile(m.carriers, 'Carriers on the platform', `${m.companies} logistics companies and ${m.operators} owner-operators, ${m.drivers} drivers on record`, { count: m.carriers, d: 60 })}
-      ${lpTile(m.loads, 'Loads on the cargo board', `${m.tons.toLocaleString('en-KE')} t waiting, across ${m.places} pickup and drop-off points`, { count: m.loads, d: 120 })}
-      ${lpTile(shortKes(m.value), 'Freight value open for bids', 'Sum of shipper offers on the board right now', { count: m.value, fmt: 'kes', d: 180 })}
-      ${lpTile(shortKes(m.escrow), 'Held safely in escrow', `${m.live} trip${m.live === 1 ? '' : 's'} under way. Released only at loading and on ePOD`, { count: m.escrow, fmt: 'kes', d: 240 })}
-      ${lpTile(shortKes(m.paidNet), 'Paid out to carriers', `${m.payouts} payouts to company accounts and owner-operators, after tax`, { count: m.paidNet, fmt: 'kes', d: 300 })}
-      ${lpTile(shortKes(m.tax), 'Tax sent to KRA', `${m.taxN} remittances, each with an iTax reference`, { count: m.tax, fmt: 'kes', d: 360 })}
-      ${lpTile(m.returns, 'Trucks with a return load waiting', 'Cargo within 80 km of where they unload, so they don’t drive back empty', { count: m.returns, d: 420 })}
-    </div>`;
-  pf.innerHTML = `<div class="lp-head"><div><h2>How the system performs</h2><p class="sub">What MizigoHub does automatically, how fast it does it, and the goals we will hold ourselves to in the pilot.</p></div>
-      <div class="row" style="gap:6px"><span class="lp-badge">Live: from records</span><span class="lp-badge">By design: enforced rule</span><span class="lp-badge">Pilot target: not yet measured</span></div></div>
-    <div class="lp-perf">
-      ${lpTile(m.payHrs != null ? m.payHrs.toFixed(1) + ' h' : '—', 'Average time from release to payout', 'From loading or ePOD to money in the carrier’s account. Unanswered payouts pay automatically after 72 h', { tag: 'live', d: 0 })}
-      ${lpTile(m.okPct + '%', 'Fleet document compliance', 'Expired or missing papers block booking the moment they lapse', { tag: 'live', bar: m.okPct, d: 60 })}
-      ${lpTile('Same day', 'Tax remitted to KRA', 'Withholding tax is sent when each payout is paid, not at month end', { tag: 'rule', d: 120 })}
-      ${lpTile('100%', 'Loads paid into escrow before loading', 'No truck moves on a promise. 70% at loading, 30% on ePOD', { tag: 'rule', d: 180 })}
-      ${lpTile('< 1 min', 'Plate and driver check at loading', 'Records-based rejections are ruled automatically, judgement calls go to a neutral reviewer', { tag: 'rule', d: 240 })}
-      ${lpTile(m.disputes ? Math.round(m.auto / m.disputes * 100) + '%' : 'None yet', m.disputes ? 'Loading disputes settled from records' : 'Loading disputes', m.disputes ? `${m.disputes} raised, ${m.auto} settled from records` : 'No loading disputes on record', { tag: 'live', d: 300 })}
-      ${lpTile('< 15 min', 'Time to first bid on a load', 'Verified carriers near the pickup are alerted by WhatsApp', { tag: 'goal', d: 360 })}
-      ${lpTile('−30%', 'Empty return kilometres', 'Return loads offered before the truck unloads', { tag: 'goal', d: 420 })}
-      ${lpTile('95%', 'On-time delivery (ePOD)', 'Tracked live from gate-out to signed delivery', { tag: 'goal', d: 480 })}
-    </div>
-    <p class="lp-note">Live figures come from the sample data in this demo and change as you book, load and pay. Pilot targets are goals, not results.</p>`;
+  const n = (v, lbl, fmt, suf) => `<div><b data-count="${v}" data-fmt="${fmt || 'n'}">${fmt === 'kes' ? shortKes(v) : fmt === 'k' ? shortKes(v).replace('KES ', '') : Math.round(v).toLocaleString('en-KE')}</b>${suf ? '' : ''}<span>${lbl}</span></div>`;
+  st.innerHTML = `<div class="lp-nums">
+      ${n(m.okT, 'Verified trucks ready')}
+      ${n(m.loads, 'Loads waiting now')}
+      ${n(m.paidNet, 'KES paid to transporters', 'k')}
+      <div><b>${m.payHrs != null ? m.payHrs.toFixed(1) : '—'}<small>h</small></b><span>Average time to get paid</span></div>
+    </div><span class="lp-live">Live from the demo data</span>`;
   animateLanding();
 }
 function animateLanding() {
@@ -1602,7 +1581,7 @@ function animateLanding() {
   document.querySelectorAll('#landing [data-count]').forEach((el) => {
     const end = Number(el.dataset.count), fmt = el.dataset.fmt, t0 = performance.now(), dur = 1100;
     if (!(end > 0)) return;
-    const step = (t) => { const k = Math.min(1, (t - t0) / dur), v = end * (1 - Math.pow(1 - k, 3)); el.textContent = fmt === 'kes' ? shortKes(v) : Math.round(v).toLocaleString('en-KE'); if (k < 1) requestAnimationFrame(step); };
+    const step = (t) => { const k = Math.min(1, (t - t0) / dur), v = end * (1 - Math.pow(1 - k, 3)); el.textContent = fmt === 'kes' ? shortKes(v) : fmt === 'k' ? shortKes(v).replace('KES ', '') : Math.round(v).toLocaleString('en-KE'); if (k < 1) requestAnimationFrame(step); };
     requestAnimationFrame(step);
   });
 }
@@ -1611,7 +1590,7 @@ function animateLanding() {
 function enter(session) {
   S.session = session; save();
   document.getElementById('toast').classList.add('hidden');
-  document.getElementById('landing').classList.add('hidden');
+  document.getElementById('landing').classList.add('hidden'); document.getElementById('authPanel').classList.add('hidden');
   document.getElementById('app').classList.remove('hidden');
   document.getElementById('whoLabel').textContent = ROLES[session.role].label + ' · ' + session.name;
   ui.tab = TABS[session.role][0][0]; ui.book = null;
@@ -2532,6 +2511,8 @@ document.addEventListener('click', (e) => {
     case 'home': case 'logout': return logout();
     case 'textsize': document.body.classList.toggle('big'); try { localStorage.setItem('mh-big', document.body.classList.contains('big') ? '1' : ''); } catch (x) {} return;
     case 'authmode': return setAuthMode(el.dataset.mode);
+    case 'openauth': { document.getElementById('authPanel').classList.remove('hidden'); setAuthMode(el.dataset.mode || 'SIGNUP'); if (el.dataset.role) { document.getElementById('roleSel').value = el.dataset.role; syncAuth(); } const f = document.querySelector(el.dataset.mode === 'LOGIN' ? '#liId' : '#suName'); if (f) setTimeout(() => f.focus(), 50); return; }
+    case 'closeauth': return document.getElementById('authPanel').classList.add('hidden');
     case 'verifyotp': return verifyOtp();
     case 'resendotp': if (ui.otp) { ui.otp.code = String(Math.floor(100000 + Math.random() * 900000)); ui.otp.tries = 0; document.getElementById('liDemoCode').textContent = ui.otp.code; toast('New code sent.'); } return;
     case 'backlogin': return resetLogin();
@@ -2808,7 +2789,8 @@ document.addEventListener('submit', (e) => {
   }
 });
 document.getElementById('modal').addEventListener('click', (e) => { if (e.target.id === 'modal') closeModal(); });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeModal(); document.getElementById('authPanel').classList.add('hidden'); } });
+document.getElementById('authPanel').addEventListener('click', (e) => { if (e.target.id === 'authPanel') e.target.classList.add('hidden'); });
 
 // ================= START =================
 S = loadState();
