@@ -5,6 +5,7 @@
 //   DB               D1 database binding (see wrangler.jsonc)
 //   OWNER_EMAIL      secret: the one email allowed to become super admin
 //   ADMIN_SETUP_KEY  secret: a long key the owner makes up, used once on /owner-setup.html
+//   AI               Workers AI binding for the help assistant (see wrangler.jsonc; no secret needed)
 //
 // Companies: a logistics company (FLEET) or a shipper business (SHIPPER) signs up once, with its KRA PIN and BRS
 // registration number (each can be registered only once). The person who registers it becomes its company admin.
@@ -13,6 +14,7 @@
 // email address, which can be locked to the company's own email domain; drivers may use a phone number.
 
 import { passwordProblem } from './password.js';
+import { assistant } from './assistant.js';
 
 const OPEN_ROLES = ['SHIPPER', 'FLEET', 'OWNER_OPERATOR', 'DISPATCHER']; // company staff join only by invite
 // What each company role can be, and which screens (app role) it opens.
@@ -128,6 +130,7 @@ async function api(request, env, url) {
   if (!body || typeof body !== 'object') return json({ error: 'Send JSON.' }, 400);
   const ip = request.headers.get('CF-Connecting-IP') || 'local';
 
+  if (path === '/api/assistant') return assistant(body, env, ip, { allow, json });
   if (path === '/api/signup') return signup(body, env, ip);
   if (path === '/api/login') return login(body, env, ip);
   if (path === '/api/logout') return logout(request, env);
