@@ -47,7 +47,7 @@ Local testing: put the two secrets in a `.dev.vars` file (ignored by git) and ru
 - The chat bubble at the bottom right can answer questions about how MizigoHub works. It runs on Cloudflare Workers AI (binding `AI` in `wrangler.jsonc`, model in `worker/assistant.js`) and answers only from the help guide in `worker/helpguide.js`. Update that guide whenever the site changes.
 - It never reads anyone's login, account, loads or payments, and chat messages are not stored. When it can't answer, or someone wants a person, it shows a WhatsApp button to the MizigoHub team.
 - It stays inside Workers AI's free daily allowance: 20 questions per visitor per hour and 150 for the whole site per day (about 6,000 of the 10,000 free Neurons). After that the bubble points to WhatsApp until the next day.
-- Switch: `HELPER_FOR_EVERYONE` in `prototype/index.html`. While it is `false`, visitors get the WhatsApp-only bubble on the home page as before, and the assistant is only on for a browser that opened the site with `?helper=1` (`?helper=0` turns it off again).
+- Switch: `HELPER_FOR_EVERYONE` in `prototype/index.html`, now `true`, so every visitor gets the assistant. Setting it to `false` brings back the WhatsApp-only bubble on the home page, with the assistant only for a browser that opened the site with `?helper=1`. `?helper=0` turns it off for one browser either way.
 
 ## Roadmap
 
