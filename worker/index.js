@@ -5,10 +5,20 @@
 //   DB               D1 database binding (see wrangler.jsonc)
 //   OWNER_EMAIL      secret: the one email allowed to become super admin
 //   ADMIN_SETUP_KEY  secret: a long key the owner makes up, used once on /owner-setup.html
+//
+// Companies: a logistics company (FLEET) or a shipper business (SHIPPER) signs up once, and the person who
+// registers it becomes its company admin. Only a company admin can add more users to that company, by making
+// a one-time invite link (48 hours). The invited person opens /join and sets their own password.
 
 import { passwordProblem } from './password.js';
 
-const OPEN_ROLES = ['SHIPPER', 'FLEET', 'OWNER_OPERATOR', 'DISPATCHER', 'ACCOUNTANT'];
+const OPEN_ROLES = ['SHIPPER', 'FLEET', 'OWNER_OPERATOR', 'DISPATCHER']; // company staff join only by invite
+// What each company role can be, and which screens (app role) it opens.
+const CO_ROLES = {
+  FLEET: { ADMIN: 'FLEET', DISPATCH: 'FLEET', ACCOUNTANT: 'ACCOUNTANT', DRIVER: 'DRIVER' },
+  SHIPPER: { ADMIN: 'SHIPPER', STAFF: 'SHIPPER', FINANCE: 'SHIPPER' } // shipper staff all use the shipper screens for now
+};
+const INVITE_SECONDS = 48 * 3600;
 const OWNER = 'SUPER_ADMIN';
 const ITERATIONS = 100000; // the most PBKDF2 rounds Cloudflare Workers allow
 const SESSION_SECONDS = 7 * 24 * 3600;
@@ -27,8 +37,24 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS sessions (
     token_hash TEXT PRIMARY KEY, account_id TEXT NOT NULL, expires_at INTEGER NOT NULL, created_at INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS sessions_account ON sessions(account_id)`,
-  `CREATE TABLE IF NOT EXISTS limits (k TEXT PRIMARY KEY, n INTEGER NOT NULL, until INTEGER NOT NULL)`
+  `CREATE TABLE IF NOT EXISTS limits (k TEXT PRIMARY KEY, n INTEGER NOT NULL, until INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS companies (
+    id TEXT PRIMARY KEY, name TEXT NOT NULL, name_key TEXT NOT NULL UNIQUE, kind TEXT NOT NULL,
+    verified INTEGER NOT NULL DEFAULT 0, suspended INTEGER NOT NULL DEFAULT 0, created_by TEXT, created_at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS members (
+    account_id TEXT PRIMARY KEY, company_id TEXT NOT NULL, company_role TEXT NOT NULL, added_by TEXT, created_at INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS members_company ON members(company_id)`,
+  `CREATE TABLE IF NOT EXISTS invites (
+    id TEXT PRIMARY KEY, token_hash TEXT NOT NULL UNIQUE, company_id TEXT NOT NULL, company_role TEXT NOT NULL,
+    name TEXT NOT NULL, phone TEXT, email TEXT, invited_by TEXT, expires_at INTEGER NOT NULL, created_at INTEGER NOT NULL, used_at INTEGER)`,
+  `CREATE INDEX IF NOT EXISTS invites_company ON invites(company_id)`,
+  `CREATE TABLE IF NOT EXISTS paused (account_id TEXT PRIMARY KEY, at INTEGER NOT NULL)`
 ];
+// An account with its company, if it has one. Used for login and for every logged-in request.
+const ACC = `SELECT a.*, m.company_id, m.company_role, c.name AS company_name, c.kind AS company_kind,
+  c.verified AS company_verified, c.suspended AS company_suspended, (p.account_id IS NOT NULL) AS paused
+  FROM accounts a LEFT JOIN members m ON m.account_id = a.id LEFT JOIN companies c ON c.id = m.company_id
+  LEFT JOIN paused p ON p.account_id = a.id`;
 let schemaReady = false;
 
 export default {
@@ -52,6 +78,8 @@ async function api(request, env, url) {
   if (request.method === 'GET') {
     if (path === '/api/me') { const a = await sessionAccount(request, env); return json({ user: a ? pub(a) : null }); }
     if (path === '/api/admin/accounts') return adminAccounts(request, env);
+    if (path === '/api/admin/companies') return adminCompanies(request, env);
+    if (path === '/api/team') return team(request, env);
     return json({ error: 'Not found.' }, 404);
   }
   if (request.method !== 'POST') return json({ error: 'Not allowed.' }, 405);
@@ -71,6 +99,10 @@ async function api(request, env, url) {
   if (path === '/api/login') return login(body, env, ip);
   if (path === '/api/logout') return logout(request, env);
   if (path === '/api/owner/setup') return ownerSetup(body, env, ip);
+  if (path === '/api/join/check') return joinCheck(body, env, ip);
+  if (path === '/api/join') return join(body, env, ip);
+  if (path.startsWith('/api/team/')) return teamAction(path.slice(10), body, request, env, url);
+  if (path === '/api/admin/company' || path === '/api/admin/account') return adminAction(path.slice(11), body, request, env);
   return json({ error: 'Not found.' }, 404);
 }
 
@@ -86,10 +118,15 @@ async function signup(b, env, ip) {
   const details = {};
   if (d.idNo) details.idNo = clean(d.idNo, 12);
   if (d.kra) details.kra = clean(d.kra, 11).toUpperCase();
-  if (d.company) details.company = clean(d.company, 40);
+  const coName = clean(b.company, 80);
 
+  if (role === 'ACCOUNTANT' || role === 'DRIVER') return json({ error: 'Company staff are added by their company admin. Ask your admin for an invite link.' }, 400);
   if (!OPEN_ROLES.includes(role)) return json({ error: 'Pick who you are from the list.' }, 400);
   if (name.length < 2) return json({ error: 'Please enter your name.' }, 400);
+  if (role === 'FLEET' && coName.length < 2) return json({ error: 'Please enter your company name.', field: 'company' }, 400);
+  const makeCo = (role === 'FLEET' || role === 'SHIPPER') && coName.length >= 2;
+  const coKey = makeCo ? nameKey(coName) : '';
+  if (makeCo && coKey.length < 2) return json({ error: 'Please enter your company name.', field: 'company' }, 400);
   // One contact is enough: a phone number or an email address. Whichever they gave is how they log in.
   if (!phone && !email) return json({ error: String(b.phone || '').trim() ? 'Please enter a valid phone number, like 0712 345 678, or an email address.' : 'Enter your phone number or your email address.' }, 400);
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return json({ error: 'Please enter a valid email address.' }, 400);
@@ -100,17 +137,24 @@ async function signup(b, env, ip) {
 
   const taken = await env.DB.prepare('SELECT email, phone FROM accounts WHERE (?1 <> \'\' AND phone = ?1) OR (?2 <> \'\' AND email = ?2)').bind(phone, email).first();
   if (taken) return json({ error: phone && taken.phone === phone ? 'That phone number already has an account. Please log in.' : 'That email already has an account. Please log in.' }, 409);
+  if (await inviteFor(env, phone, email)) return json({ error: 'Your company has already invited you. Open the invite link your company admin sent you.' }, 409);
+  if (makeCo && await env.DB.prepare('SELECT id FROM companies WHERE name_key = ?1').bind(coKey).first()) return json({ error: 'A company with that name is already on MizigoHub. Ask its admin to add you.', field: 'company' }, 409);
 
   const salt = randomB64(16);
   const hash = await hashPassword(password, salt, ITERATIONS);
   const id = role.slice(0, 2) + '-' + randomId(8);
+  const coId = 'CO-' + randomId(8);
+  const steps = [env.DB.prepare('INSERT INTO accounts (id, role, name, email, phone, details, pw_hash, pw_salt, pw_iter, created_at) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)')
+    .bind(id, role, name, email || null, phone || null, JSON.stringify(details), hash, salt, ITERATIONS, now())];
+  if (makeCo) steps.push(
+    env.DB.prepare('INSERT INTO companies (id, name, name_key, kind, created_by, created_at) VALUES (?1,?2,?3,?4,?5,?6)').bind(coId, coName, coKey, role, id, now()),
+    env.DB.prepare('INSERT INTO members (account_id, company_id, company_role, added_by, created_at) VALUES (?1,?2,\'ADMIN\',?1,?3)').bind(id, coId, now()));
   try {
-    await env.DB.prepare('INSERT INTO accounts (id, role, name, email, phone, details, pw_hash, pw_salt, pw_iter, created_at) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)')
-      .bind(id, role, name, email || null, phone || null, JSON.stringify(details), hash, salt, ITERATIONS, now()).run();
+    await env.DB.batch(steps); // all or nothing
   } catch (e) {
-    return json({ error: 'That phone number or email already has an account. Please log in.' }, 409);
+    return json({ error: makeCo ? 'That phone number, email or company name is already on MizigoHub.' : 'That phone number or email already has an account. Please log in.' }, 409);
   }
-  const acc = await env.DB.prepare('SELECT * FROM accounts WHERE id = ?1').bind(id).first();
+  const acc = await accountById(env, id);
   return withSession(env, acc, { user: pub(acc) }, 201);
 }
 
@@ -121,8 +165,8 @@ async function login(b, env, ip) {
   const password = typeof b.password === 'string' ? b.password.normalize('NFKC') : '';
   const generic = 'Wrong phone, email or password.';
   let acc = null;
-  if (who.includes('@')) acc = await env.DB.prepare('SELECT * FROM accounts WHERE email = ?1').bind(who.toLowerCase()).first();
-  else { const p = normPhone(who); if (p) acc = await env.DB.prepare('SELECT * FROM accounts WHERE phone = ?1').bind(p).first(); }
+  if (who.includes('@')) acc = await env.DB.prepare(ACC + ' WHERE a.email = ?1').bind(who.toLowerCase()).first();
+  else { const p = normPhone(who); if (p) acc = await env.DB.prepare(ACC + ' WHERE a.phone = ?1').bind(p).first(); }
 
   if (!acc) { await hashPassword(password || 'x', 'AAAAAAAAAAAAAAAAAAAAAA==', ITERATIONS); return json({ error: generic }, 401); }
   if (acc.locked_until > now()) return json({ error: 'Too many wrong tries. Try again in ' + Math.ceil((acc.locked_until - now()) / 60) + ' minutes.' }, 429);
@@ -136,6 +180,7 @@ async function login(b, env, ip) {
     return json({ error: lock ? 'Too many wrong tries. Your account is locked for 15 minutes.' : generic }, 401);
   }
   await env.DB.prepare('UPDATE accounts SET failed = 0, locked_until = 0 WHERE id = ?1').bind(acc.id).run();
+  if (isPaused(acc)) return json({ error: acc.company_suspended ? 'Your company’s account is paused. Please contact MizigoHub.' : 'Your account is paused. Please contact MizigoHub.' }, 403);
   await env.DB.prepare('DELETE FROM sessions WHERE account_id = ?1 AND expires_at < ?2').bind(acc.id, now()).run();
   return withSession(env, acc, { user: pub(acc) }, 200);
 }
@@ -172,7 +217,7 @@ async function ownerSetup(b, env, ip) {
   const hash = await hashPassword(password, salt, ITERATIONS);
   await env.DB.prepare('INSERT INTO accounts (id, role, name, email, phone, details, pw_hash, pw_salt, pw_iter, created_at) VALUES (?1,?2,?3,?4,NULL,\'{}\',?5,?6,?7,?8)')
     .bind('ADMIN', OWNER, name, email, hash, salt, ITERATIONS, now()).run();
-  const acc = await env.DB.prepare('SELECT * FROM accounts WHERE id = ?1').bind('ADMIN').first();
+  const acc = await accountById(env, 'ADMIN');
   return withSession(env, acc, { user: pub(acc) }, 201);
 }
 
@@ -180,8 +225,175 @@ async function ownerSetup(b, env, ip) {
 async function adminAccounts(request, env) {
   const a = await sessionAccount(request, env);
   if (!a || a.role !== OWNER) return json({ error: 'Only the platform owner can see this.' }, 403);
-  const r = await env.DB.prepare('SELECT id, role, name, email, phone, details, created_at FROM accounts WHERE role <> ?1 ORDER BY created_at DESC LIMIT 500').bind(OWNER).all();
+  const r = await env.DB.prepare(ACC + ' WHERE a.role <> ?1 ORDER BY a.created_at DESC LIMIT 500').bind(OWNER).all();
   return json({ accounts: (r.results || []).map(pub) });
+}
+async function adminCompanies(request, env) {
+  const a = await sessionAccount(request, env);
+  if (!a || a.role !== OWNER) return json({ error: 'Only the platform owner can see this.' }, 403);
+  const r = await env.DB.prepare(`SELECT c.*, (SELECT COUNT(*) FROM members m WHERE m.company_id = c.id) AS users,
+    (SELECT group_concat(x.name, ', ') FROM members m JOIN accounts x ON x.id = m.account_id WHERE m.company_id = c.id AND m.company_role = 'ADMIN') AS admins
+    FROM companies c ORDER BY c.created_at DESC LIMIT 500`).all();
+  return json({ companies: (r.results || []).map((c) => ({ id: c.id, name: c.name, kind: c.kind, verified: !!c.verified, suspended: !!c.suspended, users: c.users, admins: c.admins || '', createdAt: c.created_at })) });
+}
+// The owner verifies or pauses a company, or pauses one account. A paused account or company can't log in.
+async function adminAction(what, b, request, env) {
+  const a = await sessionAccount(request, env);
+  if (!a || a.role !== OWNER) return json({ error: 'Only the platform owner can do this.' }, 403);
+  const id = clean(b.id, 40), act = String(b.action || '');
+  if (what === 'company') {
+    const set = { verify: 'verified = 1', unverify: 'verified = 0', suspend: 'suspended = 1', resume: 'suspended = 0' }[act];
+    if (!set) return json({ error: 'Unknown action.' }, 400);
+    const r = await env.DB.prepare('UPDATE companies SET ' + set + ' WHERE id = ?1').bind(id).run();
+    if (!r.meta || !r.meta.changes) return json({ error: 'Company not found.' }, 404);
+    if (act === 'suspend') await env.DB.prepare('DELETE FROM sessions WHERE account_id IN (SELECT account_id FROM members WHERE company_id = ?1)').bind(id).run();
+    return json({ ok: true });
+  }
+  const acc = await env.DB.prepare('SELECT id, role FROM accounts WHERE id = ?1').bind(id).first();
+  if (!acc || acc.role === OWNER) return json({ error: 'Account not found.' }, 404);
+  if (act === 'suspend') await env.DB.batch([
+    env.DB.prepare('INSERT OR IGNORE INTO paused (account_id, at) VALUES (?1, ?2)').bind(id, now()),
+    env.DB.prepare('DELETE FROM sessions WHERE account_id = ?1').bind(id)]);
+  else if (act === 'resume') await env.DB.prepare('DELETE FROM paused WHERE account_id = ?1').bind(id).run();
+  else return json({ error: 'Unknown action.' }, 400);
+  return json({ ok: true });
+}
+
+// ---------- company admin: the team ----------
+async function companyAdmin(request, env) {
+  const a = await sessionAccount(request, env);
+  if (!a) return { error: json({ error: 'Please log in again.' }, 401) };
+  if (!a.company_id || a.company_role !== 'ADMIN') return { error: json({ error: 'Only your company admin can manage users.' }, 403) };
+  return { a };
+}
+async function team(request, env) {
+  const a = await sessionAccount(request, env);
+  if (!a) return json({ error: 'Please log in again.' }, 401);
+  if (!a.company_id) return json({ company: null, canCreate: a.role === 'FLEET' || a.role === 'SHIPPER' });
+  if (a.company_role !== 'ADMIN') return json({ error: 'Only your company admin can manage users.' }, 403);
+  const m = await env.DB.prepare(`SELECT x.id, x.name, x.email, x.phone, m.company_role, m.created_at FROM members m JOIN accounts x ON x.id = m.account_id
+    WHERE m.company_id = ?1 ORDER BY m.created_at`).bind(a.company_id).all();
+  const inv = await env.DB.prepare('SELECT id, name, phone, email, company_role, expires_at, created_at FROM invites WHERE company_id = ?1 AND used_at IS NULL AND expires_at > ?2 ORDER BY created_at DESC')
+    .bind(a.company_id, now()).all();
+  return json({
+    company: { id: a.company_id, name: a.company_name, kind: a.company_kind, verified: !!a.company_verified },
+    roles: Object.keys(CO_ROLES[a.company_kind] || {}),
+    members: (m.results || []).map((x) => ({ id: x.id, name: x.name, email: x.email || '', phone: x.phone ? '0' + x.phone : '', role: x.company_role, since: x.created_at, you: x.id === a.id })),
+    invites: (inv.results || []).map((x) => ({ id: x.id, name: x.name, email: x.email || '', phone: x.phone ? '0' + x.phone : '', role: x.company_role, expiresAt: x.expires_at }))
+  });
+}
+async function teamAction(what, b, request, env, url) {
+  if (what === 'company') return createCompany(b, request, env);
+  const g = await companyAdmin(request, env);
+  if (g.error) return g.error;
+  const a = g.a, kindRoles = CO_ROLES[a.company_kind] || {};
+  if (what === 'invite') {
+    if (!(await allow(env, 'invite:' + a.company_id, 40, 24 * 3600))) return json({ error: 'You’ve made a lot of invites today. Please try again tomorrow.' }, 429);
+    const name = clean(b.name, 120), role = String(b.role || ''), raw = clean(b.contact, 200);
+    const email = raw.includes('@') ? raw.toLowerCase() : '', phone = email ? '' : normPhone(raw);
+    if (name.length < 2) return json({ error: 'Please enter the person’s name.' }, 400);
+    if (!kindRoles[role]) return json({ error: 'Pick a role for this person.' }, 400);
+    if (!phone && !email) return json({ error: 'Enter their phone number, like 0712 345 678, or their email address.' }, 400);
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return json({ error: 'Please check the email address.' }, 400);
+    if (email && isOwnerEmail(env, email)) return json({ error: 'That email can’t be used for a new account.' }, 400);
+    const taken = await env.DB.prepare('SELECT id FROM accounts WHERE (?1 <> \'\' AND phone = ?1) OR (?2 <> \'\' AND email = ?2)').bind(phone, email).first();
+    if (taken) return json({ error: 'That phone number or email already has a MizigoHub account. Each person can belong to one company.' }, 409);
+    // A new invite for the same person replaces the old one, so only the newest link works.
+    await env.DB.prepare('DELETE FROM invites WHERE used_at IS NULL AND ((?1 <> \'\' AND phone = ?1) OR (?2 <> \'\' AND email = ?2))').bind(phone, email).run();
+    const token = randomB64(32).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const id = 'IN-' + randomId(8);
+    await env.DB.prepare('INSERT INTO invites (id, token_hash, company_id, company_role, name, phone, email, invited_by, expires_at, created_at) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)')
+      .bind(id, await sha256(token), a.company_id, role, name, phone || null, email || null, a.id, now() + INVITE_SECONDS, now()).run();
+    return json({ ok: true, id, link: url.origin + '/join#' + token, expiresAt: now() + INVITE_SECONDS }, 201);
+  }
+  if (what === 'cancel') {
+    await env.DB.prepare('DELETE FROM invites WHERE id = ?1 AND company_id = ?2 AND used_at IS NULL').bind(clean(b.id, 40), a.company_id).run();
+    return json({ ok: true });
+  }
+  const target = await env.DB.prepare('SELECT m.account_id, m.company_role FROM members m WHERE m.account_id = ?1 AND m.company_id = ?2').bind(clean(b.id, 40), a.company_id).first();
+  if (!target) return json({ error: 'That person isn’t in your company.' }, 404);
+  const admins = (await env.DB.prepare('SELECT COUNT(*) AS n FROM members WHERE company_id = ?1 AND company_role = \'ADMIN\'').bind(a.company_id).first()).n;
+  if (what === 'role') {
+    const role = String(b.role || '');
+    if (!kindRoles[role]) return json({ error: 'Pick a role.' }, 400);
+    if (target.company_role === 'ADMIN' && role !== 'ADMIN' && admins <= 1) return json({ error: 'Your company needs at least one admin. Make someone else an admin first.' }, 400);
+    await env.DB.batch([
+      env.DB.prepare('UPDATE members SET company_role = ?1 WHERE account_id = ?2').bind(role, target.account_id),
+      env.DB.prepare('UPDATE accounts SET role = ?1 WHERE id = ?2').bind(kindRoles[role], target.account_id),
+      env.DB.prepare('DELETE FROM sessions WHERE account_id = ?1').bind(target.account_id)]); // they log in again with the new role
+    return json({ ok: true });
+  }
+  if (what === 'remove') {
+    if (target.account_id === a.id) return json({ error: 'You can’t remove yourself. Another admin can.' }, 400);
+    if (target.company_role === 'ADMIN' && admins <= 1) return json({ error: 'Your company needs at least one admin.' }, 400);
+    await env.DB.batch([
+      env.DB.prepare('DELETE FROM sessions WHERE account_id = ?1').bind(target.account_id),
+      env.DB.prepare('DELETE FROM members WHERE account_id = ?1').bind(target.account_id),
+      env.DB.prepare('DELETE FROM paused WHERE account_id = ?1').bind(target.account_id),
+      env.DB.prepare('DELETE FROM accounts WHERE id = ?1').bind(target.account_id)]);
+    return json({ ok: true });
+  }
+  return json({ error: 'Not found.' }, 404);
+}
+// For a fleet or shipper account made before companies existed: register its company now.
+async function createCompany(b, request, env) {
+  const a = await sessionAccount(request, env);
+  if (!a) return json({ error: 'Please log in again.' }, 401);
+  if (a.company_id) return json({ error: 'You already belong to a company.' }, 409);
+  if (a.role !== 'FLEET' && a.role !== 'SHIPPER') return json({ error: 'Only a logistics company or a shipper business can register a company.' }, 403);
+  const coName = clean(b.company, 80), key = nameKey(coName);
+  if (coName.length < 2 || key.length < 2) return json({ error: 'Please enter your company name.' }, 400);
+  if (await env.DB.prepare('SELECT id FROM companies WHERE name_key = ?1').bind(key).first()) return json({ error: 'A company with that name is already on MizigoHub. Ask its admin to add you.' }, 409);
+  const coId = 'CO-' + randomId(8);
+  try {
+    await env.DB.batch([
+      env.DB.prepare('INSERT INTO companies (id, name, name_key, kind, created_by, created_at) VALUES (?1,?2,?3,?4,?5,?6)').bind(coId, coName, key, a.role, a.id, now()),
+      env.DB.prepare('INSERT INTO members (account_id, company_id, company_role, added_by, created_at) VALUES (?1,?2,\'ADMIN\',?1,?3)').bind(a.id, coId, now())]);
+  } catch (e) { return json({ error: 'A company with that name is already on MizigoHub.' }, 409); }
+  return json({ user: pub(await accountById(env, a.id)) }, 201);
+}
+
+// ---------- joining a company from an invite link ----------
+async function openInvite(env, token) {
+  if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{20,80}$/.test(token)) return null;
+  return env.DB.prepare(`SELECT i.*, c.name AS company_name, c.kind AS company_kind, c.suspended AS company_suspended FROM invites i JOIN companies c ON c.id = i.company_id
+    WHERE i.token_hash = ?1 AND i.used_at IS NULL AND i.expires_at > ?2`).bind(await sha256(token), now()).first();
+}
+async function joinCheck(b, env, ip) {
+  if (!(await allow(env, 'join:' + ip, 30, 900))) return json({ error: 'Too many tries from this connection. Please wait 15 minutes.' }, 429);
+  const inv = await openInvite(env, b.token);
+  if (!inv || inv.company_suspended) return json({ error: 'This invite link has expired or was already used. Ask your company admin for a new one.' }, 404);
+  return json({ company: inv.company_name, kind: inv.company_kind, name: inv.name, role: inv.company_role, contact: inv.email || ('0' + inv.phone) });
+}
+async function join(b, env, ip) {
+  if (!(await allow(env, 'join:' + ip, 30, 900))) return json({ error: 'Too many tries from this connection. Please wait 15 minutes.' }, 429);
+  const inv = await openInvite(env, b.token);
+  if (!inv || inv.company_suspended) return json({ error: 'This invite link has expired or was already used. Ask your company admin for a new one.' }, 404);
+  const appRole = (CO_ROLES[inv.company_kind] || {})[inv.company_role];
+  if (!appRole) return json({ error: 'This invite link isn’t valid. Ask your company admin for a new one.' }, 400);
+  if (b.terms !== true) return json({ error: 'Please accept the Terms to continue.' }, 400);
+  const password = typeof b.password === 'string' ? b.password.normalize('NFKC') : '';
+  const weak = passwordProblem(password, { name: inv.name, email: inv.email || '', phone: inv.phone || '' });
+  if (weak) return json({ error: weak, field: 'password' }, 400);
+  const salt = randomB64(16);
+  const hash = await hashPassword(password, salt, ITERATIONS);
+  // Use the invite up first, so the same link can't make two accounts.
+  const used = await env.DB.prepare('UPDATE invites SET used_at = ?1 WHERE id = ?2 AND used_at IS NULL').bind(now(), inv.id).run();
+  if (!used.meta || used.meta.changes !== 1) return json({ error: 'This invite link was already used. Please log in.' }, 409);
+  const id = appRole.slice(0, 2) + '-' + randomId(8);
+  try {
+    await env.DB.batch([
+      env.DB.prepare('INSERT INTO accounts (id, role, name, email, phone, details, pw_hash, pw_salt, pw_iter, created_at) VALUES (?1,?2,?3,?4,?5,\'{}\',?6,?7,?8,?9)')
+        .bind(id, appRole, inv.name, inv.email || null, inv.phone || null, hash, salt, ITERATIONS, now()),
+      env.DB.prepare('INSERT INTO members (account_id, company_id, company_role, added_by, created_at) VALUES (?1,?2,?3,?4,?5)').bind(id, inv.company_id, inv.company_role, inv.invited_by, now())]);
+  } catch (e) {
+    return json({ error: 'That phone number or email already has a MizigoHub account. Please log in.' }, 409);
+  }
+  const acc = await accountById(env, id);
+  return withSession(env, acc, { user: pub(acc) }, 201);
+}
+async function inviteFor(env, phone, email) {
+  return env.DB.prepare('SELECT id FROM invites WHERE used_at IS NULL AND expires_at > ?3 AND ((?1 <> \'\' AND phone = ?1) OR (?2 <> \'\' AND email = ?2))').bind(phone, email, now()).first();
 }
 
 // ---------- sessions ----------
@@ -196,9 +408,10 @@ async function withSession(env, acc, body, status) {
 async function sessionAccount(request, env) {
   const t = readCookie(request);
   if (!t) return null;
-  const row = await env.DB.prepare('SELECT a.* FROM sessions s JOIN accounts a ON a.id = s.account_id WHERE s.token_hash = ?1 AND s.expires_at > ?2')
-    .bind(await sha256(t), now()).first();
-  if (!row) return null;
+  const s = await env.DB.prepare('SELECT account_id FROM sessions WHERE token_hash = ?1 AND expires_at > ?2').bind(await sha256(t), now()).first();
+  if (!s) return null;
+  const row = await accountById(env, s.account_id);
+  if (!row || isPaused(row)) return null;
   if (row.role === OWNER && !isOwnerEmail(env, row.email)) return null; // owner email changed in Cloudflare: old owner sessions stop working
   return row;
 }
@@ -226,8 +439,15 @@ async function allow(env, k, limit, windowSec, peek) {
 function pub(a) {
   let details = {};
   try { details = JSON.parse(a.details || '{}'); } catch (e) {}
-  return { id: a.id, role: a.role, name: a.name, email: a.email || '', phone: a.phone ? '0' + a.phone : '', details, createdAt: a.created_at };
+  const u = { id: a.id, role: a.role, name: a.name, email: a.email || '', phone: a.phone ? '0' + a.phone : '', details, createdAt: a.created_at };
+  if (a.company_id) u.company = { id: a.company_id, name: a.company_name, kind: a.company_kind, role: a.company_role, verified: !!a.company_verified, suspended: !!a.company_suspended };
+  if (a.paused) u.paused = true;
+  return u;
 }
+function accountById(env, id) { return env.DB.prepare(ACC + ' WHERE a.id = ?1').bind(id).first(); }
+function isPaused(a) { return !!(a && (a.paused || a.company_suspended)); }
+// Company names count as the same when they differ only in case, spacing, punctuation or a "Ltd" / "Limited" ending.
+function nameKey(n) { return String(n || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().replace(/\s+(ltd|limited|plc|co|company)$/, '').replace(/\s+/g, ''); }
 function isOwnerEmail(env, email) {
   const o = String(env.OWNER_EMAIL || '').trim().toLowerCase();
   return !!o && String(email || '').toLowerCase() === o;
