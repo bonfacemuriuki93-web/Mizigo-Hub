@@ -2531,6 +2531,7 @@ function resetLogin() {
 }
 const DEMO = { SHIPPER: ['SH2', 'shippers'], FLEET: ['CO-RVH', 'companies'], OWNER_OPERATOR: ['OO1', 'operators'], DRIVER: ['DR1', 'drivers'], DISPATCHER: ['DP1', 'dispatchers'], ACCOUNTANT: ['AC1', 'accountants'] };
 function demo(role) {
+  if (role === 'SUPER_ADMIN' && location.hash !== '#owner') return;
   if (role === 'SUPER_ADMIN') return enter({ role, id: 'ADMIN', name: 'Platform owner' });
   const [id, col] = DEMO[role];
   const a = S[col].find((x) => x.id === id) || S[col][0];
@@ -2837,7 +2838,7 @@ S.custom = S.custom || [];
 syncDocRequests(); save();
 try { if (localStorage.getItem('mh-big')) document.body.classList.add('big'); } catch (x) {}
 // Accountants and truck devices belong to a logistics company, so they sit under it in the role list and demo shortcuts.
-const ROLE_GROUPS = [['SHIPPER'], ['Logistics company', [['FLEET', 'Company admin (fleet manager)', 'Admin'], ['ACCOUNTANT', 'Company accountant', 'Accountant'], ['DRIVER', 'Company truck device (in-cab)', 'Truck device']]], ['OWNER_OPERATOR'], ['DISPATCHER'], ['SUPER_ADMIN']];
+const ROLE_GROUPS = [['SHIPPER'], ['Logistics company', [['FLEET', 'Company admin (fleet manager)', 'Admin'], ['ACCOUNTANT', 'Company accountant', 'Accountant'], ['DRIVER', 'Company truck device (in-cab)', 'Truck device']]], ['OWNER_OPERATOR'], ['DISPATCHER']].concat(location.hash === '#owner' ? [['SUPER_ADMIN']] : []); // Super admin is the platform owner only: hidden from visitors
 document.getElementById('roleSel').innerHTML = ROLE_GROUPS.map((g) => g[1] ? `<optgroup label="${esc(g[0])}">${g[1].map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</optgroup>` : `<option value="${g[0]}">${esc(ROLES[g[0]].label)}</option>`).join('');
 document.getElementById('roleSel').addEventListener('change', syncAuth);
 document.getElementById('demoRow').innerHTML = ROLE_GROUPS.map((g) => g[1] ? `<span class="demo-grp"><span>${esc(g[0])}</span>${g[1].map(([k, l, sh]) => `<button type="button" data-act="demo" data-role="${k}" title="${esc(l)}">${esc(sh)}</button>`).join('')}</span>` : `<button type="button" data-act="demo" data-role="${g[0]}">${esc(ROLES[g[0]].label.split(' (')[0].split(' /')[0])}</button>`).join('');
