@@ -62,7 +62,12 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS resets_account ON resets(account_id)`
 ];
 // Columns added after the first release. Added once, if missing.
-const COMPANY_COLUMNS = { kra_pin: 'TEXT', reg_no: 'TEXT', email_domain: 'TEXT' };
+// Columns added after launch. driver_login: how the company's drivers log in, EMAIL (company email, the default) or PHONE.
+// invites.contact_phone: a driver's phone kept for WhatsApp and calls when they log in with email.
+const NEW_COLUMNS = {
+  companies: { kra_pin: 'TEXT', reg_no: 'TEXT', email_domain: 'TEXT', driver_login: "TEXT NOT NULL DEFAULT 'EMAIL'" },
+  invites: { contact_phone: 'TEXT' }
+};
 const AFTER_COLUMNS = [
   `CREATE UNIQUE INDEX IF NOT EXISTS companies_kra ON companies(kra_pin)`,
   `CREATE UNIQUE INDEX IF NOT EXISTS companies_reg ON companies(reg_no)`,
@@ -71,14 +76,16 @@ const AFTER_COLUMNS = [
 ];
 async function migrate(env) {
   await env.DB.batch(SCHEMA.map((s) => env.DB.prepare(s)));
-  const have = new Set(((await env.DB.prepare(`SELECT name FROM pragma_table_info('companies')`).all()).results || []).map((r) => r.name));
-  for (const [col, type] of Object.entries(COMPANY_COLUMNS)) if (!have.has(col)) await env.DB.prepare('ALTER TABLE companies ADD COLUMN ' + col + ' ' + type).run();
+  for (const [table, cols] of Object.entries(NEW_COLUMNS)) {
+    const have = new Set(((await env.DB.prepare(`SELECT name FROM pragma_table_info('${table}')`).all()).results || []).map((r) => r.name));
+    for (const [col, type] of Object.entries(cols)) if (!have.has(col)) await env.DB.prepare('ALTER TABLE ' + table + ' ADD COLUMN ' + col + ' ' + type).run();
+  }
   await env.DB.batch(AFTER_COLUMNS.map((s) => env.DB.prepare(s)));
 }
 // An account with its company, if it has one. Used for login and for every logged-in request.
 const ACC = `SELECT a.*, m.company_id, m.company_role, c.name AS company_name, c.kind AS company_kind,
   c.verified AS company_verified, c.suspended AS company_suspended, c.kra_pin AS company_kra, c.reg_no AS company_reg,
-  c.email_domain AS company_domain, (p.account_id IS NOT NULL) AS paused
+  c.email_domain AS company_domain, c.driver_login AS company_driver_login, (p.account_id IS NOT NULL) AS paused
   FROM accounts a LEFT JOIN members m ON m.account_id = a.id LEFT JOIN companies c ON c.id = m.company_id
   LEFT JOIN paused p ON p.account_id = a.id`;
 let schemaReady = false;
@@ -336,18 +343,18 @@ async function team(request, env) {
   const g = await companyStaff(request, env);
   if (g.error) return g.error;
   const only = g.admin ? null : 'DRIVER';
-  const m = await env.DB.prepare(`SELECT x.id, x.name, x.email, x.phone, m.company_role, m.created_at FROM members m JOIN accounts x ON x.id = m.account_id
+  const m = await env.DB.prepare(`SELECT x.id, x.name, x.email, x.phone, x.details, m.company_role, m.created_at FROM members m JOIN accounts x ON x.id = m.account_id
     WHERE m.company_id = ?1 AND (?2 IS NULL OR m.company_role = ?2) ORDER BY m.created_at`).bind(a.company_id, only).all();
-  const inv = await env.DB.prepare(`SELECT id, name, phone, email, company_role, expires_at, created_at FROM invites
+  const inv = await env.DB.prepare(`SELECT id, name, phone, email, contact_phone, company_role, expires_at, created_at FROM invites
     WHERE company_id = ?1 AND used_at IS NULL AND expires_at > ?2 AND (?3 IS NULL OR company_role = ?3) ORDER BY created_at DESC`)
     .bind(a.company_id, now(), only).all();
-  const company = { id: a.company_id, name: a.company_name, kind: a.company_kind, verified: !!a.company_verified, emailDomain: a.company_domain || '' };
+  const company = { id: a.company_id, name: a.company_name, kind: a.company_kind, verified: !!a.company_verified, emailDomain: a.company_domain || '', driverLogin: driverLogin(a) };
   if (g.admin) Object.assign(company, { kraPin: a.company_kra || '', regNo: a.company_reg || '' }); // only the admin and the owner see these
   return json({
     company, admin: g.admin, myRole: a.company_role,
     roles: g.admin ? Object.keys(CO_ROLES[a.company_kind] || {}) : ['DRIVER'],
-    members: (m.results || []).map((x) => ({ id: x.id, name: x.name, email: x.email || '', phone: x.phone ? '0' + x.phone : '', role: x.company_role, since: x.created_at, you: x.id === a.id })),
-    invites: (inv.results || []).map((x) => ({ id: x.id, name: x.name, email: x.email || '', phone: x.phone ? '0' + x.phone : '', role: x.company_role, expiresAt: x.expires_at }))
+    members: (m.results || []).map((x) => ({ id: x.id, name: x.name, email: x.email || '', phone: x.phone ? '0' + x.phone : contactPhoneOf(x.details), role: x.company_role, since: x.created_at, you: x.id === a.id })),
+    invites: (inv.results || []).map((x) => ({ id: x.id, name: x.name, email: x.email || '', phone: x.phone ? '0' + x.phone : x.contact_phone ? '0' + x.contact_phone : '', role: x.company_role, expiresAt: x.expires_at }))
   });
 }
 async function teamAction(what, b, request, env, url) {
@@ -362,8 +369,14 @@ async function teamAction(what, b, request, env, url) {
     if (name.length < 2) return json({ error: 'Please enter the person’s name.' }, 400);
     if (!kindRoles[role]) return json({ error: 'Pick a role for this person.' }, 400);
     if (!g.admin && role !== 'DRIVER') return json({ error: 'A fleet manager can add drivers only. Ask your company admin to add other staff.' }, 403);
-    if (role === 'DRIVER') {
-      if (!phone && !email) return json({ error: 'Enter the driver’s phone number, like 0712 345 678, or their email address.' }, 400);
+    let contactPhone = '';
+    if (role === 'DRIVER' && driverLogin(a) === 'PHONE') {
+      if (!phone) return json({ error: 'Enter the driver’s phone number, like 0712 345 678. Your company’s drivers log in with their phone.' }, 400);
+    } else if (role === 'DRIVER') {
+      // Drivers log in with their company email by default. Their phone is kept only for WhatsApp and calls.
+      if (!email) return json({ error: 'Enter the driver’s company email. Your company’s drivers log in with their email. Your company admin can switch drivers to phone login in My team.' }, 400);
+      if (a.company_domain && !email.endsWith('@' + a.company_domain)) return json({ error: 'Use the driver’s ' + a.company_domain + ' email address. Your company only allows company emails.' }, 400);
+      if (b.phone) { contactPhone = normPhone(b.phone); if (!contactPhone) return json({ error: 'Please check the driver’s phone number, like 0712 345 678, or leave it empty.' }, 400); }
     } else {
       // Office staff log in with an email address, usually their company email.
       if (!email) return json({ error: 'Enter their email address. Office staff log in with their email.' }, 400);
@@ -377,9 +390,10 @@ async function teamAction(what, b, request, env, url) {
     await env.DB.prepare('DELETE FROM invites WHERE used_at IS NULL AND ((?1 <> \'\' AND phone = ?1) OR (?2 <> \'\' AND email = ?2))').bind(phone, email).run();
     const token = randomB64(32).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     const id = 'IN-' + randomId(8);
-    await env.DB.prepare('INSERT INTO invites (id, token_hash, company_id, company_role, name, phone, email, invited_by, expires_at, created_at) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)')
-      .bind(id, await sha256(token), a.company_id, role, name, phone || null, email || null, a.id, now() + INVITE_SECONDS, now()).run();
-    return json({ ok: true, id, link: url.origin + '/join#' + token, expiresAt: now() + INVITE_SECONDS, email, phone: phone ? '0' + phone : '' }, 201);
+    await env.DB.prepare('INSERT INTO invites (id, token_hash, company_id, company_role, name, phone, email, contact_phone, invited_by, expires_at, created_at) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11)')
+      .bind(id, await sha256(token), a.company_id, role, name, phone || null, email || null, contactPhone || null, a.id, now() + INVITE_SECONDS, now()).run();
+    const wa = phone || contactPhone;
+    return json({ ok: true, id, link: url.origin + '/join#' + token, expiresAt: now() + INVITE_SECONDS, email, phone: phone ? '0' + phone : '', whatsapp: wa ? '0' + wa : '' }, 201);
   }
   if (what === 'cancel') {
     await env.DB.prepare('DELETE FROM invites WHERE id = ?1 AND company_id = ?2 AND used_at IS NULL AND (?3 = 1 OR company_role = \'DRIVER\')').bind(clean(b.id, 40), a.company_id, g.admin ? 1 : 0).run();
@@ -426,6 +440,11 @@ async function companySettings(b, a, env) {
     if (d && (!DOMAIN_RE.test(d) || d.length > 100)) return json({ error: 'Enter just the part after the @, like metromovers.co.ke.', field: 'emailDomain' }, 400);
     if (d && FREE_MAIL.includes(d)) return json({ error: d + ' is a free email service, not your company’s own email. Enter your company’s domain, like metromovers.co.ke.', field: 'emailDomain' }, 400);
     ups.push(env.DB.prepare('UPDATE companies SET email_domain = ?1 WHERE id = ?2').bind(d || null, a.company_id));
+  }
+  if ('driverLogin' in b) {
+    const v = String(b.driverLogin || '');
+    if (v !== 'EMAIL' && v !== 'PHONE') return json({ error: 'Pick company email or phone for driver login.', field: 'driverLogin' }, 400);
+    ups.push(env.DB.prepare('UPDATE companies SET driver_login = ?1 WHERE id = ?2').bind(v, a.company_id)); // new invites only
   }
   if (b.kraPin !== undefined && !a.company_kra) {
     const k = kraPin(b.kraPin);
@@ -499,7 +518,7 @@ async function join(b, env, ip) {
   if (!appRole) return json({ error: 'This invite link isn’t valid. Ask your company admin for a new one.' }, 400);
   if (b.terms !== true) return json({ error: 'Please accept the Terms to continue.' }, 400);
   const password = typeof b.password === 'string' ? b.password.normalize('NFKC') : '';
-  const weak = passwordProblem(password, { name: inv.name, email: inv.email || '', phone: inv.phone || '' });
+  const weak = passwordProblem(password, { name: inv.name, email: inv.email || '', phone: inv.phone || inv.contact_phone || '' });
   if (weak) return json({ error: weak, field: 'password' }, 400);
   const salt = randomB64(16);
   const hash = await hashPassword(password, salt, ITERATIONS);
@@ -509,8 +528,8 @@ async function join(b, env, ip) {
   const id = appRole.slice(0, 2) + '-' + randomId(8);
   try {
     await env.DB.batch([
-      env.DB.prepare('INSERT INTO accounts (id, role, name, email, phone, details, pw_hash, pw_salt, pw_iter, created_at) VALUES (?1,?2,?3,?4,?5,\'{}\',?6,?7,?8,?9)')
-        .bind(id, appRole, inv.name, inv.email || null, inv.phone || null, hash, salt, ITERATIONS, now()),
+      env.DB.prepare('INSERT INTO accounts (id, role, name, email, phone, details, pw_hash, pw_salt, pw_iter, created_at) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)')
+        .bind(id, appRole, inv.name, inv.email || null, inv.phone || null, JSON.stringify(inv.contact_phone ? { contactPhone: '0' + inv.contact_phone } : {}), hash, salt, ITERATIONS, now()),
       env.DB.prepare('INSERT INTO members (account_id, company_id, company_role, added_by, created_at) VALUES (?1,?2,?3,?4,?5)').bind(id, inv.company_id, inv.company_role, inv.invited_by, now())]);
   } catch (e) {
     return json({ error: 'That phone number or email already has a MizigoHub account. Please log in.' }, 409);
@@ -624,6 +643,8 @@ function pub(a) {
   if (a.paused) u.paused = true;
   return u;
 }
+const driverLogin = (a) => (a.company_driver_login === 'PHONE' ? 'PHONE' : 'EMAIL');
+function contactPhoneOf(details) { try { return JSON.parse(details || '{}').contactPhone || ''; } catch (e) { return ''; } }
 function accountById(env, id) { return env.DB.prepare(ACC + ' WHERE a.id = ?1').bind(id).first(); }
 function isPaused(a) { return !!(a && (a.paused || a.company_suspended)); }
 // Company names count as the same when they differ only in case, spacing, punctuation or a "Ltd" / "Limited" ending.

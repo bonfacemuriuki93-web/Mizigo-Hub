@@ -2762,8 +2762,11 @@ function waLink(inv, link, co) {
 function mailLink(inv, link, co) {
   return 'mailto:' + encodeURIComponent(inv.email || '') + '?subject=' + encodeURIComponent('Your MizigoHub invite from ' + co) + '&body=' + encodeURIComponent(inviteMsg(inv, link, co));
 }
-function contactHint(role, dom) {
-  return officeRole(role) ? (dom ? 'Their @' + dom + ' email. Office staff log in with their company email.' : 'Their email address. Office staff log in with their email.') : 'The driver’s phone number or email.';
+// Office staff always log in with email. Drivers log in with their company email unless the admin switched the company to phone login.
+const byEmail = (role, driverLogin) => officeRole(role) || driverLogin !== 'PHONE';
+function contactHint(role, dom, driverLogin) {
+  if (officeRole(role)) return dom ? 'Their @' + dom + ' email. Office staff log in with their company email.' : 'Their email address. Office staff log in with their email.';
+  return driverLogin === 'PHONE' ? 'The driver’s phone number. Your drivers log in with their phone.' : (dom ? 'The driver’s @' + dom + ' email. Your drivers log in with their company email.' : 'The driver’s company email. Your drivers log in with their email.');
 }
 function loadTeam() {
   const box = document.getElementById('teamView'); if (!box) return;
@@ -2772,7 +2775,7 @@ function loadTeam() {
       box.innerHTML = `<h1 style="font-size:30px">My team</h1><section class="card stack-s"><h3>Register your company</h3><p class="small mute">Your account was made before company accounts. Add your company's details to become its admin. Then you can add your staff.</p><form id="coCreate" class="stack-s"><div class="field"><label for="ccName">Company name</label><input id="ccName" autocomplete="organization"></div><div class="grid2"><div class="field"><label for="ccKra">Company KRA PIN</label><input id="ccKra" placeholder="P051234567X" maxlength="11" style="text-transform:uppercase"></div><div class="field"><label for="ccReg">BRS registration number</label><input id="ccReg" placeholder="PVT-AB1C2D3E" maxlength="30" style="text-transform:uppercase"></div></div><p id="ccErr" class="note bad hidden"></p><button class="btn pri" type="submit">Register company</button></form></section>`;
       return;
     }
-    const c = r.company, admin = r.admin, dom = c.emailDomain;
+    const c = r.company, admin = r.admin, dom = c.emailDomain, dl = c.driverLogin;
     const opts = (sel) => r.roles.map((k) => `<option value="${k}"${k === sel ? ' selected' : ''}>${esc(CO_ROLE_LABEL[k] || k)}</option>`).join('');
     const inv = ui.lastInvite && ui.lastInvite.co === c.id ? ui.lastInvite : null;
     const firstRole = r.roles.includes('MANAGER') ? 'MANAGER' : r.roles.includes('STAFF') ? 'STAFF' : r.roles[0];
@@ -2780,12 +2783,14 @@ function loadTeam() {
         <p class="small">KRA PIN: <b class="mono">${esc(c.kraPin || 'not added')}</b> · BRS registration: <b class="mono">${esc(c.regNo || 'not added')}</b></p>
         <p class="xs mute">Only you and MizigoHub see these. To change a saved one, contact MizigoHub. MizigoHub checks the PIN and your BRS certificate before verifying your company, and pays out only to a bank account, Paybill or Till in the company's registered name.</p>
         ${!c.kraPin || !c.regNo ? `<form id="coIds" class="stack-s"><div class="grid2">${!c.kraPin ? '<div class="field"><label for="ciKra">Company KRA PIN</label><input id="ciKra" placeholder="P051234567X" maxlength="11" style="text-transform:uppercase"></div>' : ''}${!c.regNo ? '<div class="field"><label for="ciReg">BRS registration number</label><input id="ciReg" placeholder="PVT-AB1C2D3E" maxlength="30" style="text-transform:uppercase"></div>' : ''}</div><p id="ciErr" class="note bad hidden"></p><button class="btn pri sm" type="submit">Save</button></form>` : ''}
-        <form id="coDomain" class="stack-s"><div class="field"><label for="cdDom">Company email domain (optional)</label><input id="cdDom" value="${esc(dom)}" placeholder="metromovers.co.ke" autocapitalize="off" spellcheck="false"><p class="xs mute" style="margin-top:4px">${dom ? 'Office staff can only be added with an @' + esc(dom) + ' email. Drivers can still use a phone number.' : 'Fill this in to allow only your company emails for office staff. Leave it empty to allow any email.'}</p></div><p id="cdErr" class="note bad hidden"></p><div class="row"><button class="btn ghost sm" type="submit">${dom ? 'Save domain' : 'Lock to this domain'}</button>${dom ? '<button class="btn ghost sm" type="button" data-act="cdclear">Allow any email</button>' : ''}</div></form>
+        <form id="coDomain" class="stack-s"><div class="field"><label for="cdDom">Company email domain (optional)</label><input id="cdDom" value="${esc(dom)}" placeholder="metromovers.co.ke" autocapitalize="off" spellcheck="false"><p class="xs mute" style="margin-top:4px">${dom ? 'Office staff' + (c.kind === 'FLEET' && dl !== 'PHONE' ? ' and drivers' : '') + ' can only be added with an @' + esc(dom) + ' email.' : 'Fill this in to allow only your company emails. Leave it empty to allow any email.'}</p></div><p id="cdErr" class="note bad hidden"></p><div class="row"><button class="btn ghost sm" type="submit">${dom ? 'Save domain' : 'Lock to this domain'}</button>${dom ? '<button class="btn ghost sm" type="button" data-act="cdclear">Allow any email</button>' : ''}</div></form>
+        ${c.kind === 'FLEET' ? `<form id="coDriver" class="stack-s"><div class="field"><label for="cdDrv">Driver login</label><select id="cdDrv"><option value="EMAIL"${dl !== 'PHONE' ? ' selected' : ''}>Company email (recommended)</option><option value="PHONE"${dl === 'PHONE' ? ' selected' : ''}>Phone number</option></select><p class="xs mute" style="margin-top:4px">With company email, the company owns each driver's login, so removing a driver who leaves is clean. Their phone is kept for WhatsApp and calls. A change applies to new invites only.</p></div><p id="cdvErr" class="note bad hidden"></p><button class="btn ghost sm" type="submit">Save driver login</button></form>` : ''}
       </section>` : '';
     box.innerHTML = `<div><h1 style="font-size:30px">My team</h1><p class="mute">${esc(c.name)} · ${c.verified ? '✓ Verified by MizigoHub' : 'Waiting for MizigoHub to verify your company'}</p></div>
       ${details}
       <section class="card stack-s"><h3>${admin ? 'Add a user' : 'Add a driver'}</h3><p class="small mute">${admin ? 'Only company admins can add office staff. Your fleet manager can add drivers.' : 'As fleet manager you can add drivers. Ask your company admin to add office staff.'} We make a one-time link. They open it, set their own password, and can then log in. The link works for 48 hours.</p>
         <form id="teamInvite" class="stack-s"><div class="grid2"><div class="field"><label for="tiName">Their full name</label><input id="tiName" autocomplete="off"></div><div class="field"><label for="tiContact" id="tiContactLabel">Their email</label><input id="tiContact" autocomplete="off" autocapitalize="off" spellcheck="false"><p id="tiContactHint" class="xs mute" style="margin-top:4px"></p></div></div>
+        <div class="field hidden" id="tiPhoneWrap"><label for="tiPhone">Their phone number (optional)</label><input id="tiPhone" inputmode="tel" autocomplete="off" placeholder="0712 345 678"><p class="xs mute" style="margin-top:4px">For sending the invite on WhatsApp and for calls. They don’t log in with it.</p></div>
         <div class="field${admin ? '' : ' hidden'}"><label for="tiRole">Role</label><select id="tiRole">${opts(firstRole)}</select><p id="tiRoleNote" class="xs mute" style="margin-top:4px"></p></div>
         <p id="tiErr" class="note bad hidden"></p><button class="btn pri" type="submit">Make invite link</button></form>
         ${inv ? `<div class="note ok stack-s" id="tiLink"><b>Invite link for ${esc(inv.name)}</b><span class="small" style="word-break:break-all">${esc(inv.link)}</span><span class="xs">Send it only to ${esc(inv.name)}. Anyone with this link can join your company until it is used.</span><div class="row">${inv.email ? `<a class="btn pri sm" href="${esc(mailLink(inv, inv.link, c.name))}">Send by email</a>` : ''}<a class="btn ${inv.email ? 'ghost' : 'pri'} sm" href="${esc(waLink(inv, inv.link, c.name))}" target="_blank" rel="noopener">Send on WhatsApp</a><button class="btn ghost sm" type="button" data-act="copy" data-text="${esc(inv.link)}">Copy link</button></div>${inv.email ? '<span class="xs mute">Send by email opens your own email app with the message written out.</span>' : ''}</div>` : ''}
@@ -2793,13 +2798,15 @@ function loadTeam() {
       <section class="card stack-s"><h3>${admin ? 'People in ' + esc(c.name) : 'Drivers in ' + esc(c.name)} (${r.members.length})</h3>${r.members.map((m) => `<div class="item" style="padding:10px 12px"><div class="main"><b>${esc(m.name)}${m.you ? ' (you)' : ''}</b><span class="small mute">${esc(m.phone || m.email)}${m.phone && m.email ? ' · ' + esc(m.email) : ''}</span></div><div class="side row">${m.you || !admin ? `<span class="small">${esc(CO_ROLE_LABEL[m.role] || m.role)}</span>` : `<select data-ch="tmrole" data-id="${esc(m.id)}" aria-label="Role for ${esc(m.name)}">${opts(m.role)}</select><button class="btn ghost sm" type="button" data-act="pwreset" data-path="/api/team/reset" data-id="${esc(m.id)}">Reset password</button><button class="btn ghost sm" type="button" data-act="tmremove" data-id="${esc(m.id)}" data-name="${esc(m.name)}">Remove</button>`}</div></div>`).join('') || '<p class="small mute">No drivers yet.</p>'}</section>
       <section class="card stack-s"><h3>Waiting to join (${r.invites.length})</h3>${r.invites.map((i) => `<div class="item" style="padding:10px 12px"><div class="main"><b>${esc(i.name)}</b><span class="small mute">${esc(CO_ROLE_LABEL[i.role] || i.role)} · ${esc(i.phone || i.email)} · link works until ${esc(new Date(i.expiresAt * 1000).toLocaleString('en-KE', { dateStyle: 'medium', timeStyle: 'short' }))}</span></div><div class="side"><button class="btn ghost sm" type="button" data-act="tmcancel" data-id="${esc(i.id)}">Cancel link</button></div></div>`).join('') || '<p class="small mute">No open invites. If someone’s link ran out, add them again for a new one.</p>'}</section>`;
     const rs = document.getElementById('tiRole');
+    document.getElementById('teamInvite').dataset.dl = dl;
     const note = () => {
       document.getElementById('tiRoleNote').textContent = CO_ROLE_NOTE[rs.value] || '';
-      const office = officeRole(rs.value), ci = document.getElementById('tiContact');
-      document.getElementById('tiContactLabel').textContent = office ? 'Their email' : 'Their phone number or email';
-      ci.placeholder = office ? (dom ? 'name@' + dom : 'name@company.co.ke') : '0712 345 678';
-      ci.type = 'text'; ci.inputMode = office ? 'email' : 'text';
-      document.getElementById('tiContactHint').textContent = contactHint(rs.value, dom);
+      const mail = byEmail(rs.value, dl), ci = document.getElementById('tiContact');
+      document.getElementById('tiContactLabel').textContent = mail ? (officeRole(rs.value) ? 'Their email' : 'Their company email') : 'Their phone number';
+      ci.placeholder = mail ? (dom ? 'name@' + dom : 'name@company.co.ke') : '0712 345 678';
+      ci.type = 'text'; ci.inputMode = mail ? 'email' : 'tel';
+      document.getElementById('tiContactHint').textContent = contactHint(rs.value, dom, dl);
+      document.getElementById('tiPhoneWrap').classList.toggle('hidden', !(mail && rs.value === 'DRIVER'));
     };
     rs.addEventListener('change', note); note();
   }).catch((x) => { box.innerHTML = '<h1 style="font-size:30px">My team</h1><p class="note bad">' + esc(x.message) + '</p>'; });
@@ -2808,11 +2815,12 @@ async function teamInvite(e) {
   e.preventDefault();
   const v = (id) => document.getElementById(id).value.trim(), err = document.getElementById('tiErr');
   const name = v('tiName'), contact = v('tiContact'), role = v('tiRole');
-  if (officeRole(role) && !contact.includes('@')) { err.textContent = 'Enter their email address. Office staff log in with their email.'; err.classList.remove('hidden'); return; }
+  const mail = byEmail(role, e.target.dataset.dl), phone = role === 'DRIVER' && mail ? v('tiPhone') : '';
+  if (mail && !contact.includes('@')) { err.textContent = officeRole(role) ? 'Enter their email address. Office staff log in with their email.' : 'Enter the driver’s company email. Your drivers log in with their email.'; err.classList.remove('hidden'); return; }
   const btn = e.target.querySelector('button[type="submit"]'); btn.disabled = true;
   try {
-    const r = await api('/api/team/invite', { name, contact, role });
-    ui.lastInvite = { co: me().coId, name, role, phone: r.phone || '', email: r.email || '', link: r.link };
+    const r = await api('/api/team/invite', { name, contact, role, ...(phone ? { phone } : {}) });
+    ui.lastInvite = { co: me().coId, name, role, phone: r.whatsapp || r.phone || '', email: r.email || '', link: r.link };
     loadTeam();
   } catch (x) { err.textContent = x.message; err.classList.remove('hidden'); btn.disabled = false; }
 }
@@ -3020,6 +3028,7 @@ document.addEventListener('submit', (e) => {
   if (f.id === 'teamInvite') return teamInvite(e);
   if (f.id === 'coCreate') return coCreate(e);
   if (f.id === 'coDomain') { const d = document.getElementById('cdDom').value.trim(); return coSettings(e, { emailDomain: d }, 'cdErr', d ? 'Office staff can now be added only with an @' + d.replace(/^@/, '').toLowerCase() + ' email.' : 'Any email is allowed for office staff.'); }
+  if (f.id === 'coDriver') { const dv = document.getElementById('cdDrv').value; return coSettings(e, { driverLogin: dv }, 'cdvErr', dv === 'PHONE' ? 'New driver invites will use phone numbers.' : 'New driver invites will use company emails.'); }
   if (f.id === 'coIds') { const k = document.getElementById('ciKra'), g = document.getElementById('ciReg'), body = {}; if (k) body.kraPin = coKraVal('ciKra'); if (g) body.regNo = coRegVal('ciReg'); return coSettings(e, body, 'ciErr', 'Company details saved.'); }
   e.preventDefault();
   const v = (id) => (document.getElementById(id) || {}).value || '';
