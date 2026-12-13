@@ -3838,6 +3838,48 @@ document.addEventListener('click', (e) => {
   if (k === 'board') return avPostNow();
 });
 
+// ================= WHO OWNS THE TRUCK (review build) =================
+// Shippers choose company trucks, individual owner-drivers, or either. The choice limits which trucks are offered and asked.
+const OWN_OPTS = [['ANY', 'Either'], ['CO', 'Company trucks'], ['IND', 'Individual owners']];
+const OWN = { skip: false };
+const ownKind = (t) => (t.owner === 'IND' ? 'IND' : 'CO');
+const ownPick = () => (ui.tab === 'book' && !OWN.skip ? (bookState().own || 'ANY') : 'ANY');
+const ownNear0 = availableNear;
+availableNear = function (typeId, pickupId, mode, kpa, size) {
+  const list = ownNear0(typeId, pickupId, mode, kpa, size), o = ownPick();
+  return o === 'ANY' ? list : list.filter((a) => ownKind(a.t) === o);
+};
+const ownWatch0 = avWatch;
+avWatch = function () { OWN.skip = true; try { ownWatch0(); } finally { OWN.skip = false; } };
+const ownView0 = VIEWS.book;
+VIEWS.book = function () {
+  const o = bookState().own || 'ANY';
+  const seg = `<div class="stack-s"><span class="small strong">Who should the truck belong to?</span>
+    <div class="seg" role="group" aria-label="Who owns the truck">${OWN_OPTS.map(([k, l]) => `<button type="button" data-own="${k}" class="${o === k ? 'on' : ''}" aria-pressed="${o === k}">${l}</button>`).join('')}</div>
+    <span class="xs mute">Company trucks come from registered transport companies with their own drivers. Individual owners drive their own truck. Both are verified the same way.</span></div>`;
+  return ownView0().replace('<div id="bTrucks"', seg + '<div id="bTrucks"');
+};
+const ownQuote0 = updateQuoteCard;
+updateQuoteCard = function () {
+  ownQuote0();
+  const b = bookState(), box = document.getElementById('bQuote'), o = b.own || 'ANY';
+  if (!box) return;
+  const av = availableNear(b.type, b.from, b.mode, usesKpa(b.from, b.to), bSize())[0];
+  const head = [...box.querySelectorAll('.note.info b')].find((x) => x.textContent === 'Truck that will come');
+  if (av && head) head.insertAdjacentHTML('afterend', ` ${pill(ownKind(av.t) === 'IND' ? 'info' : 'ok', ownKind(av.t) === 'IND' ? 'Individual owner' : 'Company truck')}`);
+  if (!av && o !== 'ANY') {
+    OWN.skip = true; const other = availableNear(b.type, b.from, b.mode, usesKpa(b.from, b.to), bSize())[0]; OWN.skip = false;
+    const btn = box.querySelector('[data-act=bbook]');
+    if (other && btn) btn.insertAdjacentHTML('beforebegin', `<div class="note info small stack-s" style="color:var(--ink)"><span>No ${o === 'CO' ? 'company truck' : 'individual owner'} of this type is free, but ${ownKind(other.t) === 'IND' ? 'an individual owner' : 'a company truck'} is ${other.dist} km from your pickup.</span><button class="btn ghost sm" type="button" data-own="ANY">Show either</button></div>`);
+  }
+};
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-own]'); if (!el) return;
+  bookState().own = el.dataset.own;
+  document.querySelectorAll('.seg [data-own]').forEach((x) => { const on = x.dataset.own === el.dataset.own; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+  updateBook();
+});
+
 // ================= START =================
 S = loadState();
 S.custom = S.custom || [];
