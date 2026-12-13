@@ -19,7 +19,8 @@ button{margin-top:20px;width:100%;padding:13px;border:0;border-radius:10px;backg
 <body>
 <main>
   <h1>Owner setup</h1>
-  <p class="mute">One-time setup of the MizigoHub super admin. It only works for the owner email and setup key saved in Cloudflare, and only until the owner account exists.</p>
+  <p class="mute">One-time setup of the MizigoHub super admin. It only works for the owner email and setup key saved in Cloudflare.</p>
+  <p class="mute">Forgot the owner password? First change ADMIN_SETUP_KEY in Cloudflare to a new key of at least 16 characters, then fill this in with the new key to set a new password.</p>
   <form id="f" novalidate>
     <label for="em">Owner email</label><input id="em" type="email" autocomplete="username" required>
     <label for="nm">Your name</label><input id="nm" autocomplete="name" placeholder="Platform owner">
@@ -80,6 +81,7 @@ $('f').addEventListener('submit', async (e) => {
     const r = await fetch('/api/owner/setup', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: $('em').value.trim(), name: $('nm').value.trim(), setupKey: $('ky').value, password: $('pw').value }) });
     let d = {}; try { d = await r.json(); } catch (x) {}
     if (!r.ok) { $('go').disabled = false; return show(d.error || 'Something went wrong. Please try again.'); }
+    if (d.reset) $('done').innerHTML = 'Done. Your owner password is reset, and you were logged out everywhere else. <a href="/">Open MizigoHub</a>.';
     $('f').classList.add('hidden'); $('done').classList.remove('hidden');
   } catch (x) { $('go').disabled = false; show('We couldn\u2019t reach MizigoHub. Check your connection and try again.'); }
 });
