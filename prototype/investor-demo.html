@@ -20,8 +20,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-/* Same look as prototype/index.html: navy #0B192C, high-vis orange #EA580C, warm paper #F4F2EC, Archivo + Inter. */
-:root{color-scheme:light;--bg:#F4F2EC;--card:#fff;--paper:#FAF8F4;--ink:#0B192C;--ink2:#334155;--mute:#64748B;--line:#E2DED5;--navy:#0B192C;--navy2:#13294A;--or:#EA580C;--or2:#C2410C;--orbg:#FFF1E8;--ok:#047857;--okbg:#E7F6EF;--warn:#B45309;--warnbg:#FEF3C7;--bad:#B91C1C;--badbg:#FDECEC;--info:#1E3A8A;--infobg:#E8EEF8;--r:16px}
+/* Same look as prototype/index.html: navy #10302A, high-vis orange #B5461F, warm paper #F6F0E6, Archivo + Inter. */
+:root{color-scheme:light;--bg:#F6F0E6;--card:#fff;--paper:#FBF7F0;--ink:#10302A;--ink2:#334155;--mute:#64748B;--line:#E6DCCD;--navy:#10302A;--navy2:#164036;--or:#B5461F;--or2:#963819;--orbg:#F8E6DD;--ok:#047857;--okbg:#E7F6EF;--warn:#B45309;--warnbg:#FEF3C7;--bad:#B91C1C;--badbg:#FDECEC;--info:#1E3A8A;--infobg:#E8EEF8;--r:16px}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 h1,h2,h3,h4{font-family:Archivo,Inter,system-ui,sans-serif;line-height:1.15;margin:0;text-wrap:balance}
@@ -59,11 +59,11 @@ input:focus,select:focus{outline:2px solid var(--or);outline-offset:1px}
 header.top{background:var(--navy);color:#fff}
 header.top .in{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px max(2vw,14px);min-height:60px}
 .logo{display:flex;align-items:center;gap:10px}
-.logo .mk{width:38px;height:38px;border-radius:11px;background:linear-gradient(145deg,#FB923C,#EA580C 55%,#C2410C);display:grid;place-items:center;flex:none}.logo .mk path{fill:none;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}.logo .mk .a{stroke:#fff}.logo .mk .b{stroke:#0B192C}.logo .mk .h{fill:#FDE68A;stroke:#0B192C;stroke-width:2.4}.logo .wm i{font-style:normal;color:#FB923C}
+.logo .mk{width:38px;height:38px;border-radius:11px;background:linear-gradient(145deg,#E9A23B,#B5461F 55%,#963819);display:grid;place-items:center;flex:none}.logo .mk path{fill:none;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}.logo .mk .a{stroke:#fff}.logo .mk .b{stroke:#10302A}.logo .mk .h{fill:#E9A23B;stroke:#10302A;stroke-width:2.4}.logo .wm i{font-style:normal;color:#E9A23B}
 .logo b{font-family:Archivo,sans-serif;font-size:18px;display:block;line-height:1.1}.logo small{font-size:12.5px;opacity:.72}
 .ctrl{display:flex;gap:6px;flex-wrap:nowrap;align-items:center}
 .ctrl .btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.28)}
-.ctrl .btn.ghost:hover{border-color:#FDBA74;color:#FDBA74}
+.ctrl .btn.ghost:hover{border-color:#F3C77A;color:#F3C77A}
 .ctrl .btn.on{background:var(--or);border-color:var(--or)}
 .shell{display:grid;grid-template-columns:256px minmax(0,1fr);min-height:calc(100vh - 60px)}
 aside.rail{background:var(--paper);border-right:1px solid var(--line);padding:16px 12px 90px;position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto}
@@ -91,14 +91,14 @@ main.stage.enter{animation:enter .35s ease-out}
 .tip i{font-style:normal;width:20px;height:20px;border-radius:50%;background:var(--or);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:800}
 .screen{border-radius:20px;border:1px solid var(--line);background:var(--paper);overflow:hidden;box-shadow:0 1px 0 rgba(11,25,44,.04),0 18px 40px -18px rgba(11,25,44,.25)}
 .screen .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 16px;background:#fff;border-bottom:1px solid var(--line)}
-.screen .bar .dots{display:flex;gap:5px}.screen .bar .dots i{width:10px;height:10px;border-radius:50%;background:#E2DED5}
+.screen .bar .dots{display:flex;gap:5px}.screen .bar .dots i{width:10px;height:10px;border-radius:50%;background:#E6DCCD}
 .screen .bar .url{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;font-size:12.5px;color:var(--mute);font-family:ui-monospace,Menlo,Consolas,monospace;background:var(--bg);padding:3px 10px;border-radius:8px}
 .screen .body{padding:clamp(14px,2vw,22px)}
 .split{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
-.foot-nav{position:fixed;left:256px;right:0;bottom:0;z-index:25;background:rgba(250,248,244,.96);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:10px max(2.4vw,14px);display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px}
+.foot-nav{position:fixed;left:256px;right:0;bottom:0;z-index:25;background:rgba(251,247,240,.96);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:10px max(2.4vw,14px);display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px}
 .foot-nav .mid{display:grid;gap:5px;justify-items:center}
 .foot-nav .mid span{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.prog{width:100%;max-width:440px;height:6px;border-radius:9px;background:#E2DED5;overflow:hidden}.prog i{display:block;height:100%;background:var(--or);transition:width .4s}
+.prog{width:100%;max-width:440px;height:6px;border-radius:9px;background:#E6DCCD;overflow:hidden}.prog i{display:block;height:100%;background:var(--or);transition:width .4s}
 /* Bids */
 .bids{display:grid;gap:10px}
 .bid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 16px;align-items:center;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;animation:pop .45s ease-out}
@@ -143,14 +143,14 @@ canvas.sig{width:100%;height:130px;background:#fff;border:1.5px solid #CBD5E1;bo
 .mapwrap svg{display:block;width:100%;height:auto}
 .tl{display:grid;gap:0}
 .tl .cp{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:start;padding:8px 0;position:relative}
-.tl .cp::before{content:"";position:absolute;left:10px;top:26px;bottom:-8px;width:2px;background:#E2DED5}
+.tl .cp::before{content:"";position:absolute;left:10px;top:26px;bottom:-8px;width:2px;background:#E6DCCD}
 .tl .cp:last-child::before{display:none}
-.tl .cp .b{width:22px;height:22px;border-radius:50%;background:#E2DED5;border:3px solid #fff;box-shadow:0 0 0 1.5px #CBD5E1;z-index:1}
+.tl .cp .b{width:22px;height:22px;border-radius:50%;background:#E6DCCD;border:3px solid #fff;box-shadow:0 0 0 1.5px #CBD5E1;z-index:1}
 .tl .cp.done .b{background:var(--ok);box-shadow:0 0 0 1.5px var(--ok)}
 .tl .cp.now .b{background:var(--or);box-shadow:0 0 0 1.5px var(--or);animation:pulse 1.2s infinite}
-@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(234,88,12,.25)}}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(181,70,31,.25)}}
 .feed{display:grid;gap:8px;max-height:300px;overflow:auto}
-.msg{background:#DCF8C6;border-radius:12px 12px 12px 2px;padding:8px 11px;font-size:13.5px;animation:pop .4s ease-out;color:#0B192C}
+.msg{background:#DCF8C6;border-radius:12px 12px 12px 2px;padding:8px 11px;font-size:13.5px;animation:pop .4s ease-out;color:#10302A}
 .msg small{display:block;color:#475569;font-size:11.5px;margin-top:2px}
 
 /* KPIs + tables */
@@ -163,7 +163,7 @@ table.t th{text-align:left;font-size:12.5px;text-transform:uppercase;letter-spac
 table.t td{padding:9px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;vertical-align:top}
 table.t td.r,table.t th.r{text-align:right}
 .more{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}.more summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center;color:var(--or2)}
-.alert{border:2px solid var(--or);background:linear-gradient(135deg,#FFF7ED,#FFF1E8);border-radius:var(--r);padding:16px}
+.alert{border:2px solid var(--or);background:linear-gradient(135deg,#FFF7ED,#F8E6DD);border-radius:var(--r);padding:16px}
 .ret>.stack-s{display:grid;gap:3px}.ret>.stack-s>*+*{margin-top:0}
 .ret{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px}
 .ret.taken{border-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}
@@ -174,18 +174,18 @@ input[type=range]{padding:0;min-height:30px;border:0;background:transparent;acce
 .cover .lead{color:#CBD5E1;font-size:17px;margin-top:12px}
 .cover .facts{display:grid;gap:10px}
 .cover .facts div{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:12px 14px}
-.cover .facts b{display:block;font-family:Archivo,sans-serif;font-size:20px;color:#FDBA74}
+.cover .facts b{display:block;font-family:Archivo,sans-serif;font-size:20px;color:#F3C77A}
 .cover .facts span{font-size:13.5px;color:#CBD5E1}
 
 @media (max-width:1180px){.split{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.split>aside{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}.split>aside>*+*{margin-top:0}}
 @media (max-width:960px){
   .shell{grid-template-columns:minmax(0,1fr)}
-  aside.rail{position:sticky;top:0;z-index:20;max-height:none;border-right:0;border-bottom:1px solid var(--line);padding:8px max(2vw,12px);display:flex;align-items:center;gap:12px;background:rgba(250,248,244,.97);backdrop-filter:blur(8px)}
+  aside.rail{position:sticky;top:0;z-index:20;max-height:none;border-right:0;border-bottom:1px solid var(--line);padding:8px max(2vw,12px);display:flex;align-items:center;gap:12px;background:rgba(251,247,240,.97);backdrop-filter:blur(8px)}
   .rail .intro,.rail .foot{display:none}
   .rail ol{display:flex;gap:4px;margin:0;flex:none}
   .rail li button{padding:3px;grid-template-columns:28px;border-radius:50%}
   .rail li button>span:last-child{display:none}
-  .rail li.on button{background:transparent}.rail li.on .n{box-shadow:0 0 0 3px rgba(234,88,12,.25)}
+  .rail li.on button{background:transparent}.rail li.on .n{box-shadow:0 0 0 3px rgba(181,70,31,.25)}
   .rail .now{display:block;font-weight:700;font-size:14px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .rail .now small{display:block;font-weight:600;font-size:12px;color:var(--mute)}
   .foot-nav{left:0}
@@ -586,11 +586,11 @@ function escrowCard() {
   const pct = (v) => (m.fare ? v / m.fare * 100 : 0) + '%';
   return `<aside class="card dark escrow stack-m ${D._flash ? 'flash' : ''}"><div class="row between"><h3>Escrow · ${LOAD.ref}</h3><span class="pill ${D.delivered ? 'ok' : D.paid ? 'or' : 'dk'}">${D.delivered ? 'Closed' : D.paid ? 'Funded' : 'Not funded'}</span></div>
     <div class="big">${kes(funded)}</div>
-    <div class="bar2"><i style="width:${pct(released1)};background:#34D399"></i><i style="width:${pct(released2)};background:#10B981"></i><i style="width:${pct(fee)};background:#FB923C"></i><i style="width:${pct(held)};background:#64748B"></i></div>
+    <div class="bar2"><i style="width:${pct(released1)};background:#34D399"></i><i style="width:${pct(released2)};background:#10B981"></i><i style="width:${pct(fee)};background:#E9A23B"></i><i style="width:${pct(held)};background:#64748B"></i></div>
     <div>
       <div class="bucket"><span class="dot" style="background:#34D399"></span><span>70% to fleet at loading</span><b class="num">${D.loaded ? kes(m.advance) : '—'}</b></div>
       <div class="bucket"><span class="dot" style="background:#10B981"></span><span>30% to fleet on ePOD</span><b class="num">${D.delivered ? kes(m.balance) : '—'}</b></div>
-      <div class="bucket"><span class="dot" style="background:#FB923C"></span><span>MizigoHub fee 8%</span><b class="num">${D.delivered ? kes(m.platform) : '—'}</b></div>
+      <div class="bucket"><span class="dot" style="background:#E9A23B"></span><span>MizigoHub fee 8%</span><b class="num">${D.delivered ? kes(m.platform) : '—'}</b></div>
       <div class="bucket"><span class="dot" style="background:#64748B"></span><span>Still held</span><b class="num">${D.paid ? kes(held) : '—'}</b></div>
     </div>
     <p class="xs mute">GIT premium (${kes(m.git)}) goes straight to the underwriter. Fleet payouts go to the logistics company's own bank or Paybill account, never to a person.</p></aside>`;
@@ -599,7 +599,7 @@ function escrowCard() {
 function phone(inner, title) {
   return `<div class="phone"><div class="notch"></div><div class="scr"><div class="sb"><span>06:0${D.loaded ? 9 : 2}</span><span>MizigoHub · Truck</span><span>4G ▮▮▮</span></div>${title ? `<h3>${esc(title)}</h3>` : ''}${inner}</div></div>`;
 }
-const CONTAINER_PHOTO = `<svg viewBox="0 0 320 110" width="100%" height="110" aria-label="Photo of loaded container"><rect width="320" height="110" fill="#1F2937"/><rect x="0" y="80" width="320" height="30" fill="#374151"/><rect x="30" y="22" width="250" height="62" fill="#B45309"/><g stroke="#92400E" stroke-width="3">${Array.from({ length: 12 }, (_, i) => `<line x1="${42 + i * 20}" y1="24" x2="${42 + i * 20}" y2="82"/>`).join('')}</g><text x="155" y="48" fill="#FDE68A" font-family="monospace" font-size="12" text-anchor="middle">MSKU 718204-3 · 40HC</text><rect x="246" y="56" width="16" height="10" fill="#F59E0B"/><text x="254" y="74" fill="#fff" font-size="8" text-anchor="middle">MSKU</text><circle cx="70" cy="92" r="10" fill="#0F172A"/><circle cx="240" cy="92" r="10" fill="#0F172A"/></svg>`;
+const CONTAINER_PHOTO = `<svg viewBox="0 0 320 110" width="100%" height="110" aria-label="Photo of loaded container"><rect width="320" height="110" fill="#1F2937"/><rect x="0" y="80" width="320" height="30" fill="#374151"/><rect x="30" y="22" width="250" height="62" fill="#B45309"/><g stroke="#92400E" stroke-width="3">${Array.from({ length: 12 }, (_, i) => `<line x1="${42 + i * 20}" y1="24" x2="${42 + i * 20}" y2="82"/>`).join('')}</g><text x="155" y="48" fill="#E9A23B" font-family="monospace" font-size="12" text-anchor="middle">MSKU 718204-3 · 40HC</text><rect x="246" y="56" width="16" height="10" fill="#F59E0B"/><text x="254" y="74" fill="#fff" font-size="8" text-anchor="middle">MSKU</text><circle cx="70" cy="92" r="10" fill="#0F172A"/><circle cx="240" cy="92" r="10" fill="#0F172A"/></svg>`;
 VIEWS.load = () => {
   const m = money(), c = D.loadChecks, all = c.container && c.count && c.waybill && D.photo;
   return `<div class="split"><div>${phone(`
@@ -638,9 +638,9 @@ function mapSvg() {
     <path d="M200 250 Q260 300 330 290 Q300 250 260 230Z" fill="#D9E7D3"/><text x="270" y="272" font-size="10.5" fill="#3F6212" text-anchor="middle">Tsavo</text>
     <path d="${path}" fill="none" stroke="#CBD5E1" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
     <path d="${path}" fill="none" stroke="#64748B" stroke-width="2" stroke-dasharray="6 6"/>
-    <path id="donePath" d="${path}" fill="none" stroke="#EA580C" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="${(1 - D.km / LOAD.km).toFixed(4)}"/>
-    ${CPS.map((c, i) => { const [x, y] = pts[i]; const done = D.km >= c.km; const left = i === CPS.length - 1 || c.kind === 'wb' && i > 2; const dy = c.name.startsWith('Athi') ? 14 : c.name.startsWith('Industrial') ? -4 : 4; return `<g><circle cx="${x}" cy="${y}" r="${c.kind === 'wb' ? 8 : 6}" fill="${done ? '#047857' : '#fff'}" stroke="${c.kind === 'wb' ? '#B45309' : '#0B192C'}" stroke-width="2.5"/>${c.kind === 'wb' ? `<text x="${x}" y="${y + 3.5}" font-size="9" font-weight="800" text-anchor="middle" fill="${done ? '#fff' : '#B45309'}">W</text>` : ''}<text x="${left ? x + 14 : x - 14}" y="${y + dy}" font-size="12.5" font-weight="700" fill="#0B192C" text-anchor="${left ? 'start' : 'end'}">${esc(c.name.replace(' gate-out', '').replace(', Nairobi', ''))}</text></g>`; }).join('')}
-    <g id="truck" transform="translate(${tx.toFixed(1)} ${ty.toFixed(1)})"><circle r="16" fill="#EA580C" opacity=".18"/><circle r="10" fill="#EA580C" stroke="#fff" stroke-width="3"/></g>
+    <path id="donePath" d="${path}" fill="none" stroke="#B5461F" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="${(1 - D.km / LOAD.km).toFixed(4)}"/>
+    ${CPS.map((c, i) => { const [x, y] = pts[i]; const done = D.km >= c.km; const left = i === CPS.length - 1 || c.kind === 'wb' && i > 2; const dy = c.name.startsWith('Athi') ? 14 : c.name.startsWith('Industrial') ? -4 : 4; return `<g><circle cx="${x}" cy="${y}" r="${c.kind === 'wb' ? 8 : 6}" fill="${done ? '#047857' : '#fff'}" stroke="${c.kind === 'wb' ? '#B45309' : '#10302A'}" stroke-width="2.5"/>${c.kind === 'wb' ? `<text x="${x}" y="${y + 3.5}" font-size="9" font-weight="800" text-anchor="middle" fill="${done ? '#fff' : '#B45309'}">W</text>` : ''}<text x="${left ? x + 14 : x - 14}" y="${y + dy}" font-size="12.5" font-weight="700" fill="#10302A" text-anchor="${left ? 'start' : 'end'}">${esc(c.name.replace(' gate-out', '').replace(', Nairobi', ''))}</text></g>`; }).join('')}
+    <g id="truck" transform="translate(${tx.toFixed(1)} ${ty.toFixed(1)})"><circle r="16" fill="#B5461F" opacity=".18"/><circle r="10" fill="#B5461F" stroke="#fff" stroke-width="3"/></g>
     <text x="24" y="404" font-size="11" fill="#64748B">Schematic map · not to scale</text></svg>`;
 }
 const wbDone = () => CPS.filter((c) => c.kind === 'wb' && D.km >= c.km).length;
@@ -695,7 +695,7 @@ VIEWS.epod = () => {
 };
 function setupSig() {
   const cv = document.getElementById('sig'); if (!cv) return;
-  const ctx = cv.getContext('2d'); ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.strokeStyle = '#0B192C';
+  const ctx = cv.getContext('2d'); ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.strokeStyle = '#10302A';
   if (D.sigData) { const img = new Image(); img.onload = () => ctx.drawImage(img, 0, 0); img.src = D.sigData; }
   else if (D.signed) drawAutoSig(ctx);
   let down = false, moved = false;
