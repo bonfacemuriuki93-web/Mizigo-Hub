@@ -36,7 +36,21 @@ Real accounts run on Cloudflare, in the same Worker that serves the site:
 - Companies: a logistics company or a shipper business signs up with its company name, and that person becomes the company admin. Company names must be unique. Only a company admin can add users, from **My team**: they enter a name, phone or email and a role, and get a one-time invite link (48 hours) to send on WhatsApp. The invited person opens `/join`, sets their own password and joins. Accountants and drivers can't sign up on their own. Admins can change roles and remove users, and a company always keeps at least one admin.
 - Company roles: logistics company: admin, dispatcher (in-house), accountant, driver. Shipper business: admin, logistics officer, accountant. Owner-operators, freight agents and individual shippers sign up on their own, without a company.
 - The owner (super admin) sees every company and account, verifies companies, and can pause a company or an account. Paused users can't log in.
-- Loads, trucks, payments and the rest of the app are still demo data kept in each browser.
+- Loads, trucks, payments and the rest of the main app page are still demo data kept in each browser.
+
+## Bookings and M-Pesa (part 2, test mode)
+
+Real accounts have a **Bookings & M-Pesa** page (`/bookings`), run by `worker/money.js` with its data in the same D1 database:
+
+- Fleet admins, fleet managers and owner-operators list their trucks. Shippers see trucks from verified companies and from owner-operators, and book one at a fixed price.
+- Approval chain in a shipper business: the logistics officer books, the accountant approves and pays, and the company admin must also approve bookings above the company's approval limit (KES 500,000 unless the admin changes it). Nobody can approve their own booking. Individual shippers book and pay themselves.
+- Paying in: an M-Pesa STK push to the payer's phone. One push carries at most KES 250,000, so larger bookings are paid in parts. If Safaricom's answer is lost, the site asks M-Pesa how the payment ended. Once a booking has money in, its truck can't be paid for by another booking.
+- Paying out: MizigoHub keeps 8%. The truck side gets 70% of the rest when it confirms loading and 30% when the shipper confirms delivery, less 5% withholding tax, which is recorded but not yet sent to KRA. Owner-operators are paid to their own M-Pesa number at once (B2C). Logistics companies are paid to a Paybill, Till or bank account in the company's name (B2B), after the owner has checked that account and the company's accountant or admin approves each payout. Changing the account needs a new check.
+- Safaricom's callbacks go to `/api/mpesa/cb/<DARAJA_CALLBACK_KEY>/...`; any other address is refused.
+
+Secrets on the Worker, all of type Secret: `DARAJA_CONSUMER_KEY`, `DARAJA_CONSUMER_SECRET`, `DARAJA_SHORTCODE`, `DARAJA_PASSKEY`, `DARAJA_B2C_SHORTCODE`, `DARAJA_INITIATOR_NAME`, `DARAJA_SECURITY_CREDENTIAL` and `DARAJA_CALLBACK_KEY` (a random string of at least 16 letters and numbers). Without them the page works but payments stay off. The site uses Safaricom's sandbox unless the plain variable `DARAJA_ENV` is `production`.
+
+Still to do before real money: refunds, automatic payout after 72 hours with no answer, sending withholding tax to KRA, and Safaricom's go-live approval for MizigoHub's own Paybill and payout shortcode.
 
 Settings in Cloudflare (never in this repository): the D1 database ID in `wrangler.jsonc`, and two secrets on the `mizigo-hub` Worker, `OWNER_EMAIL` and `ADMIN_SETUP_KEY` (at least 16 characters).
 

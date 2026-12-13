@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Bookings and M-Pesa · MizigoHub</title>
+<style>
+:root{--ink:#10302A;--mute:#64748B;--line:#E6DCCD;--ok:#047857;--bad:#B91C1C;--warn:#B45309;--pri:#B5461F;--card:#fff}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:#F6F0E6}
+header{background:#fff;border-bottom:1px solid var(--line)}header .in{max-width:980px;margin:0 auto;padding:14px 18px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header a{color:var(--ink);font-weight:700;text-decoration:none}main{max-width:980px;margin:0 auto;padding:18px;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}h1{font-size:26px;margin:0}h2{font-size:19px;margin:0 0 10px}
+p{margin:0 0 10px}.mute{color:var(--mute);font-size:14px}.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+label{display:block;font-weight:600;font-size:14px;margin:0 0 4px}input,select{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}
+button{padding:10px 14px;border:0;border-radius:10px;background:var(--pri);color:#fff;font:600 15px/1 inherit;cursor:pointer}button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}button.ok{background:var(--ok)}button:disabled{opacity:.55;cursor:default}
+.item{border-top:1px solid var(--line);padding:12px 0;display:grid;gap:6px}.item:first-of-type{border-top:0}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:13px;font-weight:600;background:#EEE7DA}.pill.ok{background:#E7F6EF;color:var(--ok)}.pill.warn{background:#FDF3E2;color:var(--warn)}.pill.bad{background:#FDECEC;color:var(--bad)}
+.note{padding:10px 12px;border-radius:10px;font-size:14px}.bad{background:#FDECEC;color:var(--bad)}.okn{background:#E7F6EF;color:var(--ok)}.warnn{background:#FDF3E2;color:var(--warn)}
+.hidden{display:none}.money{font-variant-numeric:tabular-nums}details summary{cursor:pointer;color:var(--mute);font-size:14px}ul.log{margin:6px 0 0;padding-left:18px;font-size:14px;color:var(--mute)}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 16px;border-radius:12px;max-width:92vw;font-size:15px;z-index:9}
+</style>
+</head>
+<body>
+<header><div class="in"><a href="/">← MizigoHub</a><span id="who" class="mute"></span></div></header>
+<main>
+  <div><h1>Bookings and M-Pesa</h1><p id="mode" class="mute"></p></div>
+  <div id="out" class="note bad hidden"></div>
+  <section id="ownerBox" class="card hidden"></section>
+  <section id="bookBox" class="card hidden">
+    <h2>Book a truck</h2>
+    <form id="bookForm" class="grid" novalidate>
+      <div style="grid-column:1/-1"><label for="bTruck">Truck</label><select id="bTruck"></select></div>
+      <div><label for="bFrom">Pick up at</label><input id="bFrom" placeholder="Mombasa"></div>
+      <div><label for="bTo">Deliver to</label><input id="bTo" placeholder="Nairobi"></div>
+      <div><label for="bCargo">Cargo</label><input id="bCargo" placeholder="Cement, 40 kg bags"></div>
+      <div><label for="bTons">Weight (tons)</label><input id="bTons" type="number" min="0.1" step="0.1"></div>
+      <div><label for="bPrice">Price (KES)</label><input id="bPrice" type="number" min="1000" step="1"></div>
+      <div style="align-self:end"><button type="submit">Book</button></div>
+    </form>
+    <p id="bookNote" class="mute" style="margin-top:10px"></p>
+  </section>
+  <section class="card"><h2>Bookings</h2><div id="bookings"><p class="mute">Loading…</p></div></section>
+  <section id="trucksBox" class="card hidden"></section>
+  <section id="payoutsBox" class="card hidden"></section>
+  <section id="limitBox" class="card hidden"></section>
+</main>
+<div id="toast" class="hidden" role="status"></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const kes = (n) => 'KES ' + Math.round(n || 0).toLocaleString('en-KE');
+const when = (t) => new Date(t * 1000).toLocaleString('en-KE', { dateStyle: 'medium', timeStyle: 'short' });
+let ME = null, toastT = 0;
+function toast(m) { const t = $('toast'); t.textContent = m; t.classList.remove('hidden'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.add('hidden'), 6000); }
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? { credentials: 'same-origin' } : { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({ error: 'No answer from the server.' }));
+  j._s = r.status; return j;
+}
+const PILL = { AWAITING_APPROVAL: 'warn', AWAITING_ADMIN: 'warn', AWAITING_PAYMENT: 'warn', PAID: 'ok', LOADED: 'ok', DELIVERED: 'ok', CANCELLED: 'bad', AWAITING: 'warn', SENDING: 'warn', FAILED: 'bad', PENDING: 'warn' };
+const pill = (st, label) => `<span class="pill ${PILL[st] || ''}">${esc(label || st)}</span>`;
+
+async function load() {
+  const me = await api('/api/me');
+  if (!me.user) { $('out').innerHTML = 'Please <a href="/">log in on the main page</a> first. This page is for real MizigoHub accounts.'; $('out').classList.remove('hidden'); $('bookings').innerHTML = ''; return; }
+  $('who').textContent = me.user.name + (me.user.company ? ' · ' + me.user.company.name : '');
+  const b = await api('/api/bookings');
+  if (b._s !== 200) { $('out').textContent = b.error || 'Couldn’t load bookings.'; $('out').classList.remove('hidden'); return; }
+  ME = b.me;
+  $('mode').innerHTML = ME.mpesa === 'sandbox' ? '<span class="pill warn">Test mode</span> Payments use Safaricom’s test sandbox. No real money moves.' : ME.mpesa === 'live' ? '<span class="pill ok">Live M-Pesa</span> Payments are real.' : '<span class="pill bad">M-Pesa is off</span> You can book, but payments aren’t switched on yet.';
+  renderBookings(b.bookings);
+  if (ME.canBook) await renderBook(); else $('bookBox').classList.add('hidden');
+  if (ME.canTrucks) await renderTrucks();
+  if (ME.canPayouts) await renderPayouts();
+  if (ME.shipCo && ME.coRole === 'ADMIN') renderLimit();
+  if (ME.owner) await renderOwner();
+}
+
+// ---------- bookings ----------
+function renderBookings(L) {
+  $('bookings').innerHTML = L.length ? L.map((x) => {
+    const acts = [];
+    const ship = ME.canBook || ME.canPay || ME.shipCo;
+    if (ME.shipCo && x.status === 'AWAITING_APPROVAL' && ['FINANCE', 'ADMIN'].includes(ME.coRole) && !x.mine) acts.push(`<button class="ok" data-act="approve" data-id="${x.id}">Approve</button>`);
+    if (ME.shipCo && x.status === 'AWAITING_ADMIN' && ME.coRole === 'ADMIN' && !x.mine) acts.push(`<button class="ok" data-act="approve" data-id="${x.id}">Approve as admin</button>`);
+    if (ME.canPay && x.status === 'AWAITING_PAYMENT') acts.push(`<span style="width:170px"><input id="ph-${x.id}" type="tel" placeholder="M-Pesa number" value="${esc(ME.phone)}" aria-label="M-Pesa number to pay from"></span><button data-act="pay" data-id="${x.id}" ${ME.mpesa === 'off' ? 'disabled' : ''}>Pay ${kes(Math.min(x.due, 250000))} by M-Pesa</button>`);
+    if ((ship || ME.owner) && ['AWAITING_APPROVAL', 'AWAITING_ADMIN', 'AWAITING_PAYMENT'].includes(x.status) && !x.paid && (ME.owner || ME.canBook || ME.canPay)) acts.push(`<button class="ghost" data-act="cancel" data-id="${x.id}">Cancel</button>`);
+    if ((ME.canLoad || ME.owner) && x.status === 'PAID' && !ship) acts.push(`<button class="ok" data-act="loaded" data-id="${x.id}">Truck is loaded</button>`);
+    if ((ship || ME.owner) && x.status === 'LOADED') acts.push(`<button class="ok" data-act="delivered" data-id="${x.id}">Goods delivered</button>`);
+    const money = ship || ME.owner
+      ? `Price <b class="money">${kes(x.price)}</b> · paid ${kes(x.paid)}${x.due && x.status !== 'CANCELLED' ? ' · <b>' + kes(x.due) + ' to pay</b>' : ''}${x.due > 250000 && x.status === 'AWAITING_PAYMENT' ? ' <span class="mute">(one M-Pesa payment carries up to KES 250,000, so pay in parts)</span>' : ''}`
+      : `Your share <b class="money">${kes(x.truckShare)}</b>: ${kes(x.advance)} when loaded, ${kes(x.balance)} on delivery, before 5% withholding tax`;
+    return `<div class="item"><div class="row"><b>${esc(x.from)} → ${esc(x.to)}</b>${pill(x.status, x.statusLabel)}<span class="mute">${esc(x.ref)}</span></div>
+      <span class="mute">${esc(x.cargo)}, ${x.tons} t · ${esc(x.truck)} (${esc(x.truckKind)}) · ${ship ? esc(x.fleet) : esc(x.shipper)} · booked by ${esc(x.createdBy)} ${when(x.createdAt)}</span>
+      <span>${money}</span>${acts.length ? `<div class="row">${acts.join('')}</div>` : ''}
+      <details><summary>History</summary><ul class="log">${x.log.map((l) => `<li>${when(l.at)}: ${esc(l.what)}${l.who && l.who !== 'M-Pesa' ? ' (' + esc(l.who) + ')' : ''}</li>`).join('')}</ul></details></div>`;
+  }).join('') : '<p class="mute">No bookings yet.</p>';
+}
+async function renderBook() {
+  const m = await api('/api/market/trucks');
+  $('bTruck').innerHTML = m.trucks && m.trucks.length ? m.trucks.map((t) => `<option value="${t.id}">${esc(t.reg)} · ${esc(t.kindLabel)} · ${t.tons} t · ${esc(t.base)} · ${esc(t.by)}</option>`).join('') : '<option value="">No trucks listed yet</option>';
+  $('bookNote').textContent = ME.shipCo && ME.coRole === 'STAFF' ? 'Your accountant approves the booking and pays for it. The admin approves too when it’s above KES ' + Number(ME.limit).toLocaleString('en-KE') + '.' : 'You pay by M-Pesa once it’s booked. The money is held and the truck is paid 70% when loaded and 30% after delivery.';
+  $('bookBox').classList.remove('hidden');
+}
+$('bookForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const r = await api('/api/bookings/create', { truck: $('bTruck').value, from: $('bFrom').value, to: $('bTo').value, cargo: $('bCargo').value, tons: Number($('bTons').value), price: Number($('bPrice').value) });
+  if (!r.ok) return toast(r.error || 'Couldn’t book.');
+  toast(r.status === 'AWAITING_APPROVAL' ? 'Booked. It now waits for your accountant to approve it.' : 'Booked. You can pay for it below.');
+  $('bookForm').reset(); load();
+});
+
+// ---------- paying: STK push, then check until M-Pesa answers ----------
+async function pay(id, btn) {
+  btn.disabled = true;
+  const r = await api('/api/pay/stk', { id, phone: $('ph-' + id).value });
+  if (!r.ok) { btn.disabled = false; return toast(r.error || 'Couldn’t start the payment.'); }
+  toast(r.message);
+  btn.textContent = 'Waiting for the M-Pesa PIN…';
+  for (let i = 0; i < 40; i++) {
+    await new Promise((res) => setTimeout(res, i < 10 ? 3000 : 6000));
+    const s = await api('/api/pay/status?id=' + encodeURIComponent(r.paymentId));
+    if (s.status === 'PAID') { toast('Paid ' + kes(s.amount) + (s.receipt ? ' (M-Pesa ' + s.receipt + ')' : '') + (s.due ? '. ' + kes(s.due) + ' left to pay.' : '. The booking is fully paid.')); return load(); }
+    if (s.status === 'FAILED') { toast('Not paid: ' + (s.note || 'the request ended.')); return load(); }
+  }
+  toast('No answer from M-Pesa yet. Check this page again in a minute.'); load();
+}
+
+// ---------- trucks ----------
+async function renderTrucks() {
+  const t = await api('/api/trucks');
+  const kinds = t.kinds || {};
+  $('trucksBox').innerHTML = `<h2>My trucks</h2>${(t.trucks || []).map((x) => `<div class="item"><div class="row"><b>${esc(x.reg)}</b><span class="mute">${esc(x.kindLabel)} · ${x.tons} t · ${esc(x.base)}</span><button class="ghost" data-act="rmtruck" data-id="${x.id}">Remove</button></div></div>`).join('') || '<p class="mute">No trucks yet. Add one so shippers can book it.</p>'}
+    <form id="truckForm" class="grid" style="margin-top:12px" novalidate>
+      <div><label for="tReg">Number plate</label><input id="tReg" placeholder="KDA 123A"></div>
+      <div><label for="tKind">Type</label><select id="tKind">${Object.entries(kinds).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</select></div>
+      <div><label for="tTons">Carries (tons)</label><input id="tTons" type="number" min="0.5" step="0.5"></div>
+      <div><label for="tBase">Based in</label><input id="tBase" placeholder="Nakuru"></div>
+      <div style="align-self:end"><button type="submit">Add truck</button></div></form>`;
+  $('trucksBox').classList.remove('hidden');
+  $('truckForm').addEventListener('submit', async (e) => { e.preventDefault(); const r = await api('/api/trucks/add', { reg: $('tReg').value, kind: $('tKind').value, tons: Number($('tTons').value), base: $('tBase').value }); if (!r.ok) return toast(r.error); toast('Truck added.'); load(); });
+}
+
+// ---------- payouts ----------
+async function renderPayouts() {
+  const p = await api('/api/payouts');
+  const a = await api('/api/payout-account');
+  const isAdmin = ME.fleetCo && ME.coRole === 'ADMIN';
+  const acct = p.account;
+  const banks = a.banks || {};
+  let acctHtml = '';
+  if (ME.fleetCo) {
+    acctHtml = `<div class="note ${acct ? (acct.verified ? 'okn' : 'warnn') : 'warnn'}" style="margin-bottom:10px">${acct ? `Paid to: <b>${esc(acct.method === 'BANK' ? acct.bank + ' account ' + acct.accountRef : acct.method === 'TILL' ? 'Till ' + acct.number : 'Paybill ' + acct.number + ', account ' + acct.accountRef)}</b> in the name of ${esc(acct.holder)}. ${acct.verified ? 'Checked by MizigoHub.' : 'Waiting for MizigoHub to check it is in your company’s name. Payouts wait until then.'}` : 'No payout account yet. Your company admin adds a Paybill, Till or bank account in the company’s name.'}</div>`;
+    if (isAdmin) acctHtml += `<details style="margin-bottom:12px"><summary>${acct ? 'Change' : 'Add'} the payout account</summary><form id="acctForm" class="grid" style="margin-top:10px" novalidate>
+      <div><label for="aMethod">Type</label><select id="aMethod"><option value="BANK">Bank account</option><option value="PAYBILL">M-Pesa Paybill</option><option value="TILL">M-Pesa Till</option></select></div>
+      <div><label for="aBank">Bank</label><select id="aBank">${Object.keys(banks).map((k) => `<option>${esc(k)}</option>`).join('')}</select></div>
+      <div><label for="aNumber">Paybill or Till number</label><input id="aNumber" inputmode="numeric"></div>
+      <div><label for="aRef">Account number</label><input id="aRef"></div>
+      <div><label for="aHolder">Registered in the name of</label><input id="aHolder"></div>
+      <div style="align-self:end"><button type="submit">Save</button></div></form><p class="mute" style="margin-top:8px">The account must be in your company’s name. After a change, MizigoHub checks it again before any payout goes there.</p></details>`;
+  }
+  $('payoutsBox').innerHTML = `<h2>${ME.owner ? 'All payouts' : 'Payouts'}</h2>${acctHtml}${(p.payouts || []).map((x) => `<div class="item"><div class="row"><b class="money">${kes(x.net)}</b>${pill(x.status, { AWAITING: p.canApprove ? 'Waiting for your approval' : 'Waiting for the accountant', SENDING: 'Sent, waiting for M-Pesa', PAID: 'Paid', FAILED: 'Failed' }[x.status])}<span class="mute">${x.part === 'ADV' ? '70% at loading' : '30% on delivery'} · ${esc(x.ref)} · ${esc(x.truck || '')}</span></div>
+    <span class="mute">${esc(x.route)}${x.payee ? ' · ' + esc(x.payee) : ''} · ${kes(x.amount)} less ${kes(x.wht)} withholding tax${x.to ? ' · to ' + esc(x.to) : ''}${x.receipt ? ' · M-Pesa ' + esc(x.receipt) : ''}${x.receiver ? ' · received by ' + esc(x.receiver) : ''}${x.status === 'FAILED' && x.note ? ' · ' + esc(x.note) : ''}</span>
+    <div class="row">${p.canApprove && x.status === 'AWAITING' ? `<button class="ok" data-act="payok" data-id="${x.id}">Approve and pay</button>` : ''}${ME.owner && x.status === 'FAILED' ? `<button data-act="retry" data-id="${x.id}">Send again</button>` : ''}</div></div>`).join('') || '<p class="mute">No payouts yet. They appear when a truck is loaded and when the shipper confirms delivery.</p>'}`;
+  $('payoutsBox').classList.remove('hidden');
+  const f = $('acctForm');
+  if (f) {
+    const sync = () => { const m = $('aMethod').value; $('aBank').parentElement.classList.toggle('hidden', m !== 'BANK'); $('aNumber').parentElement.classList.toggle('hidden', m === 'BANK'); $('aRef').parentElement.classList.toggle('hidden', m === 'TILL'); };
+    $('aMethod').addEventListener('change', sync); sync();
+    f.addEventListener('submit', async (e) => { e.preventDefault(); const r = await api('/api/payout-account', { method: $('aMethod').value, bank: $('aBank').value, number: $('aNumber').value, accountRef: $('aRef').value, holder: $('aHolder').value }); if (!r.ok) return toast(r.error); toast('Saved. MizigoHub will check it before payouts go there.'); load(); });
+  }
+}
+function renderLimit() {
+  $('limitBox').innerHTML = `<h2>Approval limit</h2><p class="mute">Bookings above this amount need your approval as well as the accountant’s.</p><form id="limForm" class="row" novalidate><span style="width:200px"><input id="lim" type="number" min="0" step="1000" value="${Number(ME.limit)}" aria-label="Approval limit in KES"></span><button type="submit">Save</button></form>`;
+  $('limitBox').classList.remove('hidden');
+  $('limForm').addEventListener('submit', async (e) => { e.preventDefault(); const r = await api('/api/company/limit', { limit: Number($('lim').value) }); toast(r.ok ? 'Saved.' : r.error); });
+}
+async function renderOwner() {
+  const s = await api('/api/money/summary');
+  $('ownerBox').innerHTML = `<h2>Money overview</h2><div class="grid"><div><span class="mute">Held now</span><br><b class="money">${kes(s.held)}</b></div><div><span class="mute">Paid in</span><br><b class="money">${kes(s.paidIn)}</b></div><div><span class="mute">Paid out</span><br><b class="money">${kes(s.paidOut)}</b></div><div><span class="mute">Withholding tax kept for KRA</span><br><b class="money">${kes(s.wht)}</b></div><div><span class="mute">Failed payouts</span><br><b>${s.failed}</b></div></div>
+    <h2 style="margin-top:16px">Company payout accounts</h2>${(s.accounts || []).map((a) => `<div class="item"><div class="row"><b>${esc(a.name)}</b>${a.verified ? pill('PAID', 'Checked') : pill('AWAITING', 'To check')}</div><span class="mute">${esc(a.method === 'BANK' ? a.bank + ' account ' + a.accountRef : a.method === 'TILL' ? 'Till ' + a.number : 'Paybill ' + a.number + ', account ' + a.accountRef)} · in the name of ${esc(a.holder)}</span>${a.verified ? '' : `<div class="row"><button class="ok" data-act="verifyacct" data-id="${esc(a.company)}">It’s in the company’s name</button></div>`}</div>`).join('') || '<p class="mute">None yet.</p>'}`;
+  $('ownerBox').classList.remove('hidden');
+}
+
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const id = b.dataset.id, act = b.dataset.act;
+  if (act === 'pay') return pay(id, b);
+  const map = { approve: ['/api/bookings/approve', 'Approved.'], cancel: ['/api/bookings/cancel', 'Cancelled.'], loaded: ['/api/bookings/loaded', 'Loading confirmed. 70% is released to you.'], delivered: ['/api/bookings/delivered', 'Delivery confirmed. The last 30% goes to the truck.'], rmtruck: ['/api/trucks/remove', 'Truck removed.'], payok: ['/api/payouts/approve', 'Approved and sent to M-Pesa.'], retry: ['/api/payouts/retry', 'Sent again.'], verifyacct: ['/api/payout-account/verify', 'Marked as checked.'] }[act];
+  if (!map) return;
+  if (act === 'cancel' && !confirm('Cancel this booking?')) return;
+  b.disabled = true;
+  const r = await api(map[0], act === 'verifyacct' ? { company: id } : { id });
+  toast(r.ok ? map[1] : r.error || 'That didn’t work.');
+  load();
+});
+load();
+</script>
+</body>
+</html>

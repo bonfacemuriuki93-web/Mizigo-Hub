@@ -13,6 +13,7 @@
 // email address, which can be locked to the company's own email domain; drivers may use a phone number.
 
 import { passwordProblem } from './password.js';
+import { moneyApi } from './money.js';
 
 const OPEN_ROLES = ['SHIPPER', 'FLEET', 'OWNER_OPERATOR', 'DISPATCHER']; // company staff join only by invite
 // What each company role can be, and which screens (app role) it opens.
@@ -108,7 +109,18 @@ async function api(request, env, url) {
   if (!env.DB) return json({ error: 'Accounts aren’t switched on yet. Please try again later.' }, 503);
   if (!schemaReady) { await migrate(env); schemaReady = true; }
 
+  const money = /^\/api\/(money|trucks|market|bookings|pay|payouts|payout-account|company\/limit|mpesa)(\/|$)/.test(path);
+  const H = { sessionAccount, json, clean, normPhone, now, randomId, same, allow };
+  // Safaricom's callbacks come from Safaricom, not from our pages: no Origin check, a larger size limit.
+  if (money && path.startsWith('/api/mpesa/')) {
+    if (request.method !== 'POST') return json({ error: 'Not allowed.' }, 405);
+    const raw = await request.text();
+    if (raw.length > 20000) return json({ error: 'Too much data.' }, 413);
+    let cb; try { cb = JSON.parse(raw || '{}'); } catch (e) { return json({ error: 'Send JSON.' }, 400); }
+    return moneyApi(request, env, url, path, cb || {}, H);
+  }
   if (request.method === 'GET') {
+    if (money) return moneyApi(request, env, url, path, null, H);
     if (path === '/api/me') { const a = await sessionAccount(request, env); return json({ user: a ? pub(a) : null }); }
     if (path === '/api/admin/accounts') return adminAccounts(request, env);
     if (path === '/api/admin/companies') return adminCompanies(request, env);
@@ -128,6 +140,7 @@ async function api(request, env, url) {
   if (!body || typeof body !== 'object') return json({ error: 'Send JSON.' }, 400);
   const ip = request.headers.get('CF-Connecting-IP') || 'local';
 
+  if (money) return moneyApi(request, env, url, path, body, H);
   if (path === '/api/signup') return signup(body, env, ip);
   if (path === '/api/login') return login(body, env, ip);
   if (path === '/api/logout') return logout(request, env);

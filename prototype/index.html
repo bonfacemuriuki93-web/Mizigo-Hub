@@ -512,6 +512,7 @@ main.app{padding:24px 0 60px}
       </button>
       <nav class="tabs" id="tabs" aria-label="Sections"></nav>
       <div class="row">
+        <a class="btn ghost sm hidden" id="realBk" href="/bookings" title="Real bookings and M-Pesa payments for your account">Bookings &amp; M-Pesa</a>
         <button class="btn ghost sm" type="button" data-act="textsize">A+</button>
         <button class="btn ghost sm" type="button" data-act="logout">Log out</button>
       </div>
@@ -1730,6 +1731,7 @@ function enter(session) {
   document.getElementById('landing').classList.add('hidden'); document.getElementById('authPanel').classList.add('hidden');
   document.getElementById('app').classList.remove('hidden');
   document.getElementById('whoLabel').textContent = (session.coName ? session.coName + (session.coRole === 'ADMIN' ? ' (admin)' : session.coRole && CO_ROLE_LABEL[session.coRole] ? ' (' + CO_ROLE_LABEL[session.coRole].toLowerCase() + ')' : '') : ROLES[session.role].label) + ' · ' + session.name;
+  document.getElementById('realBk').classList.toggle('hidden', !(session.accountId || (session.role === 'SUPER_ADMIN' && ui.owner))); // real accounts only
   ui.tab = myTabs(session)[0][0]; ui.book = null;
   renderTabs(); render();
   window.scrollTo(0, 0);
