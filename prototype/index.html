@@ -285,6 +285,15 @@ main.app{padding:24px 0 60px}
 @media (max-width:860px){.lp-qform{grid-template-columns:minmax(0,1fr)}.lp-qform .wide{grid-column:auto}}
 @media (min-width:861px){.lp-cards{grid-template-columns:repeat(3,minmax(0,1fr));max-width:920px}}
 @media (max-width:480px){.lp-lang{padding:6px 9px;font-size:13px}}
+/* Taxi-style matching (review build) */
+.tx-map{height:260px;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#E8EEF3;z-index:0}
+.tx-pin{background:none;border:0;font-size:22px;line-height:30px;text-align:center;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}.tx-pin.best{font-size:28px}
+.tx-star{color:#F59E0B;font-weight:700}.tx-eta{display:grid;gap:4px;background:rgba(255,255,255,.08);border-radius:12px;padding:10px 12px;color:#E2E8F0}
+.tx-find{text-align:center;justify-items:center;padding:12px 0}.tx-ring{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;font-size:34px;background:var(--orbg,#FFF7ED);animation:txp 1.2s ease-out infinite}
+@keyframes txp{0%{box-shadow:0 0 0 0 rgba(234,88,12,.45)}100%{box-shadow:0 0 0 26px rgba(234,88,12,0)}}
+.tx-rate{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.tx-stars button{border:0;background:none;font-size:26px;line-height:1;color:#CBD5E1;cursor:pointer;padding:2px}.tx-stars:hover button{color:#F59E0B}.tx-stars button:hover~button{color:#CBD5E1}
+.tx-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#22C55E;margin-right:6px;box-shadow:0 0 0 4px rgba(34,197,94,.25)}
+@media (prefers-reduced-motion:reduce){.tx-ring{animation:none}}
 </style>
 </head>
 <body>
@@ -2896,6 +2905,216 @@ document.addEventListener('submit', (e) => {
 document.getElementById('modal').addEventListener('click', (e) => { if (e.target.id === 'modal') closeModal(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeModal(); document.getElementById('authPanel').classList.add('hidden'); } });
 document.getElementById('authPanel').addEventListener('click', (e) => { if (e.target.id === 'authPanel') e.target.classList.add('hidden'); });
+
+// ================= TAXI-STYLE MATCHING (review build) =================
+// Ideas taken from ride-hailing apps: a map of free trucks near the pickup, an upfront price with the
+// truck's rating and how soon it can reach you, a request that a truck accepts, live tracking with a
+// share link, calls through a MizigoHub number, two-way star ratings, and a "go online" job request
+// for transporters. Everything here is simulated in the demo. Positions are not real GPS.
+const TX = { kmh: 50, lastNear: '' };
+const LEAFLET = { js: 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js', jsSri: 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=',
+  css: 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css', cssSri: 'sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=' };
+function txHash(s) { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 100003; return h; }
+function txRating(kind, id) {
+  const base = 4.4 + (txHash(id) % 6) / 10, n0 = 8 + txHash(id + 'n') % 120;
+  const rs = (S.ratings || []).filter((r) => r.kind === kind && r.id === id);
+  const n = n0 + rs.length, avg = (base * n0 + rs.reduce((a, r) => a + r.stars, 0)) / n;
+  return { avg, n };
+}
+function txStars(r, label) { return `<span class="tx-star" title="${esc(label || 'Rating')}">★ ${r.avg.toFixed(1)}</span> <span class="mute">(${r.n} trips)</span>`; }
+function txEta(kmv) { const h = kmv / TX.kmh + 0.5; return h < 1.5 ? 'about 1 hour' : 'about ' + Math.round(h) + ' hours'; }
+function txPt(placeId, jitterKey) { const p = place(placeId), j = jitterKey ? txHash(jitterKey) : 0; return [p.lat + (jitterKey ? ((j % 21) - 10) / 300 : 0), p.lng + (jitterKey ? ((Math.floor(j / 21) % 21) - 10) / 300 : 0)]; }
+function txMid(a, b, f) { return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; }
+let txLoading = null;
+function txLeaflet() {
+  if (window.L && window.L.map) return Promise.resolve(window.L);
+  if (txLoading) return txLoading;
+  txLoading = new Promise((res, rej) => {
+    const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = LEAFLET.css; c.integrity = LEAFLET.cssSri; c.crossOrigin = ''; document.head.appendChild(c);
+    const s = document.createElement('script'); s.src = LEAFLET.js; s.integrity = LEAFLET.jsSri; s.crossOrigin = ''; s.onload = () => res(window.L); s.onerror = () => { txLoading = null; rej(); }; document.head.appendChild(s);
+  });
+  return txLoading;
+}
+function txPin(L, emoji, cls) { return L.divIcon({ className: 'tx-pin ' + (cls || ''), html: emoji, iconSize: [30, 30], iconAnchor: [15, 15] }); }
+function txMap(el, draw) {
+  if (!el) return;
+  txLeaflet().then((L) => {
+    if (!el.isConnected) return;
+    if (el._m) el._m.remove();
+    const m = L.map(el, { scrollWheelZoom: false, zoomControl: true });
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(m);
+    el._m = m; draw(L, m);
+  }).catch(() => { el.innerHTML = '<p class="small mute" style="padding:14px">The map could not load. Check your internet connection.</p>'; });
+}
+
+// 1. Book: a map of free trucks near the pickup, like the cars around you in a taxi app.
+const txUpdateBook0 = updateBook;
+updateBook = function () {
+  txUpdateBook0();
+  const b = bookState(), route = document.getElementById('bRoute');
+  if (!route) return;
+  let box = document.getElementById('txNear');
+  if (!box) { route.insertAdjacentHTML('afterend', '<div id="txNear" class="stack-s"><div class="tx-map" id="txNearMap" role="img" aria-label="Map of free trucks near your pickup"></div><p class="small" id="txNearTxt"></p></div>'); box = document.getElementById('txNear'); }
+  const av = availableNear(b.type, b.from, b.mode, false, bSize()).filter((a) => !compliance(a.t).blocked);
+  const near = av.filter((a) => a.dist <= 80), ty = typeById(b.type);
+  document.getElementById('txNearTxt').innerHTML = !av.length ? `No free ${esc(ty.name)} right now. Post your cargo and verified trucks will offer.` :
+    `<b>${near.length || 'No'} free ${esc(ty.name)}${near.length === 1 ? '' : 's'}</b> within 80 km of your pickup. Nearest is ${av[0].dist} km away and can reach you in ${txEta(av[0].dist)}.`;
+  const key = [b.from, b.to, b.type, b.mode, av.length].join('|');
+  if (key === TX.lastNear && document.getElementById('txNearMap')._m) return;
+  TX.lastNear = key;
+  txMap(document.getElementById('txNearMap'), (L, m) => {
+    const a = txPt(b.from), z = txPt(b.to), pts = [a, z];
+    L.marker(a, { icon: txPin(L, '📍', 'from'), title: 'Pickup' }).addTo(m).bindTooltip('Pickup: ' + pname(b.from));
+    if (b.to !== b.from) { L.marker(z, { icon: txPin(L, '🏁'), title: 'Drop-off' }).addTo(m).bindTooltip('Drop-off: ' + pname(b.to)); L.polyline([a, z], { color: '#EA580C', weight: 3, dashArray: '6 8' }).addTo(m); }
+    av.slice(0, 15).forEach((x, i) => { const p = txPt(x.t.loc, x.t.id); if (x.dist <= 250) pts.push(p);
+      L.marker(p, { icon: txPin(L, '🚚', i === 0 ? 'best' : ''), title: x.t.reg }).addTo(m).bindTooltip(`${x.t.reg} · ${x.dist} km away · ★ ${txRating('truck', x.t.id).avg.toFixed(1)}`); });
+    m.fitBounds(L.latLngBounds(pts).pad(0.25), { maxZoom: 10 });
+  });
+};
+
+// 2. Upfront price: show the truck's rating and how soon it can reach the pickup.
+const txQuote0 = updateQuoteCard;
+updateQuoteCard = function () {
+  txQuote0();
+  const b = bookState(), av = availableNear(b.type, b.from, b.mode, usesKpa(b.from, b.to), bSize())[0], box = document.getElementById('bQuote');
+  if (!av || !box) return;
+  const pay = box.querySelector('.paydk'), r = txRating('truck', av.t.id);
+  if (pay) pay.insertAdjacentHTML('beforebegin', `<div class="tx-eta small"><span>${txStars(r, 'Truck rating')}</span><span>Can reach your pickup in <b>${txEta(av.dist)}</b></span></div>`);
+  const btn = box.querySelector('[data-act=bbook]');
+  if (btn && me().role === 'SHIPPER') btn.textContent = 'Request this truck & pay into escrow';
+};
+
+// 3. Request: the truck is asked and accepts, then the gate pass shows.
+const txBook0 = bookNow;
+bookNow = function () {
+  const before = S.shipments[0] && S.shipments[0].id;
+  txBook0();
+  const sp = S.shipments[0];
+  if (!sp || sp.id === before) return;
+  const t = S.trucks.find((x) => x.id === sp.truck) || {}, d = S.drivers.find((x) => x.id === sp.driver), who = d ? d.name : truckOwnerName(t), dist = km(t.loc, sp.from);
+  modal(`<div class="stack-m tx-find" aria-live="polite"><div class="tx-ring" aria-hidden="true">🚚</div><h2>Finding your truck</h2>
+    <p class="mute">Sending your request to <span class="plate">${esc(t.reg)}</span>, ${dist} km from your pickup. The driver has 60 seconds to accept.</p></div>`);
+  clearTimeout(TX.findT);
+  TX.findT = setTimeout(() => {
+    if (document.getElementById('modal').classList.contains('hidden')) return;
+    modal(`<div class="stack-m"><div class="row between"><h2>✓ Truck accepted</h2><button class="btn ghost sm" data-act="close" aria-label="Close">✕</button></div>
+      <div class="match"><div class="avatar">${esc(initials(who))}<span>IPRS photo</span></div><div style="display:grid;gap:6px"><b>${esc(who)}</b>
+        <span><span class="plate">${esc(t.reg)}</span> <span class="xs">${esc(typeById(t.type || 'BOX10').name)}</span></span>
+        <span class="small">${txStars(txRating('truck', t.id), 'Truck rating')}</span>
+        <span class="small">On the way to ${esc(pname(sp.from))}, arriving in <b>${txEta(dist)}</b>.</span></div></div>
+      <p class="small mute">Your money is in escrow. Follow the truck live under My shipments.</p>
+      <div class="row"><button class="btn pri" data-act="pass" data-id="${sp.id}">Show gate pass</button><button class="btn ghost" data-tx="trackit">Track the truck</button></div></div>`);
+  }, 2200);
+};
+
+// 4. Live tracking, sharing and masked calls on the shipment card; 5. two-way ratings after delivery.
+function txTrackPos(sp) {
+  const t = S.trucks.find((x) => x.id === sp.truck) || {}, a = txPt(sp.from), z = txPt(sp.to), home = txPt(t.loc || sp.from, t.id);
+  if (sp.stage <= 1) { const p = txMid(home, a, 0.6); return { p, left: Math.round(km(t.loc || sp.from, sp.from) * 0.4), what: 'Heading to the pickup', to: sp.from }; }
+  if (sp.stage === 2) { const p = txMid(a, z, 0.45); return { p, left: Math.round(km(sp.from, sp.to) * 0.55), what: 'On the road to the drop-off', to: sp.to }; }
+  return { p: z, left: 0, what: 'At the drop-off', to: sp.to };
+}
+function txRateRow(sp, shipperView) {
+  const done = shipperView ? sp.ratedTruck : sp.ratedShipper;
+  if (done) return `<p class="small">You rated this trip ${'★'.repeat(done)}${'☆'.repeat(5 - done)}. Thank you.</p>`;
+  return `<div class="tx-rate"><span class="small">${shipperView ? 'How was the truck and driver?' : 'How was this shipper?'}</span><span class="tx-stars">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-tx="rate" data-id="${sp.id}" data-n="${n}" aria-label="${n} star${n > 1 ? 's' : ''}">★</button>`).join('')}</span></div>`;
+}
+const txCard0 = shipmentCard;
+shipmentCard = function (sp, shipperView) {
+  let html = txCard0(sp, shipperView);
+  const t = S.trucks.find((x) => x.id === sp.truck) || {}, onRoad = isActive(sp) && !sp.cancelled && !sp.hold && sp.stage <= 3;
+  let extra = '';
+  if (onRoad) {
+    const tp = txTrackPos(sp), share = 'https://wa.me/?text=' + encodeURIComponent('Track my MizigoHub load ' + sp.pass + ': ' + pname(sp.from) + ' to ' + pname(sp.to) + ', truck ' + (t.reg || '') + '. https://mizigohub.africa/pass/' + sp.pass);
+    extra = `<div class="tx-map tx-track" data-sp="${sp.id}" role="img" aria-label="Map of where the truck is"></div>
+      <p class="small"><b>${esc(tp.what)}</b>${tp.left ? ` · ${tp.left} km to go, ${txEta(tp.left)}` : ''} <span style="opacity:.7">(simulated position)</span></p>
+      <div class="row"><a class="btn ghost sm" href="${esc(share)}" target="_blank" rel="noopener">Share trip on WhatsApp</a><button class="btn ghost sm" type="button" data-tx="call">${shipperView ? 'Call the driver' : 'Call the shipper'}</button></div>`;
+  } else if (!sp.cancelled && sp.stage >= 4) extra = txRateRow(sp, shipperView);
+  if (!extra) return html;
+  const i = html.lastIndexOf('<div class="row"><button');
+  return i > 0 ? html.slice(0, i) + extra + html.slice(i) : html;
+};
+const txMatch0 = matchPanel;
+matchPanel = function (sp, shipperView) { return txMatch0(sp, shipperView).replace(/(<b>[^<]*<\/b>)/, `$1<span class="xs">${txStars(txRating('truck', sp.truck), 'Truck rating')}</span>`); };
+const txRow0 = postRow;
+postRow = function (p, truckId) {
+  const html = txRow0(p, truckId), k = '</div>\n    <div class="side">', i = html.indexOf(k);
+  if (i < 0 || !p.shipper) return html;
+  return html.slice(0, i) + `<span class="xs">Shipper ${txStars(txRating('shipper', p.shipper), 'Shipper rating')}</span>` + html.slice(i);
+};
+
+// 6. Transporters: go online and get the nearest paying load as a request with a 60-second timer.
+function txRequestCard() {
+  if (!['FLEET', 'OWNER_OPERATOR'].includes(me().role)) return '';
+  if (!ui.txOnline) return `<section class="card stack-s tx-online"><div class="row between"><div><h3>You're offline</h3><p class="small mute">Go online and we send you the nearest paying load for a free truck, the way a taxi app sends a ride.</p></div><button class="btn pri" type="button" data-tx="online">Go online</button></div></section>`;
+  ui.txSkip = ui.txSkip || [];
+  const free = myTrucks().filter((t) => t.status === 'AVAILABLE' && !compliance(t).blocked);
+  let best = null;
+  S.posts.filter((p) => p.status === 'OPEN' && p.pricing !== 'RFQ' && !ui.txSkip.includes(p.id)).forEach((p) => free.forEach((t) => {
+    if (!canCarry(t, postMode(p)) || typeById(t.type).capT < p.tons) return;
+    const d = km(t.loc, p.from); if (d <= 150 && (!best || d < best.d)) best = { p, t, d };
+  }));
+  const head = `<div class="row between"><h3><span class="tx-dot" aria-hidden="true"></span> You're online</h3><button class="btn ghost sm" type="button" data-tx="offline">Go offline</button></div>`;
+  if (!best) return `<section class="card stack-s tx-online">${head}<p class="small mute">No fixed-price load within 150 km of your free trucks right now. We'll show the next one here.</p></section>`;
+  const s = split(best.p.offer, false);
+  return `<section class="card dark stack-s tx-online">${head}
+    <div class="kicker">New load request</div><h3 style="color:#fff">${esc(pname(best.p.from))} → ${esc(pname(best.p.to))}</h3>
+    <p class="small"><span class="plate" style="color:var(--ink)">${esc(best.t.reg)}</span> is ${best.d} km from the pickup · ${esc(best.p.tons)} t · ${km(best.p.from, best.p.to)} km trip · shipper ${txStars(txRating('shipper', best.p.shipper), 'Shipper rating')}</p>
+    <p class="small">You get <b>${kes(s.truck)}</b>: ${kes(s.advance)} at loading and ${kes(s.balance)} on delivery.</p>
+    <div class="row"><button class="btn pri" type="button" data-act="bookpost" data-id="${best.p.id}" data-truck="${best.t.id}">Accept</button><button class="btn ghost sm" type="button" data-tx="skip" data-id="${best.p.id}">Skip</button><span class="small" id="txCount" data-id="${best.p.id}">60 s left</span></div></section>`;
+}
+const txBoard0 = VIEWS.board;
+VIEWS.board = function () {
+  const html = txBoard0(), card = txRequestCard();
+  if (!card) return html;
+  const rs = returnSection(), i = rs ? html.indexOf(rs) : html.indexOf('<div class="list">');
+  return i > 0 ? html.slice(0, i) + card + html.slice(i) : card + html;
+};
+function txTick() {
+  clearInterval(TX.tick);
+  const el = document.getElementById('txCount'); if (!el) return;
+  let n = 60;
+  TX.tick = setInterval(() => {
+    const c = document.getElementById('txCount'); if (!c) return clearInterval(TX.tick);
+    n -= 1; c.textContent = n + ' s left';
+    if (n <= 0) { clearInterval(TX.tick); ui.txSkip = (ui.txSkip || []).concat(c.dataset.id); render(); }
+  }, 1000);
+}
+
+const txRender0 = render;
+render = function () {
+  txRender0();
+  if (ui.tab !== 'book') TX.lastNear = '';
+  document.querySelectorAll('.tx-track').forEach((el) => {
+    const sp = S.shipments.find((x) => x.id === el.dataset.sp); if (!sp) return;
+    txMap(el, (L, m) => {
+      const a = txPt(sp.from), z = txPt(sp.to), tp = txTrackPos(sp), t = S.trucks.find((x) => x.id === sp.truck) || {};
+      L.marker(a, { icon: txPin(L, '📍') }).addTo(m).bindTooltip('Pickup: ' + pname(sp.from));
+      L.marker(z, { icon: txPin(L, '🏁') }).addTo(m).bindTooltip('Drop-off: ' + pname(sp.to));
+      L.polyline([a, z], { color: '#EA580C', weight: 3, dashArray: '6 8' }).addTo(m);
+      L.marker(tp.p, { icon: txPin(L, '🚚', 'best') }).addTo(m).bindTooltip(t.reg || 'Truck');
+      m.fitBounds(L.latLngBounds([a, z, tp.p]).pad(0.2), { maxZoom: 10 });
+    });
+  });
+  txTick();
+};
+try { ui.txOnline = localStorage.getItem('mzOnline') === '1'; } catch (e) {}
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-tx]'); if (!el) return;
+  const k = el.dataset.tx;
+  if (k === 'online' || k === 'offline') { ui.txOnline = k === 'online'; try { localStorage.setItem('mzOnline', ui.txOnline ? '1' : '0'); } catch (x) {} return render(); }
+  if (k === 'skip') { ui.txSkip = (ui.txSkip || []).concat(el.dataset.id); return render(); }
+  if (k === 'call') return toast('In the live app this rings through a MizigoHub number, so neither side sees the other’s personal number. Calls are not connected in the demo.');
+  if (k === 'trackit') { closeModal(); return go('track'); }
+  if (k === 'rate') {
+    const sp = S.shipments.find((x) => x.id === el.dataset.id), n = Number(el.dataset.n); if (!sp || !n) return;
+    const shipperView = me().role === 'SHIPPER';
+    S.ratings = S.ratings || [];
+    if (shipperView && !sp.ratedTruck) { sp.ratedTruck = n; S.ratings.push({ kind: 'truck', id: sp.truck, sp: sp.id, stars: n, at: Date.now() }); }
+    if (!shipperView && !sp.ratedShipper) { sp.ratedShipper = n; S.ratings.push({ kind: 'shipper', id: sp.shipper, sp: sp.id, stars: n, at: Date.now() }); }
+    save(); render(); return toast('Thanks. Ratings help good trucks and good shippers get more work.');
+  }
+});
 
 // ================= START =================
 S = loadState();
