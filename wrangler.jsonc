@@ -15,7 +15,7 @@
     {
       "binding": "DB",
       "database_name": "mizigohub-accounts",
-      "database_id": "PASTE-DATABASE-ID-HERE"
+      "database_id": "9260d496-588d-4112-baeb-168e717b108d"
     }
   ],
   "observability": { "enabled": true }
