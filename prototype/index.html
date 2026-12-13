@@ -295,6 +295,18 @@ main.app{padding:24px 0 60px}
 .tx-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#22C55E;margin-right:6px;box-shadow:0 0 0 4px rgba(34,197,94,.25)}
 @media (prefers-reduced-motion:reduce){.tx-ring{animation:none}}
 .pwmeter{height:6px;border-radius:3px;background:var(--line);margin-top:8px;overflow:hidden}.pwmeter span{display:block;height:100%;width:0;transition:width .2s,background .2s}
+/* Borrowed screens (review build): board filters, My routes, protection */
+.bf-bar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;padding:12px 14px}.bf-bar label{display:grid;gap:2px;font-size:13px;font-weight:600;color:var(--ink2)}.bf-bar select{min-height:40px;padding:6px 10px}
+.bf-check{display:flex!important;align-items:center;gap:6px;min-height:40px}.bf-check input{width:18px;height:18px;min-height:0;accent-color:var(--or)}
+.bf-count{margin:0 0 0 auto;align-self:center}.linkbtn{border:0;background:none;color:var(--or2);text-decoration:underline;cursor:pointer;padding:0 0 0 6px;font:inherit}
+.rt-chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.rt-chip{display:inline-flex;gap:8px;align-items:center;background:var(--orbg);border:1px solid #FED7AA;border-radius:999px;padding:4px 6px 4px 12px;font-size:14px}
+.rt-chip b{font-weight:600;color:var(--or2);font-size:13px}.rt-chip button{border:0;background:#fff;border-radius:50%;width:26px;height:26px;cursor:pointer;color:var(--ink2)}
+.rt-quick{border:1px dashed var(--or);background:none;color:var(--or2);border-radius:999px;padding:5px 12px;cursor:pointer;font:inherit;font-size:14px}
+.rt-add{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.rt-add select,.rt-add input{flex:1 1 150px;min-height:40px}.rt-free summary{cursor:pointer;font-weight:600}.rt-free{display:grid;gap:8px}.rt-freeline{padding:4px 0}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.pr-tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.pr-tier{display:grid;gap:4px;align-content:start;text-align:left;background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.18);border-radius:12px;padding:10px;color:#E2E8F0;font:inherit;font-size:12.5px;line-height:1.35;cursor:pointer}
+.pr-tier b{font-size:15px;color:#fff}.pr-tier .pr-fee{font-weight:700;color:#FDBA74}.pr-tier.on{border-color:var(--or);background:rgba(234,88,12,.18);box-shadow:0 0 0 2px rgba(234,88,12,.35)}
+@media (max-width:560px){.pr-tiers{grid-template-columns:1fr}.bf-count{margin-left:0}}
 </style>
 </head>
 <body>
@@ -2020,8 +2032,9 @@ VIEWS.board = function () {
   const posts = S.posts.filter((p) => p.status !== 'CONFIRM' && p.status !== 'DECLINED' && (f === 'ALL' || postMode(p) === f));
   return `<div class="stack-m"><div class="row between"><div><h1 style="font-size:30px">Cargo board</h1><p class="mute">Cargo posted by shippers. Small loads are booked at a fixed price; loads from 7 t up go to the best bid.</p></div>
     <div class="seg">${[['ALL', 'All'], ['LOCAL', 'Within Kenya'], ['TRANSIT', 'Transit']].map(([k, l]) => `<button data-act="boardmode" data-v="${k}" class="${f === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+    <!--board-top-->${routesCard()}
     ${returnSection()}
-    <div class="list">${posts.map((p) => postRow(p)).join('') || '<p class="empty">No cargo here.</p>'}</div></div>`;
+    ${(() => { const shown = bfApply(posts); return bfBar(shown.length, posts.length) + `<div class="list">${shown.map((p) => postRow(p)).join('') || (posts.length ? '<p class="empty">No loads match these filters. Try clearing one.</p>' : '<p class="empty">No cargo here.</p>')}</div>`; })()}</div>`;
 };
 // Return loads sit at the top of the board for fleets and owner-operators: cargo starting within 80 km of where their trucks are going.
 function returnSection() {
@@ -3110,7 +3123,7 @@ const txBoard0 = VIEWS.board;
 VIEWS.board = function () {
   const html = txBoard0(), card = txRequestCard();
   if (!card) return html;
-  const rs = returnSection(), i = rs ? html.indexOf(rs) : html.indexOf('<div class="list">');
+  const i = html.indexOf('<!--board-top-->');
   return i > 0 ? html.slice(0, i) + card + html.slice(i) : card + html;
 };
 function txTick() {
@@ -3158,6 +3171,157 @@ document.addEventListener('click', (e) => {
     save(); render(); return toast('Thanks. Ratings help good trucks and good shippers get more work.');
   }
 });
+
+// ================= BORROWED SCREENS (review build) =================
+// 1. Filter and sort bar on the cargo board, from Uber Freight's carrier app: it remembers your choices and counts the loads that match.
+// 3. My routes, from BlackBuck (favourite lanes and alerts), Kweli (your corridors decide which loads show first) and Uber Freight (Post Truck).
+// 5. Protection choice at booking, from TOLO Freight's Basic, Protected and Premium tiers.
+const BF_KEY = 'mzBoardFilter';
+function bfState() {
+  if (!ui.bf) {
+    let saved = null; try { saved = JSON.parse(localStorage.getItem(BF_KEY) || 'null'); } catch (x) {}
+    ui.bf = Object.assign({ sort: 'ROUTE', type: 'ALL', within: 'ANY', mine: false }, saved || {});
+  }
+  return ui.bf;
+}
+function bfSave() { try { localStorage.setItem(BF_KEY, JSON.stringify(ui.bf)); } catch (x) {} }
+function bfCarrier() { return ['FLEET', 'OWNER_OPERATOR', 'DISPATCHER'].includes(me().role); }
+function pickupKm(p) { const ts = myTrucks(); return ts.length ? Math.min(...ts.map((t) => km(t.loc, p.from))) : null; }
+function myRoutes() { S.myRoutes = S.myRoutes || {}; return S.myRoutes[me().id] || (S.myRoutes[me().id] = []); }
+function onRoute(p, routes) { return (routes || []).find((r) => km(r.from, p.from) <= 60 && km(r.to, p.to) <= 60); }
+function bfApply(posts) {
+  const f = bfState(), c = bfCarrier(), routes = c ? myRoutes() : [], idx = new Map(posts.map((p, i) => [p, i]));
+  const out = posts.filter((p) => (f.type === 'ALL' || p.type === f.type) &&
+    (!c || !f.mine || onRoute(p, routes)) &&
+    (!c || f.within === 'ANY' || (pickupKm(p) ?? Infinity) <= Number(f.within)));
+  const perKm = (p) => p.offer / km(p.from, p.to), news = (a, b) => idx.get(a) - idx.get(b);
+  const by = {
+    ROUTE: (a, b) => (c ? (onRoute(b, routes) ? 1 : 0) - (onRoute(a, routes) ? 1 : 0) : 0) || news(a, b),
+    NEW: news, PAY: (a, b) => b.offer - a.offer, PERKM: (a, b) => perKm(b) - perKm(a),
+    NEAR: (a, b) => (pickupKm(a) ?? Infinity) - (pickupKm(b) ?? Infinity) || news(a, b),
+    LIGHT: (a, b) => a.tons - b.tons, HEAVY: (a, b) => b.tons - a.tons,
+  };
+  return out.sort(by[f.sort] || news);
+}
+function bfBar(shown, total) {
+  const f = bfState(), c = bfCarrier();
+  const sorts = (c ? [['ROUTE', 'Your routes first'], ['NEW', 'Newest'], ['NEAR', 'Nearest pickup']] : [['ROUTE', 'Newest']])
+    .concat([['PAY', 'Highest pay'], ['PERKM', 'Best pay per km'], ['LIGHT', 'Lightest'], ['HEAVY', 'Heaviest']]);
+  const used = new Set(S.posts.map((p) => p.type)), types = TRUCK_TYPES.filter((t) => used.has(t.id));
+  const opt = (v, l, cur) => `<option value="${esc(v)}" ${String(cur) === String(v) ? 'selected' : ''}>${esc(l)}</option>`;
+  const busy = f.type !== 'ALL' || (c && (f.within !== 'ANY' || f.mine));
+  return `<div class="card bf-bar" role="group" aria-label="Sort and filter loads">
+    <label><span>Sort</span><select data-bf="sort">${sorts.map(([v, l]) => opt(v, l, f.sort)).join('')}</select></label>
+    <label><span>Truck</span><select data-bf="type">${opt('ALL', 'Any truck', f.type)}${types.map((t) => opt(t.id, t.name, f.type)).join('')}</select></label>
+    ${c ? `<label><span>Pickup within</span><select data-bf="within">${[['ANY', 'Any distance'], ['50', '50 km of my trucks'], ['150', '150 km of my trucks'], ['300', '300 km of my trucks']].map(([v, l]) => opt(v, l, f.within)).join('')}</select></label>
+    <label class="bf-check"><input type="checkbox" data-bf="mine" ${f.mine ? 'checked' : ''} ${myRoutes().length ? '' : 'disabled'}> My routes only</label>` : ''}
+    <p class="bf-count small" aria-live="polite"><b>${shown}</b> of ${total} load${total === 1 ? '' : 's'} match${busy ? ' <button type="button" class="linkbtn" data-bfclear>Clear filters</button>' : ''}</p></div>`;
+}
+function routesCard() {
+  if (!bfCarrier()) return '';
+  const routes = myRoutes(), open = S.posts.filter((p) => p.status === 'OPEN'), all = COUNTIES.concat(TRANSIT, S.custom || []);
+  S.rtWa = S.rtWa || {}; const wa = S.rtWa[me().id] !== false;
+  const free = (S.freeDays || []).filter((d) => d.by === me().id && d.date >= todayStr());
+  const quick = [['C-Nairobi', 'C-Mombasa'], ['C-Mombasa', 'C-Nairobi']].filter(([a, b]) => !routes.some((r) => r.from === a && r.to === b));
+  return `<section class="card stack-s rt-card"><div class="row between"><div><h3>My routes</h3><p class="small mute">Save the routes your trucks run. Loads on them show first${wa ? ', and we tell you on WhatsApp the moment one is posted' : ''}.</p></div>
+    <label class="bf-check small"><input type="checkbox" data-rt="wa" ${wa ? 'checked' : ''}> WhatsApp alerts</label></div>
+    <div class="rt-chips">${routes.map((r, i) => { const n = open.filter((p) => onRoute(p, [r])).length; return `<span class="rt-chip">${esc(pname(r.from))} → ${esc(pname(r.to))} <b>${n} load${n === 1 ? '' : 's'} now</b><button type="button" data-rt="del" data-i="${i}" aria-label="Remove the route ${esc(pname(r.from))} to ${esc(pname(r.to))}">✕</button></span>`; }).join('') || '<span class="small mute">No routes saved yet.</span>'}
+      ${quick.map(([a, b]) => `<button type="button" class="rt-quick" data-rt="quick" data-f="${esc(a)}" data-t="${esc(b)}">+ ${esc(pname(a))} → ${esc(pname(b))}</button>`).join('')}</div>
+    <div class="rt-add"><label class="sr-only" for="rtFrom">Route from</label><select id="rtFrom">${placeOptions(all, 'C-Nakuru')}</select><span aria-hidden="true">→</span><label class="sr-only" for="rtTo">Route to</label><select id="rtTo">${placeOptions(all, 'C-Nairobi')}</select><button type="button" class="btn dk sm" data-rt="add">Save route</button></div>
+    ${myTrucks().length ? `<details class="rt-free" ${free.length ? 'open' : ''}><summary>A truck is free on a later day</summary>
+      <p class="small mute">Tell us where and when a truck will be free, and loads starting near there come to you first.</p>
+      ${free.map((d) => { const t = S.trucks.find((x) => x.id === d.truck) || {}, n = open.filter((p) => km(d.at, p.from) <= 80).length; return `<div class="rt-freeline small"><span class="plate">${esc(t.reg || '')}</span> free in <b>${esc(pname(d.at))}</b> from ${esc(niceDate(d.date))} · ${n} load${n === 1 ? '' : 's'} start near there <button type="button" class="linkbtn" data-rt="unfree" data-id="${esc(d.id)}">Remove</button></div>`; }).join('')}
+      <div class="rt-add"><label class="sr-only" for="rtTruck">Truck</label><select id="rtTruck">${myTrucks().map((t) => `<option value="${esc(t.id)}">${esc(t.reg)}</option>`).join('')}</select>
+        <label class="sr-only" for="rtAt">Free in</label><select id="rtAt">${placeOptions(all, 'C-Mombasa')}</select>
+        <label class="sr-only" for="rtDate">From date</label><input id="rtDate" type="date" min="${todayStr()}" value="${todayStr(1)}">
+        <button type="button" class="btn dk sm" data-rt="free">Post as free</button></div></details>` : ''}</section>`;
+}
+function todayStr(addDays) { const d = new Date(Date.now() + (addDays || 0) * 864e5); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+document.addEventListener('change', (e) => {
+  const el = e.target.closest('[data-bf]');
+  if (el) { const f = bfState(); f[el.dataset.bf] = el.type === 'checkbox' ? el.checked : el.value; bfSave(); return render(); }
+  const wa = e.target.closest('[data-rt="wa"]');
+  if (wa) { S.rtWa = S.rtWa || {}; S.rtWa[me().id] = wa.checked; save(); render(); return toast(wa.checked ? 'WhatsApp alerts on. In the live app a message comes when a load is posted on your routes.' : 'WhatsApp alerts off. Your routes still show first on the board.'); }
+});
+document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-bfclear]')) { Object.assign(bfState(), { type: 'ALL', within: 'ANY', mine: false }); bfSave(); return render(); }
+  const el = e.target.closest('button[data-rt]'); if (!el) return;
+  const k = el.dataset.rt, routes = myRoutes(), val = (id) => (document.getElementById(id) || {}).value;
+  if (k === 'add' || k === 'quick') {
+    const from = k === 'quick' ? el.dataset.f : val('rtFrom'), to = k === 'quick' ? el.dataset.t : val('rtTo');
+    if (!from || !to || from === to) return toast('Pick two different places for the route.');
+    if (routes.some((r) => r.from === from && r.to === to)) return toast('That route is already saved.');
+    routes.push({ from, to, at: Date.now() }); save(); render();
+    return toast('Saved ' + pname(from) + ' → ' + pname(to) + '. Loads on it now show first' + (S.rtWa && S.rtWa[me().id] === false ? '.' : ', and WhatsApp alerts are on (simulated in this demo).'));
+  }
+  if (k === 'del') { routes.splice(Number(el.dataset.i), 1); if (!routes.length) bfState().mine = false; bfSave(); save(); return render(); }
+  if (k === 'free') {
+    const truck = val('rtTruck'), at = val('rtAt'), date = val('rtDate');
+    if (!truck || !at || !date || date < todayStr()) return toast('Pick a truck, a place and a date from today on.');
+    S.freeDays = (S.freeDays || []).filter((d) => !(d.truck === truck && d.date === date)).concat({ id: 'FD-' + Date.now(), truck, at, date, by: me().id });
+    save(); render(); return toast('Posted. Loads starting near ' + pname(at) + ' will come to you first.');
+  }
+  if (k === 'unfree') { S.freeDays = (S.freeDays || []).filter((d) => d.id !== el.dataset.id); save(); return render(); }
+});
+// Rows on a saved route are marked, so they stand out in the list.
+const bfRow0 = postRow;
+postRow = function (p, truckId) {
+  const html = bfRow0(p, truckId);
+  if (!bfCarrier() || !onRoute(p, myRoutes())) return html;
+  return html.replace('<div class="row">', '<div class="row">' + pill('ok', 'On your route'));
+};
+// The Go online card also mentions trucks posted as free on a later day.
+const bfRequest0 = txRequestCard;
+txRequestCard = function () {
+  const html = bfRequest0(), free = (S.freeDays || []).filter((d) => d.by === me().id && d.date >= todayStr());
+  if (!html || !free.length) return html;
+  const line = `<p class="small">Also free later: ${free.map((d) => `<span class="plate" style="color:var(--ink)">${esc((S.trucks.find((t) => t.id === d.truck) || {}).reg || '')}</span> in ${esc(pname(d.at))} from ${esc(niceDate(d.date))}`).join('; ')}. We'll send loads from there.</p>`;
+  const i = html.lastIndexOf('</section>');
+  return html.slice(0, i) + line + html.slice(i);
+};
+
+// 5. Protection: the shipper picks how much cover the trip carries. The fee goes to cover, not to the truck, so the truck's pay stays the same.
+const PROTECT = [
+  { id: 'BASIC', name: 'Basic', fee: 0, late: 0, late_txt: 'No payment back if the truck is late', cover: 'The transporter’s own insurance covers damage' },
+  { id: 'PROTECTED', name: 'Protected', fee: 0.02, late: 0.02, late_txt: '2% of the trip price back for each day late', cover: 'Cargo covered up to KES 1,000,000' },
+  { id: 'PREMIUM', name: 'Premium', fee: 0.04, late: 0.05, late_txt: '5% of the trip price back for each day late', cover: 'Cargo covered up to KES 5,000,000, plus a 24/7 support line' },
+];
+const prQuote0 = quote;
+quote = function (q) {
+  const r = prQuote0(q), t = PROTECT.find((x) => x.id === q.protect);
+  if (!t || !t.fee || q.term !== 'TRIP') return r;
+  const x = Math.round(r.total * t.fee / 100) * 100;
+  return { ...r, total: r.total + x, protectFee: x, lines: r.lines.concat([[t.name + ' protection (+' + t.fee * 100 + '%)', x]]) };
+};
+const prCard0 = updateQuoteCard;
+updateQuoteCard = function () {
+  prCard0();
+  const b = bookState(), box = document.getElementById('bQuote'), pay = box && box.querySelector('.paydk');
+  if (!pay || b.term !== 'TRIP') return;
+  const av = availableNear(b.type, b.from, b.mode, usesKpa(b.from, b.to), bSize())[0]; if (!av) return;
+  const base = prQuote0({ ...b, positionKm: av.dist }).total, sel = b.protect || 'BASIC';
+  pay.insertAdjacentHTML('beforebegin', `<div class="stack-s"><div class="kicker">Protection for this trip</div>
+    <div class="pr-tiers" role="radiogroup" aria-label="Protection for this trip">${PROTECT.map((t) => { const fee = t.fee ? Math.round(base * t.fee / 100) * 100 : 0; return `<button type="button" role="radio" aria-checked="${sel === t.id}" class="pr-tier ${sel === t.id ? 'on' : ''}" data-pr="${t.id}"><b>${t.name}</b><span class="pr-fee">${fee ? '+' + kes(fee) : 'Included'}</span><span>${t.late_txt}</span><span>${t.cover}</span></button>`; }).join('')}</div>
+    <p class="xs" style="color:#94A3B8;margin:0">Every trip keeps your money in escrow until delivery. Protected and Premium add cover through our insurance partner; the truck's pay is the same.</p></div>`);
+};
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-pr]'); if (!el) return;
+  bookState().protect = el.dataset.pr; updateQuoteCard();
+  const again = document.querySelector('[data-pr="' + el.dataset.pr + '"]'); if (again) again.focus();
+});
+const prBook0 = bookNow;
+bookNow = function () {
+  const before = S.shipments[0];
+  prBook0();
+  const sp = S.shipments[0];
+  if (sp && sp !== before) { sp.protect = bookState().protect || 'BASIC'; save(); }
+};
+const prShip0 = shipmentCard;
+shipmentCard = function (sp, shipperView) {
+  const html = prShip0(sp, shipperView), t = PROTECT.find((x) => x.id === sp.protect);
+  if (!t || !t.fee) return html;
+  return html.replace('</h3>', `</h3><p class="xs" style="opacity:.85;margin:2px 0 0">🛡 ${t.name} protection: ${t.late_txt.charAt(0).toLowerCase() + t.late_txt.slice(1)}. ${t.cover}.</p>`);
+};
 
 // ================= START =================
 S = loadState();
