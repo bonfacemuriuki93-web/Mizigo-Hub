@@ -2670,9 +2670,11 @@ async function login(e) {
   btn.disabled = false; err.classList.add('hidden');
   document.getElementById('liPin').value = '';
   const u = res.user;
-  if (u.role === 'SUPER_ADMIN') { ui.owner = true; return enter({ role: 'SUPER_ADMIN', id: 'ADMIN', name: u.name }); }
+  if (u.role === 'SUPER_ADMIN') { ui.owner = true; enter({ role: 'SUPER_ADMIN', id: 'ADMIN', name: u.name }); return toast('Welcome back, ' + u.name + '. You are logged in as the platform owner.'); }
   ui.owner = false; addLocalProfile(u);
   enter(sessionFor(u));
+  const as = u.company ? (CO_ROLE_LABEL[u.company.role] || u.company.role).toLowerCase() + ' at ' + u.company.name : ((ROLES[u.role] || {}).label || u.role).split(' (')[0].toLowerCase();
+  toast('Welcome back, ' + u.name + '. You are logged in as ' + as + '.');
 }
 function resetLogin() { const el = document.getElementById('liErr'); if (el) el.classList.add('hidden'); }
 // Owner only: people who signed up for real, read from the server.
@@ -3435,17 +3437,21 @@ document.getElementById('demoRow').innerHTML = ROLE_GROUPS.map((g) => g[1] ? `<s
 syncAuth();
 renderLanding();
 if (S.session && S.session.role === 'SUPER_ADMIN') { S.session = null; save(); }
-if (S.session && ROLES[S.session.role]) enter(S.session);
+// A demo view can open at once. A real account waits for the server, which says who is logged in.
+const savedReal = S.session && S.session.accountId ? S.session : null;
+if (S.session && ROLES[S.session.role] && !savedReal) enter(S.session);
 document.addEventListener('input', (e) => { if (['suPin', 'suName', 'suPhone'].includes(e.target.id)) pwMeter(); });
 if (/^#joined$/.test(location.hash)) history.replaceState(null, '', location.pathname);
 // Ask the server who is logged in. Only the server can confirm the platform owner.
+// The logged-in account always wins over a demo view left in this browser.
 api('/api/me').then((r) => {
-  const u = r && r.user; if (!u) return;
-  if (u.role === 'SUPER_ADMIN') { ui.owner = true; if (!S.session) enter({ role: 'SUPER_ADMIN', id: 'ADMIN', name: u.name }); return; }
+  const u = r && r.user;
+  if (!u) { if (savedReal && S.session === savedReal) { S.session = null; save(); } return; }
+  if (u.role === 'SUPER_ADMIN') { ui.owner = true; return enter({ role: 'SUPER_ADMIN', id: 'ADMIN', name: u.name }); }
   addLocalProfile(u);
   const fresh = sessionFor(u), cur = S.session;
-  if (!cur || (cur.accountId && cur.accountId === u.id && (cur.role !== fresh.role || cur.id !== fresh.id || cur.coRole !== fresh.coRole))) enter(fresh);
-}).catch(() => {});
+  if (!cur || cur.accountId !== u.id || cur.role !== fresh.role || cur.id !== fresh.id || cur.coRole !== fresh.coRole || document.getElementById('app').classList.contains('hidden')) enter(fresh);
+}).catch(() => { if (savedReal && S.session === savedReal) enter(savedReal); });
 
 }
 </script>
