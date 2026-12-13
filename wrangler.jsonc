@@ -18,5 +18,7 @@
       "database_id": "9260d496-588d-4112-baeb-168e717b108d"
     }
   ],
+  // Workers AI for the help assistant in the chat bubble (worker/assistant.js). Free daily allowance only.
+  "ai": { "binding": "AI" },
   "observability": { "enabled": true }
 }
