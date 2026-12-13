@@ -3897,6 +3897,242 @@ document.addEventListener('click', (e) => {
   updateBook();
 });
 
+// ================= CAR SHIPMENTS: HOW MANY VEHICLES (review build) =================
+// A shipper moving cars says how many vehicles, not tons. Car carriers hold 6, 7 or 8 cars.
+// "Match for me" (the default) picks the fewest free car carriers nearest the pickup to fit them all.
+// "I'll choose" lists the free car carriers near the pickup and the shipper ticks the ones they want.
+// Each carrier gets its own booking, gate pass and escrow. If a carrier says no, the next nearest free one is asked at the same price.
+const CAR = { perCar: 1.5, max: 60, t: null };
+const CAR_SEED = {
+  operators: [{ id:'OO5', name:'Salim Mwakio', phone:'+254 724 318 650', email:'mwakio.carcarriers@gmail.com', kra:'A012004783N', idNo:'28640197' }],
+  trucks: (d) => [
+    { id:'TK26', axle:'DD', kpa:true, reg:'KDX 412A', type:'CAR8', slots:8, owner:'CO-MCL', licence:'DUAL', loc:'T-Mombasa Port (Kilindini)', status:'AVAILABLE', docs:{ logbook:'LB-490112', ntsa:d(140), ins:d(180), git:d(230), c28:d(220), comesa:d(170), tlogbook:'ZJ 3108', kpa:d(160) } },
+    { id:'TK27', axle:'SD', reg:'KDW 590C', type:'CAR8', slots:6, owner:'CO-MCL', licence:'LOCAL', loc:'C-Mombasa', status:'AVAILABLE', docs:{ logbook:'LB-490149', ntsa:d(95), ins:d(135), git:d(185), tlogbook:'ZH 7741' } },
+    { id:'TK28', axle:'SD', reg:'KDV 233K', type:'CAR8', slots:6, owner:'IND', ownerId:'OO5', ownerName:'Salim Mwakio', licence:'LOCAL', loc:'C-Kilifi', status:'AVAILABLE', docs:{ logbook:'LB-490186', ntsa:d(120), ins:d(160), git:d(210), gc:d(250), tlogbook:'ZG 9036' } },
+    { id:'TK29', axle:'DD', reg:'KDY 118P', type:'CAR8', slots:8, owner:'CO-NMM', licence:'LOCAL', loc:'C-Nairobi', status:'AVAILABLE', docs:{ logbook:'LB-490223', ntsa:d(80), ins:d(120), git:d(170), tlogbook:'ZJ 0457' } },
+    { id:'TK30', axle:'DD', kpa:true, reg:'KDX 760R', type:'CAR8', slots:7, owner:'CO-SBT', licence:'DUAL', loc:'T-Nairobi ICD (Embakasi)', status:'AVAILABLE', docs:{ logbook:'LB-490260', ntsa:d(110), ins:d(150), git:d(200), c28:d(260), comesa:d(190), tlogbook:'ZH 5582', kpa:d(130) } },
+    { id:'TK31', axle:'SD', reg:'KDW 845T', type:'CAR8', slots:6, owner:'CO-ELD', licence:'LOCAL', loc:'C-Nakuru', status:'AVAILABLE', docs:{ logbook:'LB-490297', ntsa:d(70), ins:d(110), git:d(160), tlogbook:'ZG 2219' } }
+  ],
+  drivers: (d) => [
+    { id:'DR19', idNo:'27530814', name:'Omar Bakari', phone:'+254 712 640 518', company:'CO-MCL', truck:'TK26', licence:'CE', licExp:d(420), gcExp:d(280), kpaExp:d(150) },
+    { id:'DR20', idNo:'29871046', name:'Janet Mwende', phone:'+254 701 228 935', company:'CO-MCL', truck:'TK27', licence:'CE', licExp:d(360), gcExp:d(240) },
+    { id:'DR21', idNo:'25018933', name:'George Kimani', phone:'+254 722 517 604', company:'CO-NMM', truck:'TK29', licence:'CE', licExp:d(510), gcExp:d(300) },
+    { id:'DR22', idNo:'30662175', name:'Abdi Hussein', phone:'+254 745 903 218', company:'CO-SBT', truck:'TK30', licence:'CE', licExp:d(390), gcExp:d(260), kpaExp:d(120) },
+    { id:'DR23', idNo:'28305719', name:'Wycliffe Ruto', phone:'+254 710 334 862', company:'CO-ELD', truck:'TK31', licence:'CE', licExp:d(300), gcExp:d(210) }
+  ]
+};
+// Adds the sample car carriers once, also to a demo already saved in this browser.
+function carSeed(s) {
+  if (!s || !s.trucks || s.trucks.some((t) => t.id === 'TK26')) return s;
+  const d = (n) => isoDate(addDays(new Date(), n));
+  s.operators = (s.operators || []).concat(CAR_SEED.operators.filter((o) => !(s.operators || []).some((x) => x.id === o.id)));
+  s.trucks = s.trucks.concat(CAR_SEED.trucks(d));
+  s.drivers = (s.drivers || []).concat(CAR_SEED.drivers(d).filter((x) => !(s.drivers || []).some((y) => y.id === x.id)));
+  return s;
+}
+const carSeedData0 = seedData;
+seedData = function () { return carSeed(carSeedData0()); };
+const carLoad0 = loadState;
+loadState = function () { return carSeed(carLoad0()); };
+
+const carOn = (b) => (b || bookState()).kind === 'vehicles' && (b || bookState()).type === 'CAR8';
+const carSlots = (t) => t.slots || 6;
+const carCount = (b) => Math.max(1, Math.min(CAR.max, Math.round(Number(b.cars) || 1)));
+// Free car carriers for this booking, nearest first (the company/individual choice still applies).
+const carFree = (b) => availableNear('CAR8', b.from, b.mode, usesKpa(b.from, b.to), 40);
+// Fewest carriers, nearest first: take the nearest until the cars fit, then drop any carrier that isn't needed.
+function carAuto(b) {
+  const need = carCount(b), list = carFree(b), pick = [];
+  let room = 0;
+  for (const a of list) { if (room >= need) break; pick.push(a); room += carSlots(a.t); }
+  for (let i = pick.length - 1; i >= 0; i -= 1) { const s = carSlots(pick[i].t); if (room - s >= need) { room -= s; pick.splice(i, 1); } }
+  return pick.sort((x, y) => x.dist - y.dist);
+}
+// The shipper's own picks, in the order they ticked them, still free.
+function carChosen(b) {
+  const free = carFree(b);
+  return (b.carPick || []).map((id) => free.find((a) => a.t.id === id)).filter(Boolean);
+}
+// Spread the cars over the carriers in order, filling each one.
+function carPlan(b) {
+  const need = carCount(b), list = b.carMode === 'PICK' ? carChosen(b) : carAuto(b);
+  let left = need;
+  const legs = list.map((a) => { const n = Math.min(carSlots(a.t), left); left -= n; return { ...a, n }; });
+  const qs = legs.filter((l) => l.n > 0).map((l) => ({ ...l, q: quote({ ...b, type: 'CAR8', tons: l.n / carSlots(l.t) * typeById('CAR8').capT, positionKm: l.dist }) }));
+  const total = qs.reduce((s, l) => s + l.q.total, 0);
+  return { need, legs, qs, placed: need - left, left, idle: legs.filter((l) => l.n === 0), total,
+    advance: qs.reduce((s, l) => s + l.q.advance, 0), balance: qs.reduce((s, l) => s + l.q.balance, 0), platform: qs.reduce((s, l) => s + l.q.platform, 0) };
+}
+
+// Step 2: "How many vehicles?" in place of the weight when cars are being moved.
+const carView0 = VIEWS.book;
+VIEWS.book = function () {
+  return carView0().replace('<div><label for="bTons">', '<div id="bLoadBox"><label for="bTons">').replace('<div id="bTrucks" class="trucks"></div>', '<div id="bTrucks" class="trucks"></div><div id="bCars" class="stack-s"></div>');
+};
+function carLoadBox(b) {
+  const box = document.getElementById('bLoadBox'); if (!box) return;
+  const mode = carOn(b) ? 'cars' : 'tons';
+  if (box.dataset.mode === mode) return;
+  box.dataset.mode = mode;
+  box.innerHTML = mode === 'cars'
+    ? `<label for="bCarN">How many vehicles?</label><div class="row" style="gap:6px;flex-wrap:nowrap"><button type="button" class="btn ghost sm" data-car="minus" aria-label="One vehicle less">−</button><input id="bCarN" type="number" min="1" max="${CAR.max}" step="1" inputmode="numeric" value="${carCount(b)}" data-car="count" style="text-align:center"><button type="button" class="btn ghost sm" data-car="plus" aria-label="One vehicle more">+</button></div><span class="xs mute">Saloons, SUVs and pickups. A car carrier takes 6 to 8, depending on the truck.</span>`
+    : `<label for="bTons">Weight (tons)</label><input id="bTons" type="number" min="0.1" max="40" step="0.5" value="${esc(b.tons)}" data-ch="btons" inputmode="decimal">`;
+}
+// Step 3: match for me, or choose the carriers yourself.
+function carSection(b) {
+  const el = document.getElementById('bCars'); if (!el) return;
+  if (!carOn(b)) { el.innerHTML = ''; return; }
+  const m = b.carMode === 'PICK' ? 'PICK' : 'AUTO', p = carPlan(b), free = carFree(b);
+  const seg = `<span class="small strong">How should we pick the car carriers?</span>
+    <div class="seg" role="group" aria-label="How to pick car carriers"><button type="button" data-car="mode" data-v="AUTO" class="${m === 'AUTO' ? 'on' : ''}" aria-pressed="${m === 'AUTO'}">Match for me (recommended)</button><button type="button" data-car="mode" data-v="PICK" class="${m === 'PICK' ? 'on' : ''}" aria-pressed="${m === 'PICK'}">I'll choose</button></div>`;
+  const who = (t) => `${esc(truckOwnerName(t))} ${pill(ownKind(t) === 'IND' ? 'info' : 'ok', ownKind(t) === 'IND' ? 'Individual owner' : 'Company truck')}`;
+  let body;
+  if (!free.length) body = `<p class="note warn small">No car carrier is free for this route right now. You can put your vehicles on the open board from the price card.</p>`;
+  else if (m === 'AUTO') {
+    body = `<p class="xs mute">We pick the fewest free car carriers nearest your pickup that fit all ${p.need} vehicle${p.need === 1 ? '' : 's'}. If one says no, we ask the next nearest at the same price.</p>
+      <div class="list">${p.qs.map((l) => `<div class="item row between" style="gap:8px"><div class="small"><span class="plate">${esc(l.t.reg)}</span> ${who(l.t)}<br><span class="mute">${l.dist} km from pickup · arrives in ${txEta(l.dist)} · ${txStars(txRating('truck', l.t.id), 'Truck rating')}</span></div><b class="small">${l.n} of ${carSlots(l.t)} spaces</b></div>`).join('')}</div>
+      ${p.left ? `<p class="note warn small">Free car carriers can take ${p.placed} of your ${p.need} vehicles right now. The other ${p.left} can go on the open board when you book.</p>` : ''}`;
+  } else {
+    const picked = b.carPick || [];
+    body = `<p class="xs mute">Tap the car carriers you want, nearest first. Tap again to remove one.</p>
+      <div class="trucks">${free.slice(0, 12).map((a) => { const on = picked.includes(a.t.id), d = driverOf(a.t); return `<button type="button" class="truck ${on ? 'on' : ''}" data-car="pick" data-id="${a.t.id}" aria-pressed="${on}">
+        ${on ? `<span class="rec">${pill('ok', '✓ Chosen')}</span>` : ''}<span class="t"><span class="plate">${esc(a.t.reg)}</span> · ${carSlots(a.t)} cars</span>
+        <span class="u">${who(a.t)}<br>${d ? 'Driver ' + esc(d.name) : 'Owner drives'} · ${txStars(txRating('truck', a.t.id), 'Truck rating')}</span>
+        <span class="a" style="color:${a.dist <= 80 ? 'var(--ok)' : 'var(--warn)'}">${a.dist} km from pickup · ${txEta(a.dist)}</span></button>`; }).join('')}</div>
+      ${!picked.length ? '' : p.left ? `<p class="note warn small">${p.placed} of ${p.need} vehicles placed. Choose another carrier for the other ${p.left}.</p>` : p.idle.length ? `<p class="note warn small">${p.idle.map((l) => esc(l.t.reg)).join(', ')} ${p.idle.length === 1 ? 'isn’t' : 'aren’t'} needed for ${p.need} vehicles. Tap to remove ${p.idle.length === 1 ? 'it' : 'them'}.</p>` : `<p class="note ok small">All ${p.need} vehicles placed on ${p.qs.length} carrier${p.qs.length === 1 ? '' : 's'}.</p>`}`;
+  }
+  el.innerHTML = `<div class="card soft stack-s">${seg}${body}</div>`;
+}
+const carUpdate0 = updateBook;
+updateBook = function () {
+  const b = bookState();
+  if (b.kind === 'vehicles' && !b.cars) b.cars = 1;
+  carLoadBox(b);
+  carUpdate0();
+  carSection(b);
+};
+
+// Price card for a car shipment: one line per carrier, one escrow total.
+const carQuote0 = updateQuoteCard;
+updateQuoteCard = function () {
+  const b = bookState();
+  if (!carOn(b)) return carQuote0();
+  const box = document.getElementById('bQuote'); if (!box) return;
+  const p = carPlan(b), s = me(), m = b.carMode === 'PICK' ? 'PICK' : 'AUTO';
+  const ok = p.qs.length && b.from !== b.to && (m === 'AUTO' || (!p.left && !p.idle.length));
+  const credit = b.pay === 'CREDIT' && p.total > creditAvail(s.id);
+  const label = !p.qs.length ? 'Book' : 'Book ' + p.qs.length + ' carrier' + (p.qs.length === 1 ? '' : 's') + ' & pay into escrow';
+  box.innerHTML = `<div class="kicker">Your price</div>
+    <div class="price">${kes(p.total)}</div>
+    <p class="small" style="color:#CBD5E1">${p.placed} vehicle${p.placed === 1 ? '' : 's'} · ${esc(pname(b.from))} → ${esc(pname(b.to))}</p>
+    <div class="lines">${p.qs.map((l) => `<div><span><span class="plate">${esc(l.t.reg)}</span> · ${l.n} car${l.n === 1 ? '' : 's'} · ${l.dist} km away</span><span>${kes(l.q.total)}</span></div>`).join('')}<div class="tot"><span>Total into escrow</span><span>${kes(p.total)}</span></div></div>
+    ${p.qs.length ? `<div class="lines small" style="color:#CBD5E1"><div><span>Carriers get at loading (70%)</span><span>${kes(p.advance)}</span></div><div><span>Carriers get on delivery (30%)</span><span>${kes(p.balance)}</span></div><div><span>MizigoHub fee (8%)</span><span>${kes(p.platform)}</span></div></div>
+    <p class="xs" style="color:#CBD5E1">Each carrier's price covers the distance, getting to your pickup and how many of its spaces you use.</p>` : ''}
+    ${!p.qs.length && b.from !== b.to ? `<div class="note warn small stack-s" style="color:var(--ink)"><span>No car carrier is free near ${esc(pname(b.from))} right now.</span><span>Put your ${p.need} vehicle${p.need === 1 ? '' : 's'} on the open board. We'll WhatsApp you as soon as a carrier near your pickup is free, and you pay only when a carrier takes them.</span><button class="btn pri sm" type="button" data-car="board">Put it on the open board</button></div>` : ''}
+    ${m === 'PICK' && !(b.carPick || []).length && p.need && carFree(b).length ? '<p class="note info small" style="color:var(--ink)">Choose your car carriers under step 3.</p>' : ''}
+    <div class="paydk">${payHtml('bPay', b.pay || 'MPESA', s.role === 'SHIPPER' ? s.id : null)}${credit ? '<p class="xs" style="color:#FCA5A5">This is above your available credit.</p>' : ''}</div>
+    <button class="btn pri block" type="button" data-act="bbook" ${ok ? '' : 'disabled'}>${label}</button>
+    <p class="tiny" style="color:#94A3B8">Your money stays in escrow. Each carrier is paid 70% when your vehicles are loaded and 30% after you confirm delivery. Every carrier gets its own gate pass.</p>`;
+};
+
+// Booking: one shipment per carrier, then ask each carrier.
+function carBoardPost(b, n, why) {
+  const per = carPlan({ ...b, cars: Math.min(n, 8), carMode: 'AUTO' }).total;
+  const price = per ? Math.round(per / Math.min(n, 8) * n / 100) * 100 : quote({ ...b, type: 'CAR8', tons: typeById('CAR8').capT, positionKm: 0 }).total;
+  const p = { id: 'CG-' + Math.floor(300 + Math.random() * 699), title: n + ' vehicle' + (n === 1 ? '' : 's'), kind: 'vehicles', cars: n, tons: Math.round(n * CAR.perCar * 10) / 10, from: b.from, to: b.to, offer: price, type: 'CAR8', cont: null, shipper: me().id, agent: null, pricing: 'FIXED', bids: [], pay: b.pay || 'MPESA', status: 'OPEN', truck: null, bookedBy: null, posted: Date.now(), back: { at: Date.now(), why }, waWatch: true, waSent: null };
+  S.posts.unshift(p);
+  return p;
+}
+const carBook0 = bookNow;
+bookNow = function () {
+  const b = bookState();
+  if (!carOn(b)) return carBook0();
+  const p = carPlan(b);
+  if (!p.qs.length || b.from === b.to) return;
+  if (b.carMode === 'PICK' && (p.left || p.idle.length)) return toast('Choose car carriers that fit exactly ' + p.need + ' vehicles.');
+  if (b.pay === 'CREDIT' && p.total > creditAvail(me().id)) return toast('This booking (' + kes(p.total) + ') is above your available credit (' + kes(creditAvail(me().id)) + '). Pay by M-Pesa or bank, or settle an open invoice first.');
+  const gid = uid('CARS'), used = new Set(p.qs.map((l) => l.t.id));
+  const spare = carFree(b).filter((a) => !used.has(a.t.id));
+  const sps = p.qs.map((l) => {
+    const sp = createShipment({ shipper: me().id, truck: l.t.id, from: b.from, to: b.to, kind: 'vehicles', tons: Math.round(l.n * CAR.perCar * 10) / 10, price: l.q.total, term: b.term, cont: null, pay: b.pay });
+    Object.assign(sp, { cars: l.n, carGroup: gid, carPicked: b.carMode === 'PICK', carSpare: spare.filter((a) => carSlots(a.t) >= l.n).map((a) => a.t.id), carAsked: [l.t.id] });
+    sp.log.push(l.n + ' vehicle' + (l.n === 1 ? '' : 's') + ' on ' + l.t.reg + (p.qs.length > 1 ? ' (one of ' + p.qs.length + ' car carriers booked together)' : '') + '. ' + (b.carMode === 'PICK' ? 'Carrier chosen by the shipper.' : 'Matched by MizigoHub: nearest free carrier.'));
+    return sp;
+  });
+  let post = null;
+  if (p.left) { post = carBoardPost(b, p.left, 'Free car carriers could take only part of the shipment'); sps.forEach((sp) => sp.log.push('The other ' + p.left + ' vehicles are on the open board as ' + post.id + '.')); }
+  save(); render();
+  carAsk(gid, post);
+};
+// Pass a carrier's cars to the next nearest free carrier with room. None left: those cars go on the open board.
+function carNo(sp) {
+  const old = S.trucks.find((x) => x.id === sp.truck);
+  const b = { from: sp.from, to: sp.to, mode: isTransitPlace(sp.from) || isTransitPlace(sp.to) ? 'TRANSIT' : 'LOCAL' };
+  const busy = new Set(S.shipments.filter((x) => x.carGroup === sp.carGroup).map((x) => x.truck));
+  const next = availableNear('CAR8', sp.from, bookState().mode || b.mode, usesKpa(sp.from, sp.to), 40).find((a) => a.t.id !== sp.truck && !busy.has(a.t.id) && !(sp.carAsked || []).includes(a.t.id) && carSlots(a.t) >= sp.cars);
+  if (old) old.status = 'AVAILABLE';
+  if (next) {
+    const drv = driverOf(next.t);
+    next.t.status = 'ON_TRIP'; sp.truck = next.t.id; sp.driver = drv ? drv.id : null; sp.carAsked = (sp.carAsked || []).concat(next.t.id); sp.carRetry = true;
+    sp.log.push(truckOwnerName(old || {}) + ' couldn’t take it. ' + sp.cars + ' vehicles passed to ' + next.t.reg + ' (' + truckOwnerName(next.t) + '), ' + next.dist + ' km from the pickup. Same price.');
+    return;
+  }
+  sp.cancelled = { at: Date.now(), why: 'No car carrier free', none: true };
+  if (sp.credit) sp.credit.status = 'VOID';
+  const post = carBoardPost({ ...bookState(), from: sp.from, to: sp.to, pay: sp.pay }, sp.cars, 'No car carrier was free when you booked');
+  sp.carPost = post.id;
+  sp.log.push('No other car carrier could take these ' + sp.cars + ' vehicles. Your money for them is refunded in full (simulated). They are on the open board as ' + post.id + '.');
+}
+function carAsk(gid, post) {
+  const sps = S.shipments.filter((x) => x.carGroup === gid);
+  const live = sps.filter((x) => !x.cancelled);
+  const row = (sp) => { const t = S.trucks.find((x) => x.id === sp.truck) || {}; return `<div class="item row between" style="gap:8px"><div class="small"><span class="plate">${esc(t.reg)}</span> ${esc(truckOwnerName(t))}<br><span class="mute">${sp.cars} vehicle${sp.cars === 1 ? '' : 's'} · ${km(t.loc, sp.from)} km from pickup</span>${sp.carRetry ? '<br><span style="color:var(--warn)">Asked after the first carrier said no</span>' : ''}</div>${sp.cancelled ? pill('warn', 'On the open board') : pill('or', 'Waiting')}</div>`; };
+  modal(`<div class="stack-m tx-find" aria-live="polite"><div class="tx-ring" aria-hidden="true">🚚</div><h2>Asking ${live.length} car carrier${live.length === 1 ? '' : 's'}</h2>
+    <p class="mute">Each carrier has 60 seconds to accept. Your money is in escrow.</p>
+    <div class="list" style="text-align:left">${sps.map(row).join('')}</div>
+    ${post ? `<p class="note info small">The other ${post.cars} vehicles are on the open board as ${esc(post.id)}. We'll WhatsApp you when a car carrier near ${esc(pname(post.from))} is free.</p>` : ''}
+    ${live.length ? `<button type="button" class="linkbtn small" data-car="no" data-id="${live[0].id}">Demo: ${esc((S.trucks.find((x) => x.id === live[0].truck) || {}).reg)} says no</button>` : ''}</div>`);
+  clearTimeout(CAR.t);
+  if (!live.length) return carDone(gid, post);
+  CAR.t = setTimeout(() => { if (document.getElementById('modal').classList.contains('hidden')) return; carDone(gid, post); }, 4000);
+}
+function carDone(gid, post) {
+  const sps = S.shipments.filter((x) => x.carGroup === gid), ok = sps.filter((x) => !x.cancelled);
+  const boards = sps.filter((x) => x.cancelled && x.carPost).map((x) => x.carPost).concat(post ? [post.id] : []);
+  const row = (sp) => { const t = S.trucks.find((x) => x.id === sp.truck) || {}, d = S.drivers.find((x) => x.id === sp.driver), dist = km(t.loc, sp.from);
+    return `<div class="item row between" style="gap:8px"><div class="small"><span class="plate">${esc(t.reg)}</span> ${esc(truckOwnerName(t))} · ${sp.cars} vehicle${sp.cars === 1 ? '' : 's'}<br><span class="mute">${d ? 'Driver ' + esc(d.name) : 'Owner drives'} · arrives in ${txEta(dist)}</span></div><button class="btn ghost sm" type="button" data-act="pass" data-id="${sp.id}">Gate pass</button></div>`; };
+  modal(`<div class="stack-m"><div class="row between"><h2>${ok.length ? '✓ ' + ok.length + ' car carrier' + (ok.length === 1 ? '' : 's') + ' accepted' : 'No car carrier is free right now'}</h2><button class="btn ghost sm" data-act="close" aria-label="Close">✕</button></div>
+    ${ok.length ? `<div class="list">${ok.map(row).join('')}</div><p class="small mute">${ok.reduce((s, x) => s + x.cars, 0)} vehicles booked. Your money is in escrow. Follow each carrier under My shipments.</p>` : ''}
+    ${boards.length ? `<p class="note info small">${boards.map(esc).join(', ')} ${boards.length === 1 ? 'is' : 'are'} on the open board. We'll WhatsApp you as soon as a car carrier near your pickup is free, and you pay only when one takes them.</p>` : ''}
+    <div class="row"><button class="btn pri" type="button" data-car="track">My shipments</button><button class="btn ghost" type="button" data-act="close">Close</button></div></div>`);
+}
+
+// Gate passes, shipment cards and posts say "3 vehicles", not tons.
+const carVeh = (n) => n + ' vehicle' + (n === 1 ? '' : 's');
+const carPass0 = showPass;
+showPass = function (sp, title) { carPass0(sp, title); if (!sp || !sp.cars) return; const m = document.getElementById('modalBox'); if (m) m.innerHTML = m.innerHTML.split(esc(String(sp.tons)) + ' t<').join(carVeh(sp.cars) + '<'); };
+const carCard0 = shipmentCard;
+shipmentCard = function (sp, v) { const h = carCard0(sp, v); return sp && sp.cars ? h.split(' · ' + esc(String(sp.tons)) + ' t ').join(' · ' + carVeh(sp.cars) + ' ') : h; };
+const carRow0 = postRow;
+postRow = function (p, t) { const h = carRow0(p, t); return p && p.cars ? h.split(esc(String(p.tons)) + ' t · needs').join(carVeh(p.cars) + ' · needs') : h; };
+
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-car]'); if (!el || el.tagName === 'INPUT') return;
+  const k = el.dataset.car, b = bookState();
+  if (k === 'minus' || k === 'plus') { b.cars = Math.max(1, Math.min(CAR.max, carCount(b) + (k === 'plus' ? 1 : -1))); const i = document.getElementById('bCarN'); if (i) i.value = b.cars; return updateBook(); }
+  if (k === 'mode') { b.carMode = el.dataset.v; if (b.carMode === 'PICK' && !(b.carPick || []).length) b.carPick = []; return updateBook(); }
+  if (k === 'pick') { const id = el.dataset.id, cur = b.carPick || []; b.carPick = cur.includes(id) ? cur.filter((x) => x !== id) : cur.concat(id); return updateBook(); }
+  if (k === 'board') { if (me().role !== 'SHIPPER') return toast('Log in as a shipper to post cargo.'); const p = carBoardPost(b, carCount(b), 'No car carrier was free when the shipper booked'); save(); go('post'); return toast(p.id + ' is on the open board. We’ll WhatsApp you as soon as a car carrier near ' + pname(b.from) + ' is free.'); }
+  if (k === 'no') { clearTimeout(CAR.t); const sp = S.shipments.find((x) => x.id === el.dataset.id); if (!sp) return; carNo(sp); save(); render(); return carAsk(sp.carGroup, null); }
+  if (k === 'track') { closeModal(); return go('track'); }
+});
+document.addEventListener('input', (e) => {
+  if (e.target.id !== 'bCarN') return;
+  const v = Math.round(Number(e.target.value));
+  if (!(v >= 1)) return;
+  bookState().cars = Math.min(CAR.max, v); updateBook();
+});
+
 // ================= START =================
 S = loadState();
 S.custom = S.custom || [];
