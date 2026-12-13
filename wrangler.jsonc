@@ -1,0 +1,22 @@
+// Cloudflare settings for the MizigoHub site (Worker "mizigo-hub").
+// The pages in ./prototype are served as before; only /api/* runs worker/index.js.
+// Secrets (OWNER_EMAIL, ADMIN_SETUP_KEY) are set in the Cloudflare dashboard, never here.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mizigo-hub",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./prototype",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "mizigohub-accounts",
+      "database_id": "9260d496-588d-4112-baeb-168e717b108d"
+    }
+  ],
+  "observability": { "enabled": true }
+}
