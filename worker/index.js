@@ -149,7 +149,8 @@ async function api(request, env, url) {
 async function signup(b, env, ip) {
   if (!(await allow(env, 'signup:' + ip, 10, 3600))) return json({ error: 'Too many new accounts from this connection. Please try again in an hour.' }, 429);
   const role = String(b.role || '');
-  const name = clean(b.name, 120);
+  const pn = personName(b);
+  const name = pn.name || '';
   const phone = normPhone(b.phone);
   const email = clean(b.email, 200).toLowerCase();
   const password = typeof b.password === 'string' ? b.password.normalize('NFKC') : '';
@@ -162,7 +163,7 @@ async function signup(b, env, ip) {
 
   if (role === 'ACCOUNTANT' || role === 'DRIVER') return json({ error: 'Company staff are added by their company admin. Ask your admin for an invite link.' }, 400);
   if (!OPEN_ROLES.includes(role)) return json({ error: 'Pick who you are from the list.' }, 400);
-  if (name.length < 2) return json({ error: 'Please enter your name.' }, 400);
+  if (pn.error) return json({ error: pn.error, field: 'name' }, 400);
   if (role === 'FLEET' && coName.length < 2) return json({ error: 'Please enter your company name.', field: 'company' }, 400);
   const makeCo = (role === 'FLEET' || role === 'SHIPPER') && coName.length >= 2;
   const coKey = makeCo ? nameKey(coName) : '';
@@ -367,9 +368,9 @@ async function teamAction(what, b, request, env, url) {
   const a = g.a, kindRoles = CO_ROLES[a.company_kind] || {};
   if (what === 'invite') {
     if (!(await allow(env, 'invite:' + a.company_id, 40, 24 * 3600))) return json({ error: 'You’ve made a lot of invites today. Please try again tomorrow.' }, 429);
-    const name = clean(b.name, 120), role = String(b.role || ''), raw = clean(b.contact, 200);
+    const pn = personName(b, true), name = pn.name || '', role = String(b.role || ''), raw = clean(b.contact, 200);
     const email = raw.includes('@') ? raw.toLowerCase() : '', phone = email ? '' : normPhone(raw);
-    if (name.length < 2) return json({ error: 'Please enter the person’s name.' }, 400);
+    if (pn.error) return json({ error: pn.error, field: 'name' }, 400);
     if (!kindRoles[role]) return json({ error: 'Pick a role for this person.' }, 400);
     if (!g.admin && role !== 'DRIVER') return json({ error: 'A fleet manager can add drivers only. Ask your company admin to add other staff.' }, 403);
     let contactPhone = '';
@@ -660,6 +661,18 @@ function normPhone(v) {
   const d = String(v || '').replace(/\D/g, '');
   if (d.length < 9 || d.length > 12) return '';
   return d.slice(-9);
+}
+// A person gives a first name and a surname; a middle name is optional. Older pages send one name with at least two words.
+const NAME_PART = /^[A-Za-z\u00C0-\u024F][A-Za-z\u00C0-\u024F' .-]*$/;
+function personName(b, who) {
+  const part = (v) => clean(v, 40).replace(/\s+/g, ' ');
+  let first, middle, sur;
+  if (b.firstName != null || b.surname != null) { first = part(b.firstName); middle = part(b.middleName); sur = part(b.surname); }
+  else { const w = clean(b.name, 120).split(/\s+/).filter(Boolean); first = w[0] || ''; sur = w.length > 1 ? w[w.length - 1] : ''; middle = w.slice(1, -1).join(' '); }
+  if (first.length < 2 || !NAME_PART.test(first)) return { error: who ? 'Enter the person’s first name.' : 'Enter your first name.' };
+  if (sur.length < 2 || !NAME_PART.test(sur)) return { error: who ? 'Enter the person’s surname.' : 'Enter your surname.' };
+  if (middle && !NAME_PART.test(middle)) return { error: 'Check the middle name: letters only.' };
+  return { name: [first, middle, sur].filter(Boolean).join(' ').slice(0, 120) };
 }
 function clean(v, max) { return String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max); }
 function now() { return Math.floor(Date.now() / 1000); }

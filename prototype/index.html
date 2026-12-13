@@ -458,7 +458,7 @@ main.app{padding:24px 0 60px}
       </div>
 
       <form id="signupForm" novalidate>
-        <div class="field"><label for="suName">Your full name</label><input id="suName" autocomplete="name" placeholder="e.g. Wanjiku Kamau"></div>
+        <div class="grid2"><div class="field"><label for="suFirst">First name</label><input id="suFirst" autocomplete="given-name" placeholder="e.g. Wanjiku"></div><div class="field"><label for="suSur">Surname</label><input id="suSur" autocomplete="family-name" placeholder="e.g. Kamau"></div></div><div class="field"><label for="suMiddle">Middle name (optional)</label><input id="suMiddle" autocomplete="additional-name"></div>
         <div class="field hidden" id="suCoWrap"><label for="suCoName" id="suCoLabel">Company name</label><input id="suCoName" autocomplete="organization" placeholder="e.g. Wanjiku Agro Supplies Ltd"><p id="suCoHint" class="xs mute" style="margin:4px 0 0">You become the company admin. Only you can add your staff later.</p></div>
         <div class="grid2 hidden" id="suCoIdWrap"><div class="field"><label for="suCoKra">Company KRA PIN</label><input id="suCoKra" placeholder="P051234567X" maxlength="11" autocapitalize="characters" spellcheck="false" style="text-transform:uppercase"></div><div class="field"><label for="suCoReg">BRS registration number</label><input id="suCoReg" placeholder="PVT-AB1C2D3E" maxlength="30" autocapitalize="characters" spellcheck="false" style="text-transform:uppercase"></div><p class="xs mute" style="grid-column:1/-1;margin:0">Each company can register only once. MizigoHub checks the PIN and the BRS certificate before verifying your company. Only you and MizigoHub see them.</p></div>
         <div class="grid2">
@@ -1039,16 +1039,22 @@ function nameMatch(a, b) {
   const [sh, lo] = A.length <= B.length ? [A, B] : [B, A];
   return sh.filter((w) => lo.includes(w)).length >= Math.min(2, sh.length);
 }
+// A person's record must carry the same first name and surname. A middle name may be missing on either side.
+function personMatch(rec, given) {
+  const t = (x) => String(x || '').toLowerCase().split(/[^a-z\u00e0-\u024f]+/).filter((w) => w.length > 1);
+  const R = t(rec), G = t(given); if (G.length < 2 || !R.length) return false;
+  return R.includes(G[0]) && R.includes(G[G.length - 1]);
+}
 function idChecks(p, kind) {
   if (!p) return [];
   const r = p.idRec || {}, name = kind === 'manager' ? p.manager : p.name, idNo = kind === 'manager' ? p.mgrId : p.idNo;
   if (!idNo) return [{ src: 'National ID number', ok: false, note: 'Not added yet' }];
-  const out = [{ src: 'IPRS (national ID)', ok: nameMatch(r.iprs ?? name, name), note: 'ID ' + idNo + ' is ' + (r.iprs ?? name) }];
+  const out = [{ src: 'IPRS (national ID)', ok: personMatch(r.iprs ?? name, name), note: 'ID ' + idNo + ' is ' + (r.iprs ?? name) }];
   if (kind === 'driver') {
     out.push({ src: 'NTSA driving licence', ok: (r.dl ?? idNo) === idNo, note: 'licence holder ID ' + (r.dl ?? idNo) });
     if (p.gcExp) out.push({ src: 'DCI Good Conduct', ok: (r.gc ?? idNo) === idNo, note: 'certificate ID ' + (r.gc ?? idNo) });
   }
-  if (kind === 'owner') out.push({ src: 'KRA PIN checker', ok: nameMatch(r.kra ?? name, name), note: 'PIN ' + (p.kra || '?') + ' is ' + (r.kra ?? name) });
+  if (kind === 'owner') out.push({ src: 'KRA PIN checker', ok: personMatch(r.kra ?? name, name), note: 'PIN ' + (p.kra || '?') + ' is ' + (r.kra ?? name) });
   if (kind === 'manager') {
     // A company is checked by its BRS registration, a KRA PIN in the company's name and a payout account in the company's name.
     // A personal M-Pesa line is not used for companies; individuals keep the M-Pesa name check below.
@@ -1059,7 +1065,7 @@ function idChecks(p, kind) {
     if (pay) out.push({ src: 'Payout account name', ok: nameMatch(pay.name ?? co, co), note: pay.method + ' is in the name of ' + (pay.name ?? co) });
     return out;
   }
-  out.push({ src: 'M-Pesa registered name', ok: nameMatch(r.mpesa ?? name, name), note: (p.phone || '') + ' is ' + (r.mpesa ?? name) });
+  out.push({ src: 'M-Pesa registered name', ok: personMatch(r.mpesa ?? name, name), note: (p.phone || '') + ' is ' + (r.mpesa ?? name) });
   return out;
 }
 const idOk = (p, kind) => idChecks(p, kind).every((c) => c.ok);
@@ -2718,12 +2724,22 @@ function passwordProblem(pw, who = {}) {
   if (ph.length >= 6 && pw.replace(/\D/g, '').includes(ph.slice(-6))) return 'Don’t use your phone number in your password.';
   return '';
 }
+// People give a first name and a surname. A middle name is optional.
+const NAME_PART = /^[A-Za-z\u00C0-\u024F][A-Za-z\u00C0-\u024F' .-]*$/;
+function nameParts(pre) { const v = (k) => (document.getElementById(pre + k) || { value: '' }).value.trim().replace(/\s+/g, ' '); return { first: v('First'), middle: v('Middle'), sur: v('Sur') }; }
+const joinName = (n) => [n.first, n.middle, n.sur].filter(Boolean).join(' ');
+function nameProblem(n, who) {
+  if (n.first.length < 2 || !NAME_PART.test(n.first)) return who ? 'Enter their first name.' : 'Enter your first name.';
+  if (n.sur.length < 2 || !NAME_PART.test(n.sur)) return who ? 'Enter their surname.' : 'Enter your surname.';
+  if (n.middle && !NAME_PART.test(n.middle)) return 'Check the middle name: letters only.';
+  return '';
+}
 const PW_HINT = 'At least 10 characters, with a capital letter, a small letter, a number and a symbol.';
 function pwMeter() {
   const v = (id) => document.getElementById(id).value.trim();
   const pw = document.getElementById('suPin').value;
   const c = suContact();
-  const prob = pw ? passwordProblem(pw, { name: v('suName'), email: c.email, phone: c.phone }) : '';
+  const prob = pw ? passwordProblem(pw, { name: joinName(nameParts('su')), email: c.email, phone: c.phone }) : '';
   const score = [pw.length >= 10, /[a-z]/.test(pw), /[A-Z]/.test(pw), /[0-9]/.test(pw), /[^A-Za-z0-9]/.test(pw), pw.length >= 14].filter(Boolean).length;
   const bar = document.getElementById('suMeter');
   bar.style.width = (pw ? Math.max(10, Math.round(score / 6 * 100)) : 0) + '%';
@@ -2769,12 +2785,12 @@ async function signup(e) {
   const role = document.getElementById('roleSel').value;
   const v = (id) => document.getElementById(id).value.trim();
   const err = document.getElementById('suErr');
-  const c = suContact(), name = v('suName'), phone = c.phone, email = c.email, pw = document.getElementById('suPin').value;
+  const parts = nameParts('su'), c = suContact(), name = joinName(parts), phone = c.phone, email = c.email, pw = document.getElementById('suPin').value;
   // ID and KRA PIN are asked before the first load, not at sign-up (accountants still give their ID so the company can approve them).
   const needId = false, needKra = false;
   const coName = (role === 'FLEET' || role === 'SHIPPER') ? v('suCoName') : '';
   let msg = '';
-  if (name.length < 2) msg = 'Please enter your name.';
+  if (nameProblem(parts)) msg = nameProblem(parts);
   else if (role === 'FLEET' && coName.length < 2) msg = 'Please enter your company name.';
   else if (coName && coIdProblem(coKraVal('suCoKra'), coRegVal('suCoReg'))) msg = coIdProblem(coKraVal('suCoKra'), coRegVal('suCoReg'));
   else if (!c.raw) msg = 'Enter your phone number or your email address.';
@@ -2789,7 +2805,7 @@ async function signup(e) {
   const btn = e.target.querySelector('button[type="submit"]'); btn.disabled = true;
   let res;
   try {
-    res = await api('/api/signup', { role, name, phone, email, password: pw, terms: true, company: coName, companyKra: coName ? coKraVal('suCoKra') : '', companyReg: coName ? coRegVal('suCoReg') : '', details: {} });
+    res = await api('/api/signup', { role, name, firstName: parts.first, middleName: parts.middle, surname: parts.sur, phone, email, password: pw, terms: true, company: coName, companyKra: coName ? coKraVal('suCoKra') : '', companyReg: coName ? coRegVal('suCoReg') : '', details: {} });
   } catch (x) { err.textContent = x.message; err.classList.remove('hidden'); btn.disabled = false; return; }
   btn.disabled = false;
   document.getElementById('suPin').value = ''; pwMeter();
@@ -2872,7 +2888,7 @@ function loadTeam() {
     box.innerHTML = `<div><h1 style="font-size:30px">My team</h1><p class="mute">${esc(c.name)} · ${c.verified ? '✓ Verified by MizigoHub' : 'Waiting for MizigoHub to verify your company'}</p></div>
       ${details}
       <section class="card stack-s"><h3>${admin ? 'Add a user' : 'Add a driver'}</h3><p class="small mute">${admin ? 'Only company admins can add office staff. Your fleet manager can add drivers.' : 'As fleet manager you can add drivers. Ask your company admin to add office staff.'} We make a one-time link. They open it, set their own password, and can then log in. The link works for 48 hours.</p>
-        <form id="teamInvite" class="stack-s"><div class="grid2"><div class="field"><label for="tiName">Their full name</label><input id="tiName" autocomplete="off"></div><div class="field"><label for="tiContact" id="tiContactLabel">Their email</label><input id="tiContact" autocomplete="off" autocapitalize="off" spellcheck="false"><p id="tiContactHint" class="xs mute" style="margin-top:4px"></p></div></div>
+        <form id="teamInvite" class="stack-s"><div class="grid2"><div class="field"><label for="tiFirst">First name</label><input id="tiFirst" autocomplete="off"></div><div class="field"><label for="tiSur">Surname</label><input id="tiSur" autocomplete="off"></div></div><div class="field"><label for="tiMiddle">Middle name (optional)</label><input id="tiMiddle" autocomplete="off"></div><div class="grid2"><div class="field"><label for="tiContact" id="tiContactLabel">Their email</label><input id="tiContact" autocomplete="off" autocapitalize="off" spellcheck="false"><p id="tiContactHint" class="xs mute" style="margin-top:4px"></p></div></div>
         <div class="field hidden" id="tiPhoneWrap"><label for="tiPhone">Their phone number (optional)</label><input id="tiPhone" inputmode="tel" autocomplete="off" placeholder="0712 345 678"><p class="xs mute" style="margin-top:4px">For sending the invite on WhatsApp and for calls. They don’t log in with it.</p></div>
         <div class="field${admin ? '' : ' hidden'}"><label for="tiRole">Role</label><select id="tiRole">${opts(firstRole)}</select><p id="tiRoleNote" class="xs mute" style="margin-top:4px"></p></div>
         <p id="tiErr" class="note bad hidden"></p><button class="btn pri" type="submit">Make invite link</button></form>
@@ -2897,12 +2913,13 @@ function loadTeam() {
 async function teamInvite(e) {
   e.preventDefault();
   const v = (id) => document.getElementById(id).value.trim(), err = document.getElementById('tiErr');
-  const name = v('tiName'), contact = v('tiContact'), role = v('tiRole');
+  const parts = nameParts('ti'), name = joinName(parts), contact = v('tiContact'), role = v('tiRole');
+  if (nameProblem(parts, true)) { err.textContent = nameProblem(parts, true); err.classList.remove('hidden'); return; }
   const mail = byEmail(role, e.target.dataset.dl), phone = role === 'DRIVER' && mail ? v('tiPhone') : '';
   if (mail && !contact.includes('@')) { err.textContent = officeRole(role) ? 'Enter their email address. Office staff log in with their email.' : 'Enter the driver’s company email. Your drivers log in with their email.'; err.classList.remove('hidden'); return; }
   const btn = e.target.querySelector('button[type="submit"]'); btn.disabled = true;
   try {
-    const r = await api('/api/team/invite', { name, contact, role, ...(phone ? { phone } : {}) });
+    const r = await api('/api/team/invite', { name, firstName: parts.first, middleName: parts.middle, surname: parts.sur, contact, role, ...(phone ? { phone } : {}) });
     ui.lastInvite = { co: me().coId, name, role, phone: r.whatsapp || r.phone || '', email: r.email || '', link: r.link };
     loadTeam();
   } catch (x) { err.textContent = x.message; err.classList.remove('hidden'); btn.disabled = false; }
@@ -2972,7 +2989,7 @@ document.addEventListener('click', (e) => {
     case 'home': case 'logout': return logout();
     case 'textsize': document.body.classList.toggle('big'); try { localStorage.setItem('mh-big', document.body.classList.contains('big') ? '1' : ''); } catch (x) {} return;
     case 'authmode': return setAuthMode(el.dataset.mode);
-    case 'openauth': { document.getElementById('authPanel').classList.remove('hidden'); setAuthMode(el.dataset.mode || 'SIGNUP'); if (el.dataset.role) { document.getElementById('roleSel').value = el.dataset.role; syncAuth(); } const f = document.querySelector(el.dataset.mode === 'LOGIN' ? '#liId' : '#suName'); if (f) setTimeout(() => f.focus(), 50); return; }
+    case 'openauth': { document.getElementById('authPanel').classList.remove('hidden'); setAuthMode(el.dataset.mode || 'SIGNUP'); if (el.dataset.role) { document.getElementById('roleSel').value = el.dataset.role; syncAuth(); } const f = document.querySelector(el.dataset.mode === 'LOGIN' ? '#liId' : '#suFirst'); if (f) setTimeout(() => f.focus(), 50); return; }
     case 'closeauth': return document.getElementById('authPanel').classList.add('hidden');
     case 'demo': return demo(el.dataset.role);
     case 'forgotpw': return document.getElementById('forgotBox').classList.toggle('hidden');
@@ -3856,7 +3873,7 @@ if (S.session && S.session.role === 'SUPER_ADMIN') { S.session = null; save(); }
 // A demo view can open at once. A real account waits for the server, which says who is logged in.
 const savedReal = S.session && S.session.accountId ? S.session : null;
 if (S.session && ROLES[S.session.role] && !savedReal) enter(S.session);
-document.addEventListener('input', (e) => { if (['suPin', 'suName', 'suPhone'].includes(e.target.id)) pwMeter(); if (e.target.id === 'suCoName') syncCoId(); });
+document.addEventListener('input', (e) => { if (['suPin', 'suFirst', 'suMiddle', 'suSur', 'suPhone'].includes(e.target.id)) pwMeter(); if (e.target.id === 'suCoName') syncCoId(); });
 if (/^#joined$/.test(location.hash)) history.replaceState(null, '', location.pathname);
 // Ask the server who is logged in. Only the server can confirm the platform owner.
 // The logged-in account always wins over a demo view left in this browser.
