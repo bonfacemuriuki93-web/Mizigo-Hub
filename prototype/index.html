@@ -3762,7 +3762,9 @@ syncDocRequests(); save();
 try { if (localStorage.getItem('mh-big')) document.body.classList.add('big'); } catch (x) {}
 // Accountants and truck devices belong to a logistics company, so they sit under it in the role list and demo shortcuts.
 const ROLE_GROUPS = [['SHIPPER'], ['Logistics company', [['FLEET', 'Company admin (registers the company)', 'Admin'], ['ACCOUNTANT', 'Company accountant', 'Accountant'], ['DRIVER', 'Company truck device (in-cab)', 'Truck device']]], ['OWNER_OPERATOR'], ['DISPATCHER']]; // Super admin is not listed: the platform owner logs in with the owner's number
-document.getElementById('roleSel').innerHTML = ROLE_GROUPS.map((g) => g[1] ? `<optgroup label="${esc(g[0])}">${g[1].map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</optgroup>` : `<option value="${g[0]}">${esc(ROLES[g[0]].label)}</option>`).join('');
+// Sign-up lists only the company admin: accountants and truck devices join from the admin's invite link.
+const SIGNUP_ONLY = (k) => !['ACCOUNTANT', 'DRIVER'].includes(k);
+document.getElementById('roleSel').innerHTML = ROLE_GROUPS.map((g) => g[1] ? `<optgroup label="${esc(g[0])}">${g[1].filter(([k]) => SIGNUP_ONLY(k)).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</optgroup>` : `<option value="${g[0]}">${esc(ROLES[g[0]].label)}</option>`).join('');
 document.getElementById('roleSel').addEventListener('change', syncAuth);
 document.getElementById('demoRow').innerHTML = ROLE_GROUPS.map((g) => g[1] ? `<span class="demo-grp"><span>${esc(g[0])}</span>${g[1].map(([k, l, sh]) => `<button type="button" data-act="demo" data-role="${k}" title="${esc(l)}">${esc(sh)}</button>`).join('')}</span>` : `<button type="button" data-act="demo" data-role="${g[0]}">${esc(ROLES[g[0]].label.split(' (')[0].split(' /')[0])}</button>`).join('');
 syncAuth();
