@@ -459,7 +459,8 @@ main.app{padding:24px 0 60px}
       </div>
 
       <form id="signupForm" novalidate>
-        <div class="field"><label for="suName">Full name or company name</label><input id="suName" autocomplete="name" placeholder="e.g. Wanjiku Agro Supplies Ltd"></div>
+        <div class="field"><label for="suName">Your full name</label><input id="suName" autocomplete="name" placeholder="e.g. Wanjiku Kamau"></div>
+        <div class="field hidden" id="suCoWrap"><label for="suCoName" id="suCoLabel">Company name</label><input id="suCoName" autocomplete="organization" placeholder="e.g. Wanjiku Agro Supplies Ltd"><p id="suCoHint" class="xs mute" style="margin:4px 0 0">You become the company admin. Only you can add your staff later.</p></div>
         <div class="grid2">
           <div class="field"><label for="suPhone">Phone number or email</label><input id="suPhone" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="0712 345 678 or you@company.co.ke"><p class="xs mute" style="margin:4px 0 0">You log in with the one you give here.</p></div>
         </div>
@@ -1513,8 +1514,8 @@ function doSwap(bd, newId) {
 // ================= SESSION & SCOPE =================
 const VIEWS = {};
 const TABS = {
-  SHIPPER: [['book', 'Book a truck'], ['post', 'Post cargo'], ['track', 'My shipments'], ['disputes', 'Disputes']],
-  FLEET: [['fleet', 'Trucks & drivers'], ['payouts', 'Payouts'], ['board', 'Cargo board'], ['alerts', 'Breakdowns'], ['disputes', 'Disputes']],
+  SHIPPER: [['book', 'Book a truck'], ['post', 'Post cargo'], ['track', 'My shipments'], ['disputes', 'Disputes'], ['team', 'My team']],
+  FLEET: [['fleet', 'Trucks & drivers'], ['payouts', 'Payouts'], ['board', 'Cargo board'], ['alerts', 'Breakdowns'], ['disputes', 'Disputes'], ['team', 'My team']],
   OWNER_OPERATOR: [['mytruck', 'My truck'], ['board', 'Cargo board'], ['disputes', 'Disputes']],
   DRIVER: [['driver', 'My trip']],
   DISPATCHER: [['desk', 'Matching desk'], ['post', 'Post cargo for a client'], ['earnings', 'My earnings']],
@@ -1704,8 +1705,8 @@ function enter(session) {
   document.getElementById('toast').classList.add('hidden');
   document.getElementById('landing').classList.add('hidden'); document.getElementById('authPanel').classList.add('hidden');
   document.getElementById('app').classList.remove('hidden');
-  document.getElementById('whoLabel').textContent = ROLES[session.role].label + ' · ' + session.name;
-  ui.tab = TABS[session.role][0][0]; ui.book = null;
+  document.getElementById('whoLabel').textContent = (session.coName ? session.coName + (session.coRole === 'ADMIN' ? ' (admin)' : '') : ROLES[session.role].label) + ' · ' + session.name;
+  ui.tab = myTabs(session)[0][0]; ui.book = null;
   renderTabs(); render();
   window.scrollTo(0, 0);
 }
@@ -1721,9 +1722,11 @@ function renderTabs() {
   const s = me();
   const open = S.breakdowns.filter((b) => b.status === 'OPEN' && (s.role === 'SUPER_ADMIN' || b.company === s.id)).length;
   const review = (S.docReqs || []).filter((r) => r.status === 'REVIEW').length;
-  document.getElementById('tabs').innerHTML = TABS[s.role].map(([k, l]) =>
+  document.getElementById('tabs').innerHTML = myTabs(s).map(([k, l]) =>
     `<button type="button" class="${k === ui.tab ? 'on' : ''}" data-act="tab" data-tab="${k}">${esc(l)}${k === 'alerts' && open ? `<span class="cnt">${open}</span>` : ''}${k === 'docreqs' && review ? `<span class="cnt">${review}</span>` : ''}</button>`).join('');
 }
+// "My team" shows only for a real company admin, or a real fleet or shipper account that can still register its company.
+function myTabs(s) { return TABS[s.role].filter(([k]) => k !== 'team' || s.coRole === 'ADMIN' || (s.accountId && !s.coId)); }
 function go(tab) { ui.tab = tab; renderTabs(); render(); window.scrollTo(0, 0); }
 function render() {
   const v = document.getElementById('view');
@@ -2416,8 +2419,8 @@ VIEWS.leads = function () {
 VIEWS.accounts = function () {
   const sec = (title, rows) => `<section class="card stack-s"><h3>${esc(title)} (${rows.length})</h3>${rows.join('') || '<p class="small mute">None.</p>'}</section>`;
   const row = (a, b) => `<div class="item" style="padding:10px 12px"><div class="main"><b>${a}</b><span class="small mute">${b}</span></div></div>`;
-  setTimeout(loadRealAccounts, 0);
-  return `<div class="stack-m"><h1 style="font-size:30px">Accounts</h1><section class="card stack-s" id="realAccts"><h3>Real accounts</h3><p class="small mute">Loading…</p></section><h2 style="font-size:20px">Demo accounts</h2><div class="grid2" style="align-items:start">
+  setTimeout(() => { loadCompanies(); loadRealAccounts(); }, 0);
+  return `<div class="stack-m"><h1 style="font-size:30px">Accounts</h1><section class="card stack-s" id="realCos"><h3>Companies</h3><p class="small mute">Loading…</p></section><section class="card stack-s" id="realAccts"><h3>Real accounts</h3><p class="small mute">Loading…</p></section><h2 style="font-size:20px">Demo accounts</h2><div class="grid2" style="align-items:start">
     ${sec('Shippers', S.shippers.map((x) => row(esc(x.name), esc(x.phone) + ' · ' + esc(x.email || '—') + ' · ' + S.shipments.filter((s) => s.shipper === x.id).length + ' booking(s) · ' + esc(x.source))))}
     ${sec('Logistics companies', S.companies.map((x) => row(esc(x.name), idLine(x, 'manager') + '<br>' + esc(x.manager) + ' · ' + esc(x.phone) + ' · KRA PIN ' + esc(x.kra || 'missing') + (x.brs ? ' · BRS ' + esc(x.brs) : '') + ' · ' + S.trucks.filter((t) => t.owner === x.id).length + ' trucks')))}
     ${sec('Owner-operators', S.operators.map((x) => row(esc(x.name), idLine(x, 'owner') + '<br>' + esc(x.phone) + ' · KRA PIN ' + esc(x.kra || 'missing') + ' · ' + S.trucks.filter((t) => t.ownerId === x.id).length + ' truck(s)')))}
@@ -2522,16 +2525,21 @@ function syncAuth() {
   const role = document.getElementById('roleSel').value;
   document.getElementById('roleDesc').textContent = ROLES[role].desc;
   const sa = role === 'SUPER_ADMIN';
-  const dev = role === 'DRIVER';
+  const dev = role === 'DRIVER' || role === 'ACCOUNTANT'; // company staff join only from their admin's invite link
   document.getElementById('signupForm').classList.toggle('hidden', ui.authMode !== 'SIGNUP' || sa || dev);
   let dbox = document.getElementById('drvBox');
-  if (!dbox) { dbox = document.createElement('div'); dbox.id = 'drvBox'; dbox.className = 'note info stack-s'; dbox.innerHTML = '<b>Drivers don\u2019t sign up.</b><span class="small">Drivers are employees of their fleet. The fleet manager adds each driver under the company, checks their ID, licence and Good Conduct, pairs them with a truck and gives them a 4-digit code for that truck\u2019s device. Owner-operators who drive their own truck sign up as Owner-operator.</span><button class="btn pri" type="button" data-act="demo" data-role="DRIVER">Open the truck device demo</button>'; document.getElementById('signupForm').before(dbox); }
+  if (!dbox) { dbox = document.createElement('div'); dbox.id = 'drvBox'; dbox.className = 'note info stack-s'; document.getElementById('signupForm').before(dbox); }
+  dbox.innerHTML = '<b>Company staff don\u2019t sign up here.</b><span class="small">Your company admin adds you from <b>My team</b> and sends you an invite link. Open that link to set your password, then log in here with your phone or email.' + (role === 'DRIVER' ? ' Drivers are vetted by their fleet first: ID, licence and Good Conduct. Owner-operators who drive their own truck sign up as Owner-operator.' : '') + '</span><button class="btn pri" type="button" data-act="demo" data-role="' + role + '">Open the ' + (role === 'DRIVER' ? 'truck device' : 'accountant') + ' demo</button>';
   dbox.classList.toggle('hidden', !(dev && ui.authMode === 'SIGNUP'));
+  const co = role === 'FLEET' || role === 'SHIPPER';
+  document.getElementById('suCoWrap').classList.toggle('hidden', !co);
+  document.getElementById('suCoLabel').textContent = role === 'FLEET' ? 'Company name' : 'Business name (leave empty if you ship for yourself)';
+  document.getElementById('suCoHint').textContent = role === 'FLEET' ? 'You become the company admin. Only you can add your staff later.' : 'With a business name you become its admin and can add your staff later.';
   document.getElementById('loginForm').classList.toggle('hidden', ui.authMode !== 'LOGIN');
   document.getElementById('roleSel').closest('.field').classList.toggle('hidden', ui.authMode === 'LOGIN');
-  document.getElementById('suCompanyWrap').classList.toggle('hidden', role !== 'ACCOUNTANT');
+  document.getElementById('suCompanyWrap').classList.add('hidden');
   document.getElementById('suKraWrap').classList.add('hidden');
-  document.getElementById('suIdWrap').classList.toggle('hidden', role !== 'ACCOUNTANT');
+  document.getElementById('suIdWrap').classList.add('hidden');
   document.getElementById('suCompany').innerHTML = S.companies.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
 }
 function accountsFor(role) {
@@ -2588,7 +2596,18 @@ function pwMeter() {
   hint.style.color = !pw ? '' : prob ? 'var(--bad)' : 'var(--ok)';
 }
 // Keep a profile for a real account in this browser's demo data, so the app's screens work for it.
+// People in a company share its screens: fleet and shipper staff work under the company's id.
+function sessionFor(u) {
+  const c = u.company;
+  const shared = c && (u.role === 'FLEET' || u.role === 'SHIPPER');
+  return { role: u.role, id: shared ? c.id : u.id, name: u.name, accountId: u.id, coId: c ? c.id : undefined, coName: c ? c.name : undefined, coRole: c ? c.role : undefined };
+}
 function addLocalProfile(u) {
+  const c = u.company;
+  if (c && u.role === 'FLEET') { if (!S.companies.some((x) => x.id === c.id)) { S.companies.push({ id: c.id, name: c.name, manager: u.name, phone: u.phone, email: u.email || undefined, base: 'C-Nairobi', mgrRole: 'Company admin' }); save(); } return; }
+  if (c && u.role === 'SHIPPER') { if (!S.shippers.some((x) => x.id === c.id)) { S.shippers.unshift({ id: c.id, name: c.name, phone: u.phone, email: u.email || undefined, county: 'C-Nairobi', source: 'Signed up' }); save(); } return; }
+  if (c && u.role === 'ACCOUNTANT') { if (!S.companies.some((x) => x.id === c.id)) S.companies.push({ id: c.id, name: c.name, base: 'C-Nairobi' }); if (!S.accountants.some((x) => x.id === u.id)) S.accountants.push({ id: u.id, name: u.name, phone: u.phone, email: u.email || undefined, company: c.id, approved: true }); save(); return; }
+  if (c && u.role === 'DRIVER') { if (!S.drivers.some((x) => x.id === u.id)) { S.drivers.push({ id: u.id, name: u.name, phone: u.phone, company: c.id, truck: null, licence: '', licExp: null, gcExp: null }); save(); } return; }
   const list = accountsFor(u.role);
   if (!list.length && !['SHIPPER', 'FLEET', 'OWNER_OPERATOR', 'DISPATCHER', 'ACCOUNTANT'].includes(u.role)) return;
   if (list.some((a) => a.id === u.id)) return;
@@ -2613,9 +2632,11 @@ async function signup(e) {
   const err = document.getElementById('suErr');
   const c = suContact(), name = v('suName'), phone = c.phone, email = c.email, pw = document.getElementById('suPin').value;
   // ID and KRA PIN are asked before the first load, not at sign-up (accountants still give their ID so the company can approve them).
-  const needId = role === 'ACCOUNTANT', needKra = false;
+  const needId = false, needKra = false;
+  const coName = (role === 'FLEET' || role === 'SHIPPER') ? v('suCoName') : '';
   let msg = '';
   if (name.length < 2) msg = 'Please enter your name.';
+  else if (role === 'FLEET' && coName.length < 2) msg = 'Please enter your company name.';
   else if (!c.raw) msg = 'Enter your phone number or your email address.';
   else if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) msg = 'Please check the email address, like you@company.co.ke.';
   else if (!email && digits(phone).length < 9) msg = 'Please enter a valid phone number, like 0712 345 678, or an email address.';
@@ -2628,14 +2649,14 @@ async function signup(e) {
   const btn = e.target.querySelector('button[type="submit"]'); btn.disabled = true;
   let res;
   try {
-    res = await api('/api/signup', { role, name, phone, email, password: pw, terms: true, details: { idNo: needId ? v('suIdNo') : '', kra: needKra ? v('suKra').toUpperCase() : '', company: role === 'ACCOUNTANT' ? v('suCompany') : '' } });
+    res = await api('/api/signup', { role, name, phone, email, password: pw, terms: true, company: coName, details: {} });
   } catch (x) { err.textContent = x.message; err.classList.remove('hidden'); btn.disabled = false; return; }
   btn.disabled = false;
   document.getElementById('suPin').value = ''; pwMeter();
   const u = res.user;
   ui.owner = false; addLocalProfile(u);
-  enter({ role: u.role, id: u.id, name: u.name });
-  toast('Welcome to MizigoHub, ' + u.name + '!');
+  enter(sessionFor(u));
+  toast(u.company ? 'Welcome, ' + u.name + '. ' + u.company.name + ' is registered, and you are its admin.' : 'Welcome to MizigoHub, ' + u.name + '!');
 }
 async function login(e) {
   e.preventDefault();
@@ -2651,7 +2672,7 @@ async function login(e) {
   const u = res.user;
   if (u.role === 'SUPER_ADMIN') { ui.owner = true; return enter({ role: 'SUPER_ADMIN', id: 'ADMIN', name: u.name }); }
   ui.owner = false; addLocalProfile(u);
-  enter({ role: u.role, id: u.id, name: u.name });
+  enter(sessionFor(u));
 }
 function resetLogin() { const el = document.getElementById('liErr'); if (el) el.classList.add('hidden'); }
 // Owner only: people who signed up for real, read from the server.
@@ -2660,8 +2681,79 @@ function loadRealAccounts() {
   api('/api/admin/accounts').then((r) => {
     const list = r.accounts || [];
     box.innerHTML = `<h3>Real accounts (${list.length})</h3><p class="small mute">People who signed up on the website. Passwords are never shown and never stored as typed.</p>` +
-      (list.map((a) => `<div class="item" style="padding:10px 12px"><div class="main"><b>${esc(a.name)}</b><span class="small mute">${esc((ROLES[a.role] || {}).label || a.role)} · ${esc(a.phone)}${a.email ? ' · ' + esc(a.email) : ''} · joined ${esc(new Date(a.createdAt * 1000).toLocaleDateString('en-KE'))}</span></div></div>`).join('') || '<p class="small mute">No one has signed up yet.</p>');
+      (list.map((a) => `<div class="item" style="padding:10px 12px"><div class="main"><b>${esc(a.name)}</b><span class="small mute">${a.company ? esc(a.company.name) + ' · ' + esc(CO_ROLE_LABEL[a.company.role] || a.company.role) : esc((ROLES[a.role] || {}).label || a.role)} · ${esc(a.phone || a.email)}${a.phone && a.email ? ' · ' + esc(a.email) : ''} · joined ${esc(new Date(a.createdAt * 1000).toLocaleDateString('en-KE'))}${a.paused ? ' · <b style="color:var(--bad)">paused</b>' : ''}</span></div><div class="side"><button class="btn ghost sm" type="button" data-act="adacct" data-id="${esc(a.id)}" data-do="${a.paused ? 'resume' : 'suspend'}">${a.paused ? 'Resume' : 'Pause'}</button></div></div>`).join('') || '<p class="small mute">No one has signed up yet.</p>');
   }).catch((x) => { box.innerHTML = '<h3>Real accounts</h3><p class="small mute">' + esc(x.message) + '</p>'; });
+}
+// ---- My team (company admins only; the server checks this too) ----
+const CO_ROLE_LABEL = { ADMIN: 'Company admin', DISPATCH: 'Dispatcher (in-house)', ACCOUNTANT: 'Accountant', DRIVER: 'Driver', STAFF: 'Logistics officer', FINANCE: 'Accountant' };
+const CO_ROLE_NOTE = { ADMIN: 'Can add and remove users, and sees everything', DISPATCH: 'Runs trucks, drivers and the cargo board, but can’t add users', ACCOUNTANT: 'Checks and approves payouts', DRIVER: 'Sees their own trip on the truck device', STAFF: 'Books trucks, posts cargo and follows shipments, but can’t add users', FINANCE: 'Follows shipments, invoices and payments, but can’t add users' };
+VIEWS.team = function () {
+  setTimeout(loadTeam, 0);
+  return '<div class="stack-m" id="teamView"><h1 style="font-size:30px">My team</h1><p class="small mute">Loading…</p></div>';
+};
+function waLink(inv, link, co) {
+  const msg = 'Hello ' + inv.name + ', ' + co + ' has added you to MizigoHub as ' + (CO_ROLE_LABEL[inv.role] || inv.role).toLowerCase() + '. Open this link to set your password (it works once, for 48 hours): ' + link;
+  const ph = digits(inv.phone || '');
+  return 'https://wa.me/' + (ph.length >= 9 ? '254' + ph.slice(-9) : '') + '?text=' + encodeURIComponent(msg);
+}
+function loadTeam() {
+  const box = document.getElementById('teamView'); if (!box) return;
+  api('/api/team').then((r) => {
+    if (!r.company) {
+      box.innerHTML = `<h1 style="font-size:30px">My team</h1><section class="card stack-s"><h3>Register your company</h3><p class="small mute">Your account was made before company accounts. Add your company name to become its admin. Then you can add your staff.</p><form id="coCreate" class="stack-s"><div class="field"><label for="ccName">Company name</label><input id="ccName" autocomplete="organization"></div><p id="ccErr" class="note bad hidden"></p><button class="btn pri" type="submit">Register company</button></form></section>`;
+      return;
+    }
+    const c = r.company, opts = (sel) => r.roles.map((k) => `<option value="${k}"${k === sel ? ' selected' : ''}>${esc(CO_ROLE_LABEL[k] || k)}</option>`).join('');
+    const inv = ui.lastInvite && ui.lastInvite.co === c.id ? ui.lastInvite : null;
+    box.innerHTML = `<div><h1 style="font-size:30px">My team</h1><p class="mute">${esc(c.name)} · ${c.verified ? '✓ Verified by MizigoHub' : 'Waiting for MizigoHub to verify your company'}</p></div>
+      <section class="card stack-s"><h3>Add a user</h3><p class="small mute">Only company admins can add users. We make a one-time link for them. They open it, set their own password, and can then log in. The link works for 48 hours.</p>
+        <form id="teamInvite" class="stack-s"><div class="grid2"><div class="field"><label for="tiName">Their full name</label><input id="tiName" autocomplete="off"></div><div class="field"><label for="tiContact">Their phone number or email</label><input id="tiContact" autocomplete="off" autocapitalize="off" placeholder="0712 345 678"></div></div>
+        <div class="field"><label for="tiRole">Role</label><select id="tiRole">${opts(r.roles.includes('DISPATCH') ? 'DISPATCH' : 'STAFF')}</select><p id="tiRoleNote" class="xs mute" style="margin-top:4px"></p></div>
+        <p id="tiErr" class="note bad hidden"></p><button class="btn pri" type="submit">Make invite link</button></form>
+        ${inv ? `<div class="note ok stack-s" id="tiLink"><b>Invite link for ${esc(inv.name)}</b><span class="small" style="word-break:break-all">${esc(inv.link)}</span><span class="xs">Send it only to ${esc(inv.name)}. Anyone with this link can join your company until it is used.</span><div class="row"><a class="btn pri sm" href="${esc(waLink(inv, inv.link, c.name))}" target="_blank" rel="noopener">Send on WhatsApp</a><button class="btn ghost sm" type="button" data-act="copy" data-text="${esc(inv.link)}">Copy link</button></div></div>` : ''}
+      </section>
+      <section class="card stack-s"><h3>People in ${esc(c.name)} (${r.members.length})</h3>${r.members.map((m) => `<div class="item" style="padding:10px 12px"><div class="main"><b>${esc(m.name)}${m.you ? ' (you)' : ''}</b><span class="small mute">${esc(m.phone || m.email)}${m.phone && m.email ? ' · ' + esc(m.email) : ''}</span></div><div class="side row">${m.you ? `<span class="small">${esc(CO_ROLE_LABEL[m.role] || m.role)}</span>` : `<select data-ch="tmrole" data-id="${esc(m.id)}" aria-label="Role for ${esc(m.name)}">${opts(m.role)}</select><button class="btn ghost sm" type="button" data-act="tmremove" data-id="${esc(m.id)}" data-name="${esc(m.name)}">Remove</button>`}</div></div>`).join('')}</section>
+      <section class="card stack-s"><h3>Waiting to join (${r.invites.length})</h3>${r.invites.map((i) => `<div class="item" style="padding:10px 12px"><div class="main"><b>${esc(i.name)}</b><span class="small mute">${esc(CO_ROLE_LABEL[i.role] || i.role)} · ${esc(i.phone || i.email)} · link works until ${esc(new Date(i.expiresAt * 1000).toLocaleString('en-KE', { dateStyle: 'medium', timeStyle: 'short' }))}</span></div><div class="side"><button class="btn ghost sm" type="button" data-act="tmcancel" data-id="${esc(i.id)}">Cancel link</button></div></div>`).join('') || '<p class="small mute">No open invites. If someone’s link ran out, add them again for a new one.</p>'}</section>`;
+    const rs = document.getElementById('tiRole'), note = () => { document.getElementById('tiRoleNote').textContent = CO_ROLE_NOTE[rs.value] || ''; };
+    rs.addEventListener('change', note); note();
+  }).catch((x) => { box.innerHTML = '<h1 style="font-size:30px">My team</h1><p class="note bad">' + esc(x.message) + '</p>'; });
+}
+async function teamInvite(e) {
+  e.preventDefault();
+  const v = (id) => document.getElementById(id).value.trim(), err = document.getElementById('tiErr');
+  const btn = e.target.querySelector('button[type="submit"]'); btn.disabled = true;
+  try {
+    const name = v('tiName'), contact = v('tiContact'), role = v('tiRole');
+    const r = await api('/api/team/invite', { name, contact, role });
+    ui.lastInvite = { co: me().coId, name, role, phone: contact.includes('@') ? '' : contact, link: r.link };
+    loadTeam();
+  } catch (x) { err.textContent = x.message; err.classList.remove('hidden'); btn.disabled = false; }
+}
+async function coCreate(e) {
+  e.preventDefault();
+  const err = document.getElementById('ccErr');
+  try {
+    const r = await api('/api/team/company', { company: document.getElementById('ccName').value.trim() });
+    addLocalProfile(r.user); enter(sessionFor(r.user)); go('team');
+    toast(r.user.company.name + ' is registered. You are its admin.');
+  } catch (x) { err.textContent = x.message; err.classList.remove('hidden'); }
+}
+async function teamCall(path, body, done) {
+  try { await api(path, body); if (done) toast(done); } catch (x) { toast(x.message); }
+  loadTeam();
+}
+// Owner only: companies, with verify and pause.
+function loadCompanies() {
+  const box = document.getElementById('realCos'); if (!box) return;
+  api('/api/admin/companies').then((r) => {
+    const list = r.companies || [];
+    box.innerHTML = `<h3>Companies (${list.length})</h3><p class="small mute">Each company's admin adds its own users. Verify a company once you have checked its papers. A paused company's users can't log in.</p>` +
+      (list.map((c) => `<div class="item" style="padding:10px 12px"><div class="main"><b>${esc(c.name)}</b><span class="small mute">${c.kind === 'FLEET' ? 'Logistics company' : 'Shipper business'} · ${c.users} user${c.users === 1 ? '' : 's'} · admin: ${esc(c.admins || 'none')} · ${c.suspended ? '<b style="color:var(--bad)">paused</b>' : c.verified ? '✓ verified' : 'not verified yet'}</span></div><div class="side row"><button class="btn ghost sm" type="button" data-act="adco" data-id="${esc(c.id)}" data-do="${c.verified ? 'unverify' : 'verify'}">${c.verified ? 'Unverify' : 'Verify'}</button><button class="btn ghost sm" type="button" data-act="adco" data-id="${esc(c.id)}" data-do="${c.suspended ? 'resume' : 'suspend'}">${c.suspended ? 'Resume' : 'Pause'}</button></div></div>`).join('') || '<p class="small mute">No companies have signed up yet.</p>');
+  }).catch((x) => { box.innerHTML = '<h3>Companies</h3><p class="small mute">' + esc(x.message) + '</p>'; });
+}
+async function adminCall(path, body) {
+  try { await api(path, body); } catch (x) { toast(x.message); }
+  loadCompanies(); loadRealAccounts();
 }
 const DEMO = { SHIPPER: ['SH2', 'shippers'], FLEET: ['CO-RVH', 'companies'], OWNER_OPERATOR: ['OO1', 'operators'], DRIVER: ['DR1', 'drivers'], DISPATCHER: ['DP1', 'dispatchers'], ACCOUNTANT: ['AC1', 'accountants'] };
 function demo(role) {
@@ -2687,6 +2779,10 @@ document.addEventListener('click', (e) => {
     case 'openauth': { document.getElementById('authPanel').classList.remove('hidden'); setAuthMode(el.dataset.mode || 'SIGNUP'); if (el.dataset.role) { document.getElementById('roleSel').value = el.dataset.role; syncAuth(); } const f = document.querySelector(el.dataset.mode === 'LOGIN' ? '#liId' : '#suName'); if (f) setTimeout(() => f.focus(), 50); return; }
     case 'closeauth': return document.getElementById('authPanel').classList.add('hidden');
     case 'demo': return demo(el.dataset.role);
+    case 'tmcancel': return teamCall('/api/team/cancel', { id }, 'Invite link cancelled.');
+    case 'tmremove': if (!window.confirm('Remove ' + el.dataset.name + ' from your company? They won\u2019t be able to log in any more.')) return; return teamCall('/api/team/remove', { id }, el.dataset.name + ' was removed.');
+    case 'adco': return adminCall('/api/admin/company', { id, action: el.dataset.do });
+    case 'adacct': return adminCall('/api/admin/account', { id, action: el.dataset.do });
     case 'tab': return go(el.dataset.tab);
     case 'close': return closeModal();
     case 'copy': try { navigator.clipboard.writeText(el.dataset.text).then(() => toast('Copied.'), () => toast('Copy not allowed here — select the text instead.')); } catch (x) { toast('Copy not allowed here.'); } return;
@@ -2760,6 +2856,7 @@ document.addEventListener('click', (e) => {
 document.addEventListener('toggle', (e) => { if (e.target.id === 'bMore') bookState().showAll = e.target.open; }, true);
 document.addEventListener('change', (e) => {
   const el = e.target; const k = el.dataset.ch; if (!k) return;
+  if (k === 'tmrole') return teamCall('/api/team/role', { id: el.dataset.id, role: el.value }, 'Role changed. They\u2019ll be asked to log in again.');
   const b = ui.book;
   if (k === 'bplace') {
     const end = el.dataset.end;
@@ -2812,6 +2909,8 @@ document.addEventListener('submit', (e) => {
   const f = e.target;
   if (f.id === 'signupForm') return signup(e);
   if (f.id === 'loginForm') return login(e);
+  if (f.id === 'teamInvite') return teamInvite(e);
+  if (f.id === 'coCreate') return coCreate(e);
   e.preventDefault();
   const v = (id) => (document.getElementById(id) || {}).value || '';
   if (f.id === 'bidForm') {
@@ -3329,7 +3428,7 @@ S.custom = S.custom || [];
 syncDocRequests(); save();
 try { if (localStorage.getItem('mh-big')) document.body.classList.add('big'); } catch (x) {}
 // Accountants and truck devices belong to a logistics company, so they sit under it in the role list and demo shortcuts.
-const ROLE_GROUPS = [['SHIPPER'], ['Logistics company', [['FLEET', 'Company admin (fleet manager)', 'Admin'], ['ACCOUNTANT', 'Company accountant', 'Accountant'], ['DRIVER', 'Company truck device (in-cab)', 'Truck device']]], ['OWNER_OPERATOR'], ['DISPATCHER']]; // Super admin is not listed: the platform owner logs in with the owner's number
+const ROLE_GROUPS = [['SHIPPER'], ['Logistics company', [['FLEET', 'Company admin (registers the company)', 'Admin'], ['ACCOUNTANT', 'Company accountant', 'Accountant'], ['DRIVER', 'Company truck device (in-cab)', 'Truck device']]], ['OWNER_OPERATOR'], ['DISPATCHER']]; // Super admin is not listed: the platform owner logs in with the owner's number
 document.getElementById('roleSel').innerHTML = ROLE_GROUPS.map((g) => g[1] ? `<optgroup label="${esc(g[0])}">${g[1].map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</optgroup>` : `<option value="${g[0]}">${esc(ROLES[g[0]].label)}</option>`).join('');
 document.getElementById('roleSel').addEventListener('change', syncAuth);
 document.getElementById('demoRow').innerHTML = ROLE_GROUPS.map((g) => g[1] ? `<span class="demo-grp"><span>${esc(g[0])}</span>${g[1].map(([k, l, sh]) => `<button type="button" data-act="demo" data-role="${k}" title="${esc(l)}">${esc(sh)}</button>`).join('')}</span>` : `<button type="button" data-act="demo" data-role="${g[0]}">${esc(ROLES[g[0]].label.split(' (')[0].split(' /')[0])}</button>`).join('');
@@ -3338,11 +3437,14 @@ renderLanding();
 if (S.session && S.session.role === 'SUPER_ADMIN') { S.session = null; save(); }
 if (S.session && ROLES[S.session.role]) enter(S.session);
 document.addEventListener('input', (e) => { if (['suPin', 'suName', 'suPhone'].includes(e.target.id)) pwMeter(); });
+if (/^#joined$/.test(location.hash)) history.replaceState(null, '', location.pathname);
 // Ask the server who is logged in. Only the server can confirm the platform owner.
 api('/api/me').then((r) => {
   const u = r && r.user; if (!u) return;
   if (u.role === 'SUPER_ADMIN') { ui.owner = true; if (!S.session) enter({ role: 'SUPER_ADMIN', id: 'ADMIN', name: u.name }); return; }
-  addLocalProfile(u); if (!S.session) enter({ role: u.role, id: u.id, name: u.name });
+  addLocalProfile(u);
+  const fresh = sessionFor(u), cur = S.session;
+  if (!cur || (cur.accountId && cur.accountId === u.id && (cur.role !== fresh.role || cur.id !== fresh.id || cur.coRole !== fresh.coRole))) enter(fresh);
 }).catch(() => {});
 
 }

@@ -29,10 +29,13 @@ MIZIGO HUB connects shippers (manufacturers, distributors, clearing agents, SMEs
 
 Real accounts run on Cloudflare, in the same Worker that serves the site:
 
-- `worker/index.js` handles `/api/*`: sign up, log in, log out, the owner's one-time setup, and the owner's list of real accounts. Everything else is served from `prototype/` as before.
+- `worker/index.js` handles `/api/*`: sign up, log in, log out, company teams and invites, the owner's one-time setup, and the owner's lists of companies and accounts. Everything else is served from `prototype/` as before.
 - Accounts live in a Cloudflare D1 database (binding `DB`, see `wrangler.jsonc`). Passwords are stored only as salted PBKDF2-SHA256 hashes. Five wrong tries lock an account for 15 minutes. Logins use an HttpOnly, Secure, SameSite=Strict cookie.
 - Password rule (`worker/password.js`, copied into the app page): at least 10 characters with a capital letter, a small letter, a number and a symbol, no common passwords, and not the person's name, email or phone. The owner's password needs at least 14 characters.
 - Super admin can't be picked at sign-up or from the demo buttons. The only way in is the owner account, made once at `/owner-setup.html` with the email in the `OWNER_EMAIL` secret and the `ADMIN_SETUP_KEY` secret. If `OWNER_EMAIL` changes, old owner logins stop working.
+- Companies: a logistics company or a shipper business signs up with its company name, and that person becomes the company admin. Company names must be unique. Only a company admin can add users, from **My team**: they enter a name, phone or email and a role, and get a one-time invite link (48 hours) to send on WhatsApp. The invited person opens `/join`, sets their own password and joins. Accountants and drivers can't sign up on their own. Admins can change roles and remove users, and a company always keeps at least one admin.
+- Company roles: logistics company: admin, dispatcher (in-house), accountant, driver. Shipper business: admin, logistics officer, accountant. Owner-operators, freight agents and individual shippers sign up on their own, without a company.
+- The owner (super admin) sees every company and account, verifies companies, and can pause a company or an account. Paused users can't log in.
 - Loads, trucks, payments and the rest of the app are still demo data kept in each browser.
 
 Settings in Cloudflare (never in this repository): the D1 database ID in `wrangler.jsonc`, and two secrets on the `mizigo-hub` Worker, `OWNER_EMAIL` and `ADMIN_SETUP_KEY` (at least 16 characters).
