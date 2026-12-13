@@ -90,22 +90,23 @@ async function signup(b, env, ip) {
 
   if (!OPEN_ROLES.includes(role)) return json({ error: 'Pick who you are from the list.' }, 400);
   if (name.length < 2) return json({ error: 'Please enter your name.' }, 400);
-  if (!phone) return json({ error: 'Please enter a valid phone number, e.g. 0712 345 678.' }, 400);
+  // One contact is enough: a phone number or an email address. Whichever they gave is how they log in.
+  if (!phone && !email) return json({ error: String(b.phone || '').trim() ? 'Please enter a valid phone number, like 0712 345 678, or an email address.' : 'Enter your phone number or your email address.' }, 400);
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return json({ error: 'Please enter a valid email address.' }, 400);
   if (email && env.OWNER_EMAIL && email === String(env.OWNER_EMAIL).trim().toLowerCase()) return json({ error: 'That email can’t be used for a new account.' }, 400);
   if (b.terms !== true) return json({ error: 'Please accept the Terms to continue.' }, 400);
   const weak = passwordProblem(password, { name, email, phone });
   if (weak) return json({ error: weak, field: 'password' }, 400);
 
-  const taken = await env.DB.prepare('SELECT email, phone FROM accounts WHERE phone = ?1 OR (?2 <> \'\' AND email = ?2)').bind(phone, email).first();
-  if (taken) return json({ error: taken.phone === phone ? 'That phone number already has an account. Please log in.' : 'That email already has an account. Please log in.' }, 409);
+  const taken = await env.DB.prepare('SELECT email, phone FROM accounts WHERE (?1 <> \'\' AND phone = ?1) OR (?2 <> \'\' AND email = ?2)').bind(phone, email).first();
+  if (taken) return json({ error: phone && taken.phone === phone ? 'That phone number already has an account. Please log in.' : 'That email already has an account. Please log in.' }, 409);
 
   const salt = randomB64(16);
   const hash = await hashPassword(password, salt, ITERATIONS);
   const id = role.slice(0, 2) + '-' + randomId(8);
   try {
     await env.DB.prepare('INSERT INTO accounts (id, role, name, email, phone, details, pw_hash, pw_salt, pw_iter, created_at) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)')
-      .bind(id, role, name, email || null, phone, JSON.stringify(details), hash, salt, ITERATIONS, now()).run();
+      .bind(id, role, name, email || null, phone || null, JSON.stringify(details), hash, salt, ITERATIONS, now()).run();
   } catch (e) {
     return json({ error: 'That phone number or email already has an account. Please log in.' }, 409);
   }
