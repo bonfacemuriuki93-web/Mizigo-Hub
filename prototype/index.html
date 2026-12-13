@@ -480,6 +480,8 @@ main.app{padding:24px 0 60px}
           <div class="field"><label for="liPin">Password</label><input id="liPin" type="password" autocomplete="current-password"></div>
           <p id="liErr" class="note bad hidden"></p>
           <button class="btn dk block" type="submit">Log in</button>
+          <button class="btn ghost block" type="button" data-act="forgotpw" style="margin-top:8px">Forgot password?</button>
+          <div id="forgotBox" class="note info stack-s hidden" style="margin-top:10px"><b>Forgot your password?</b><span class="small"><b>Company staff:</b> ask your company admin. In My team they can send you a reset link on WhatsApp or by email.</span><span class="small"><b>Shippers, owner-operators and company admins:</b> message MizigoHub on WhatsApp from the phone or email on your account. We check it’s you, then send you a reset link.</span><a class="btn pri sm" href="https://wa.me/254732300366?text=Hello%20MizigoHub%2C%20I%20forgot%20my%20password." target="_blank" rel="noopener">Message MizigoHub on WhatsApp</a><span class="xs mute">A reset link works once, for 24 hours. MizigoHub never asks for your password.</span></div>
         </div>
       </form>
 
@@ -2683,7 +2685,7 @@ function loadRealAccounts() {
   api('/api/admin/accounts').then((r) => {
     const list = r.accounts || [];
     box.innerHTML = `<h3>Real accounts (${list.length})</h3><p class="small mute">People who signed up on the website. Passwords are never shown and never stored as typed.</p>` +
-      (list.map((a) => `<div class="item" style="padding:10px 12px"><div class="main"><b>${esc(a.name)}</b><span class="small mute">${a.company ? esc(a.company.name) + ' · ' + esc(CO_ROLE_LABEL[a.company.role] || a.company.role) : esc((ROLES[a.role] || {}).label || a.role)} · ${esc(a.phone || a.email)}${a.phone && a.email ? ' · ' + esc(a.email) : ''} · joined ${esc(new Date(a.createdAt * 1000).toLocaleDateString('en-KE'))}${a.paused ? ' · <b style="color:var(--bad)">paused</b>' : ''}</span></div><div class="side"><button class="btn ghost sm" type="button" data-act="adacct" data-id="${esc(a.id)}" data-do="${a.paused ? 'resume' : 'suspend'}">${a.paused ? 'Resume' : 'Pause'}</button></div></div>`).join('') || '<p class="small mute">No one has signed up yet.</p>');
+      (list.map((a) => `<div class="item" style="padding:10px 12px"><div class="main"><b>${esc(a.name)}</b><span class="small mute">${a.company ? esc(a.company.name) + ' · ' + esc(CO_ROLE_LABEL[a.company.role] || a.company.role) : esc((ROLES[a.role] || {}).label || a.role)} · ${esc(a.phone || a.email)}${a.phone && a.email ? ' · ' + esc(a.email) : ''} · joined ${esc(new Date(a.createdAt * 1000).toLocaleDateString('en-KE'))}${a.paused ? ' · <b style="color:var(--bad)">paused</b>' : ''}</span></div><div class="side row"><button class="btn ghost sm" type="button" data-act="pwreset" data-path="/api/admin/reset" data-id="${esc(a.id)}">Reset password</button><button class="btn ghost sm" type="button" data-act="adacct" data-id="${esc(a.id)}" data-do="${a.paused ? 'resume' : 'suspend'}">${a.paused ? 'Resume' : 'Pause'}</button></div></div>`).join('') || '<p class="small mute">No one has signed up yet.</p>');
   }).catch((x) => { box.innerHTML = '<h3>Real accounts</h3><p class="small mute">' + esc(x.message) + '</p>'; });
 }
 // ---- My team (company admins only; the server checks this too) ----
@@ -2714,7 +2716,7 @@ function loadTeam() {
         <p id="tiErr" class="note bad hidden"></p><button class="btn pri" type="submit">Make invite link</button></form>
         ${inv ? `<div class="note ok stack-s" id="tiLink"><b>Invite link for ${esc(inv.name)}</b><span class="small" style="word-break:break-all">${esc(inv.link)}</span><span class="xs">Send it only to ${esc(inv.name)}. Anyone with this link can join your company until it is used.</span><div class="row"><a class="btn pri sm" href="${esc(waLink(inv, inv.link, c.name))}" target="_blank" rel="noopener">Send on WhatsApp</a><button class="btn ghost sm" type="button" data-act="copy" data-text="${esc(inv.link)}">Copy link</button></div></div>` : ''}
       </section>
-      <section class="card stack-s"><h3>People in ${esc(c.name)} (${r.members.length})</h3>${r.members.map((m) => `<div class="item" style="padding:10px 12px"><div class="main"><b>${esc(m.name)}${m.you ? ' (you)' : ''}</b><span class="small mute">${esc(m.phone || m.email)}${m.phone && m.email ? ' · ' + esc(m.email) : ''}</span></div><div class="side row">${m.you ? `<span class="small">${esc(CO_ROLE_LABEL[m.role] || m.role)}</span>` : `<select data-ch="tmrole" data-id="${esc(m.id)}" aria-label="Role for ${esc(m.name)}">${opts(m.role)}</select><button class="btn ghost sm" type="button" data-act="tmremove" data-id="${esc(m.id)}" data-name="${esc(m.name)}">Remove</button>`}</div></div>`).join('')}</section>
+      <section class="card stack-s"><h3>People in ${esc(c.name)} (${r.members.length})</h3>${r.members.map((m) => `<div class="item" style="padding:10px 12px"><div class="main"><b>${esc(m.name)}${m.you ? ' (you)' : ''}</b><span class="small mute">${esc(m.phone || m.email)}${m.phone && m.email ? ' · ' + esc(m.email) : ''}</span></div><div class="side row">${m.you ? `<span class="small">${esc(CO_ROLE_LABEL[m.role] || m.role)}</span>` : `<select data-ch="tmrole" data-id="${esc(m.id)}" aria-label="Role for ${esc(m.name)}">${opts(m.role)}</select><button class="btn ghost sm" type="button" data-act="pwreset" data-path="/api/team/reset" data-id="${esc(m.id)}">Reset password</button><button class="btn ghost sm" type="button" data-act="tmremove" data-id="${esc(m.id)}" data-name="${esc(m.name)}">Remove</button>`}</div></div>`).join('')}</section>
       <section class="card stack-s"><h3>Waiting to join (${r.invites.length})</h3>${r.invites.map((i) => `<div class="item" style="padding:10px 12px"><div class="main"><b>${esc(i.name)}</b><span class="small mute">${esc(CO_ROLE_LABEL[i.role] || i.role)} · ${esc(i.phone || i.email)} · link works until ${esc(new Date(i.expiresAt * 1000).toLocaleString('en-KE', { dateStyle: 'medium', timeStyle: 'short' }))}</span></div><div class="side"><button class="btn ghost sm" type="button" data-act="tmcancel" data-id="${esc(i.id)}">Cancel link</button></div></div>`).join('') || '<p class="small mute">No open invites. If someone’s link ran out, add them again for a new one.</p>'}</section>`;
     const rs = document.getElementById('tiRole'), note = () => { document.getElementById('tiRoleNote').textContent = CO_ROLE_NOTE[rs.value] || ''; };
     rs.addEventListener('change', note); note();
@@ -2739,6 +2741,16 @@ async function coCreate(e) {
     addLocalProfile(r.user); enter(sessionFor(r.user)); go('team');
     toast(r.user.company.name + ' is registered. You are its admin.');
   } catch (x) { err.textContent = x.message; err.classList.remove('hidden'); }
+}
+// A company admin or the owner makes a one-time reset link and sends it themselves.
+async function pwReset(path, id) {
+  let r;
+  try { r = await api(path, { id }); } catch (x) { return toast(x.message); }
+  const msg = 'Hello ' + r.name + ', here is your MizigoHub password reset link. It works once, for 24 hours: ' + r.link;
+  const ph = digits(r.phone || '');
+  const wa = 'https://wa.me/' + (ph.length >= 9 ? '254' + ph.slice(-9) : '') + '?text=' + encodeURIComponent(msg);
+  const mail = 'mailto:' + encodeURIComponent(r.email || '') + '?subject=' + encodeURIComponent('Your MizigoHub password reset link') + '&body=' + encodeURIComponent(msg);
+  modal(`<div class="stack-s"><h3>Reset link for ${esc(r.name)}</h3><p class="small">Send it only to ${esc(r.name)}${r.phone || r.email ? ' at ' + esc(r.phone || r.email) : ''}. Anyone with this link can set a new password for this account until it is used. It works once, for 24 hours, and logs them out on every phone.</p><p class="small" style="word-break:break-all">${esc(r.link)}</p><div class="row"><a class="btn pri sm" href="${esc(wa)}" target="_blank" rel="noopener">Send on WhatsApp</a>${r.email ? `<a class="btn ghost sm" href="${esc(mail)}">Send by email</a>` : ''}<button class="btn ghost sm" type="button" data-act="copy" data-text="${esc(r.link)}">Copy link</button><button class="btn ghost sm" type="button" data-act="close">Done</button></div></div>`);
 }
 async function teamCall(path, body, done) {
   try { await api(path, body); if (done) toast(done); } catch (x) { toast(x.message); }
@@ -2781,6 +2793,8 @@ document.addEventListener('click', (e) => {
     case 'openauth': { document.getElementById('authPanel').classList.remove('hidden'); setAuthMode(el.dataset.mode || 'SIGNUP'); if (el.dataset.role) { document.getElementById('roleSel').value = el.dataset.role; syncAuth(); } const f = document.querySelector(el.dataset.mode === 'LOGIN' ? '#liId' : '#suName'); if (f) setTimeout(() => f.focus(), 50); return; }
     case 'closeauth': return document.getElementById('authPanel').classList.add('hidden');
     case 'demo': return demo(el.dataset.role);
+    case 'forgotpw': return document.getElementById('forgotBox').classList.toggle('hidden');
+    case 'pwreset': return pwReset(el.dataset.path, id);
     case 'tmcancel': return teamCall('/api/team/cancel', { id }, 'Invite link cancelled.');
     case 'tmremove': if (!window.confirm('Remove ' + el.dataset.name + ' from your company? They won\u2019t be able to log in any more.')) return; return teamCall('/api/team/remove', { id }, el.dataset.name + ' was removed.');
     case 'adco': return adminCall('/api/admin/company', { id, action: el.dataset.do });

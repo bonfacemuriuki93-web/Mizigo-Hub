@@ -19,6 +19,7 @@ const CO_ROLES = {
   SHIPPER: { ADMIN: 'SHIPPER', STAFF: 'SHIPPER', FINANCE: 'SHIPPER' } // shipper staff all use the shipper screens for now
 };
 const INVITE_SECONDS = 48 * 3600;
+const RESET_SECONDS = 24 * 3600;
 const OWNER = 'SUPER_ADMIN';
 const ITERATIONS = 100000; // the most PBKDF2 rounds Cloudflare Workers allow
 const SESSION_SECONDS = 7 * 24 * 3600;
@@ -48,7 +49,11 @@ const SCHEMA = [
     id TEXT PRIMARY KEY, token_hash TEXT NOT NULL UNIQUE, company_id TEXT NOT NULL, company_role TEXT NOT NULL,
     name TEXT NOT NULL, phone TEXT, email TEXT, invited_by TEXT, expires_at INTEGER NOT NULL, created_at INTEGER NOT NULL, used_at INTEGER)`,
   `CREATE INDEX IF NOT EXISTS invites_company ON invites(company_id)`,
-  `CREATE TABLE IF NOT EXISTS paused (account_id TEXT PRIMARY KEY, at INTEGER NOT NULL)`
+  `CREATE TABLE IF NOT EXISTS paused (account_id TEXT PRIMARY KEY, at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS resets (
+    id TEXT PRIMARY KEY, token_hash TEXT NOT NULL UNIQUE, account_id TEXT NOT NULL, made_by TEXT,
+    expires_at INTEGER NOT NULL, created_at INTEGER NOT NULL, used_at INTEGER)`,
+  `CREATE INDEX IF NOT EXISTS resets_account ON resets(account_id)`
 ];
 // An account with its company, if it has one. Used for login and for every logged-in request.
 const ACC = `SELECT a.*, m.company_id, m.company_role, c.name AS company_name, c.kind AS company_kind,
@@ -101,6 +106,9 @@ async function api(request, env, url) {
   if (path === '/api/owner/setup') return ownerSetup(body, env, ip);
   if (path === '/api/join/check') return joinCheck(body, env, ip);
   if (path === '/api/join') return join(body, env, ip);
+  if (path === '/api/reset/check') return resetCheck(body, env, ip);
+  if (path === '/api/reset') return resetPassword(body, env, ip);
+  if (path === '/api/admin/reset') return adminReset(body, request, env, url);
   if (path.startsWith('/api/team/')) return teamAction(path.slice(10), body, request, env, url);
   if (path === '/api/admin/company' || path === '/api/admin/account') return adminAction(path.slice(11), body, request, env);
   return json({ error: 'Not found.' }, 404);
@@ -182,7 +190,16 @@ async function login(b, env, ip) {
   await env.DB.prepare('UPDATE accounts SET failed = 0, locked_until = 0 WHERE id = ?1').bind(acc.id).run();
   if (isPaused(acc)) return json({ error: acc.company_suspended ? 'Your company’s account is paused. Please contact MizigoHub.' : 'Your account is paused. Please contact MizigoHub.' }, 403);
   await env.DB.prepare('DELETE FROM sessions WHERE account_id = ?1 AND expires_at < ?2').bind(acc.id, now()).run();
+  if (acc.role === OWNER) await rememberOwnerKey(env, acc);
   return withSession(env, acc, { user: pub(acc) }, 200);
+}
+// Remember which setup key goes with the owner account, so the owner password can only be reset after the key is changed.
+async function rememberOwnerKey(env, acc) {
+  const key = String(env.ADMIN_SETUP_KEY || '');
+  let d = {}; try { d = JSON.parse(acc.details || '{}'); } catch (e) {}
+  if (d.keyHash || key.length < 16) return;
+  d.keyHash = await sha256(key);
+  await env.DB.prepare('UPDATE accounts SET details = ?1 WHERE id = ?2').bind(JSON.stringify(d), acc.id).run();
 }
 
 async function logout(request, env) {
@@ -197,9 +214,7 @@ async function ownerSetup(b, env, ip) {
   const key = String(env.ADMIN_SETUP_KEY || '');
   if (!ownerEmail || key.length < 16) return json({ error: 'Owner setup isn’t switched on. Add OWNER_EMAIL and a setup key of at least 16 characters in Cloudflare first.' }, 503);
   if (!(await allow(env, 'setup', 5, 3600, true))) return json({ error: 'Too many tries. Owner setup is paused for an hour.' }, 429);
-  const existing = await env.DB.prepare('SELECT id FROM accounts WHERE role = ?1').bind(OWNER).first();
-  if (existing) return json({ error: 'The owner account is already set up. Log in on the main page.' }, 409);
-
+  const existing = await env.DB.prepare('SELECT id, name, details FROM accounts WHERE role = ?1').bind(OWNER).first();
   const email = clean(b.email, 200).toLowerCase();
   const name = clean(b.name, 120) || 'Platform owner';
   const password = typeof b.password === 'string' ? b.password.normalize('NFKC') : '';
@@ -208,6 +223,22 @@ async function ownerSetup(b, env, ip) {
     await allow(env, 'setup', 5, 3600); // count the failed try
     return json({ error: 'That email or setup key is not right.' }, 403);
   }
+  const keyHash = await sha256(key);
+  if (existing) {
+    // A forgotten owner password: the owner changes ADMIN_SETUP_KEY in Cloudflare first, then uses the new key here.
+    let d = {}; try { d = JSON.parse(existing.details || '{}'); } catch (e) {}
+    if (d.keyHash && same(d.keyHash, keyHash)) return json({ error: 'The owner account is already set up. Log in on the main page. If you forgot the owner password, first change ADMIN_SETUP_KEY in Cloudflare to a new key, then use the new key here.' }, 409);
+    const weakR = passwordProblem(password, { name: existing.name, email, min: 14 });
+    if (weakR) return json({ error: weakR, field: 'password' }, 400);
+    const saltR = randomB64(16);
+    const hashR = await hashPassword(password, saltR, ITERATIONS);
+    d.keyHash = keyHash;
+    await env.DB.batch([
+      env.DB.prepare('UPDATE accounts SET pw_hash = ?1, pw_salt = ?2, pw_iter = ?3, failed = 0, locked_until = 0, details = ?4 WHERE id = ?5').bind(hashR, saltR, ITERATIONS, JSON.stringify(d), existing.id),
+      env.DB.prepare('DELETE FROM sessions WHERE account_id = ?1').bind(existing.id)]);
+    const accR = await accountById(env, existing.id);
+    return withSession(env, accR, { user: pub(accR), reset: true }, 200);
+  }
   const weak = passwordProblem(password, { name, email, min: 14 });
   if (weak) return json({ error: weak, field: 'password' }, 400);
   const clash = await env.DB.prepare('SELECT id FROM accounts WHERE email = ?1').bind(email).first();
@@ -215,8 +246,8 @@ async function ownerSetup(b, env, ip) {
 
   const salt = randomB64(16);
   const hash = await hashPassword(password, salt, ITERATIONS);
-  await env.DB.prepare('INSERT INTO accounts (id, role, name, email, phone, details, pw_hash, pw_salt, pw_iter, created_at) VALUES (?1,?2,?3,?4,NULL,\'{}\',?5,?6,?7,?8)')
-    .bind('ADMIN', OWNER, name, email, hash, salt, ITERATIONS, now()).run();
+  await env.DB.prepare('INSERT INTO accounts (id, role, name, email, phone, details, pw_hash, pw_salt, pw_iter, created_at) VALUES (?1,?2,?3,?4,NULL,?9,?5,?6,?7,?8)')
+    .bind('ADMIN', OWNER, name, email, hash, salt, ITERATIONS, now(), JSON.stringify({ keyHash })).run();
   const acc = await accountById(env, 'ADMIN');
   return withSession(env, acc, { user: pub(acc) }, 201);
 }
@@ -323,6 +354,11 @@ async function teamAction(what, b, request, env, url) {
       env.DB.prepare('DELETE FROM sessions WHERE account_id = ?1').bind(target.account_id)]); // they log in again with the new role
     return json({ ok: true });
   }
+  if (what === 'reset') {
+    if (target.account_id === a.id) return json({ error: 'You can’t reset your own password here. Another admin of your company, or MizigoHub, can send you a reset link.' }, 400);
+    if (!(await allow(env, 'reset:' + a.company_id, 40, 24 * 3600))) return json({ error: 'You’ve made a lot of reset links today. Please try again tomorrow.' }, 429);
+    return json(await makeReset(env, target.account_id, a.id, url), 201);
+  }
   if (what === 'remove') {
     if (target.account_id === a.id) return json({ error: 'You can’t remove yourself. Another admin can.' }, 400);
     if (target.company_role === 'ADMIN' && admins <= 1) return json({ error: 'Your company needs at least one admin.' }, 400);
@@ -396,6 +432,57 @@ async function inviteFor(env, phone, email) {
   return env.DB.prepare('SELECT id FROM invites WHERE used_at IS NULL AND expires_at > ?3 AND ((?1 <> \'\' AND phone = ?1) OR (?2 <> \'\' AND email = ?2))').bind(phone, email, now()).first();
 }
 
+// ---------- password reset by one-time link ----------
+// The site can't send texts or emails yet, so a company admin or the owner makes the link and sends it themselves.
+async function makeReset(env, accountId, byId, url) {
+  const acc = await env.DB.prepare('SELECT id, name, email, phone FROM accounts WHERE id = ?1').bind(accountId).first();
+  const token = randomB64(32).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  // Only the newest link for a person works.
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM resets WHERE account_id = ?1 AND used_at IS NULL').bind(accountId),
+    env.DB.prepare('INSERT INTO resets (id, token_hash, account_id, made_by, expires_at, created_at) VALUES (?1,?2,?3,?4,?5,?6)')
+      .bind('RS-' + randomId(8), await sha256(token), accountId, byId, now() + RESET_SECONDS, now())]);
+  return { ok: true, link: url.origin + '/reset#' + token, expiresAt: now() + RESET_SECONDS, name: acc.name, email: acc.email || '', phone: acc.phone ? '0' + acc.phone : '' };
+}
+async function adminReset(b, request, env, url) {
+  const a = await sessionAccount(request, env);
+  if (!a || a.role !== OWNER) return json({ error: 'Only the platform owner can do this.' }, 403);
+  const acc = await env.DB.prepare('SELECT id, role FROM accounts WHERE id = ?1').bind(clean(b.id, 40)).first();
+  if (!acc || acc.role === OWNER) return json({ error: 'Account not found.' }, 404);
+  return json(await makeReset(env, acc.id, a.id, url), 201);
+}
+async function openReset(env, token) {
+  if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{20,80}$/.test(token)) return null;
+  return env.DB.prepare(`SELECT r.id AS reset_id, a.id, a.role, a.name, a.email, a.phone FROM resets r JOIN accounts a ON a.id = r.account_id
+    WHERE r.token_hash = ?1 AND r.used_at IS NULL AND r.expires_at > ?2`).bind(await sha256(token), now()).first();
+}
+const RESET_GONE = 'This reset link has expired or was already used. Ask your company admin, or MizigoHub, for a new one.';
+async function resetCheck(b, env, ip) {
+  if (!(await allow(env, 'resetip:' + ip, 30, 900))) return json({ error: 'Too many tries from this connection. Please wait 15 minutes.' }, 429);
+  const r = await openReset(env, b.token);
+  if (!r || r.role === OWNER) return json({ error: RESET_GONE }, 404);
+  return json({ name: r.name, contact: r.email || ('0' + r.phone) });
+}
+async function resetPassword(b, env, ip) {
+  if (!(await allow(env, 'resetip:' + ip, 30, 900))) return json({ error: 'Too many tries from this connection. Please wait 15 minutes.' }, 429);
+  const r = await openReset(env, b.token);
+  if (!r || r.role === OWNER) return json({ error: RESET_GONE }, 404);
+  const password = typeof b.password === 'string' ? b.password.normalize('NFKC') : '';
+  const weak = passwordProblem(password, { name: r.name, email: r.email || '', phone: r.phone || '' });
+  if (weak) return json({ error: weak, field: 'password' }, 400);
+  const salt = randomB64(16);
+  const hash = await hashPassword(password, salt, ITERATIONS);
+  // Use the link up first, so it can't be used twice.
+  const used = await env.DB.prepare('UPDATE resets SET used_at = ?1 WHERE id = ?2 AND used_at IS NULL').bind(now(), r.reset_id).run();
+  if (!used.meta || used.meta.changes !== 1) return json({ error: RESET_GONE }, 404);
+  await env.DB.batch([
+    env.DB.prepare('UPDATE accounts SET pw_hash = ?1, pw_salt = ?2, pw_iter = ?3, failed = 0, locked_until = 0 WHERE id = ?4').bind(hash, salt, ITERATIONS, r.id),
+    env.DB.prepare('DELETE FROM sessions WHERE account_id = ?1').bind(r.id)]); // logged out on every phone
+  const acc = await accountById(env, r.id);
+  if (!acc || isPaused(acc)) return json({ ok: true, paused: true });
+  return withSession(env, acc, { user: pub(acc) }, 200);
+}
+
 // ---------- sessions ----------
 async function withSession(env, acc, body, status) {
   const token = randomB64(32).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -439,6 +526,7 @@ async function allow(env, k, limit, windowSec, peek) {
 function pub(a) {
   let details = {};
   try { details = JSON.parse(a.details || '{}'); } catch (e) {}
+  delete details.keyHash; // server-only
   const u = { id: a.id, role: a.role, name: a.name, email: a.email || '', phone: a.phone ? '0' + a.phone : '', details, createdAt: a.created_at };
   if (a.company_id) u.company = { id: a.company_id, name: a.company_name, kind: a.company_kind, role: a.company_role, verified: !!a.company_verified, suspended: !!a.company_suspended };
   if (a.paused) u.paused = true;
