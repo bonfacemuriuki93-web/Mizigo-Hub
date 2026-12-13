@@ -1986,7 +1986,7 @@ VIEWS.fleet = function () {
   return `<div class="stack-l">
     <div class="row between"><div><h1 style="font-size:30px">${esc(co.name)}</h1><p class="mute">Manager: ${esc(co.manager)} · ${esc(co.phone)} · KRA PIN ${esc(co.kra || 'not added')}${co.brs ? ' · BRS ' + esc(co.brs) : ''}</p>${idLine(co, 'manager')}</div></div>
     ${alerts.map((b) => `<div class="note bad"><b>Breakdown:</b> ${esc((S.trucks.find((t) => t.id === b.truck) || {}).reg)} near ${esc(b.near)}, ${ago(b.at)}. <button class="btn danger sm" data-act="tab" data-tab="alerts">Handle it</button></div>`).join('')}
-    <div class="kpis">${kpi(trucks.length, 'Trucks')}${kpi(trucks.filter((t) => t.status === 'AVAILABLE' && !compliance(t).blocked).length, 'Awaiting cargo')}${kpi(trucks.filter((t) => t.status === 'ON_TRIP').length, 'On a trip')}${kpi(blocked, 'Blocked by documents')}</div>
+    <div class="kpis">${kpi(trucks.length, 'Trucks')}${kpi(trucks.filter((t) => t.status === 'AVAILABLE' && !compliance(t).blocked && !avBusy(t)).length, 'Awaiting cargo')}${kpi(trucks.filter((t) => t.status === 'ON_TRIP').length, 'On a trip')}${kpi(blocked, 'Blocked by documents')}</div>
     ${expiring ? `<p class="note warn">${expiring} truck(s) have documents expiring within 30 days. Renew early so they are not blocked.</p>` : ''}
     <section class="stack-m"><div class="row between"><h2>Trucks</h2><button class="btn dk sm" type="button" data-act="addtruck">+ Add a truck</button></div>
       <div class="list">${trucks.map((t) => truckCard(t, `<button class="btn ghost sm" data-act="docs" data-id="${t.id}">Update documents</button>`)).join('')}</div></section>
@@ -3455,6 +3455,220 @@ shipmentCard = function (sp, shipperView) {
   if (!t || !t.fee) return html;
   return html.replace('</h3>', `</h3><p class="xs" style="opacity:.85;margin:2px 0 0">🛡 ${t.name} protection: ${t.late_txt.charAt(0).toLowerCase() + t.late_txt.slice(1)}. ${t.cover}.</p>`);
 };
+
+// ================= TRUCK AVAILABILITY (review build) =================
+// 1. Each truck has an Available/Busy switch with an optional "back on" date. Busy trucks get no requests.
+// 2. A shipper's request goes to the nearest free truck, then the next nearest from other companies.
+//    If none can take it, the load goes on the open board and the shipper gets a WhatsApp when a truck frees up.
+// 3. After accepting, a company can say early that a truck can't make it. No penalty: the load goes back to the top of the board.
+const AV = { t: null };
+const avToday = () => isoDate(new Date());
+function avBusy(t) {
+  if (!t || !t.busy) return false;
+  if (t.busy.until && t.busy.until <= avToday()) { t.busy = null; return false; }
+  return true;
+}
+const avCan0 = canCarry;
+canCarry = function (t, mode) { return !avBusy(t) && avCan0(t, mode); };
+const avPill0 = statusPill;
+statusPill = function (t) {
+  if (t.status === 'AVAILABLE' && avBusy(t) && !t.suspended && !compliance(t).blocked) return pill('warn', 'Busy' + (t.busy.until ? ' · back on ' + niceDate(t.busy.until) : ''));
+  return avPill0(t);
+};
+const avOwnerKey = (t) => (t.owner === 'IND' ? 'IND:' + t.ownerId : t.owner);
+const avMine = (t) => ['FLEET', 'OWNER_OPERATOR'].includes(me().role) && myTrucks().some((x) => x.id === t.id);
+function avTripFor(t) { return S.shipments.find((x) => x.truck === t.id && isActive(x)); }
+const avCard0 = truckCard;
+truckCard = function (t, extra) {
+  let add = '';
+  if (avMine(t)) {
+    const sp = t.status === 'ON_TRIP' ? avTripFor(t) : null;
+    if (sp && sp.stage === 1 && !sp.hold) add = `<button class="btn ghost sm" type="button" data-av="cant" data-id="${sp.id}">Can't make it</button>`;
+    else if (t.status === 'AVAILABLE') add = avBusy(t)
+      ? `<button class="btn ghost sm" type="button" data-av="free" data-id="${t.id}" aria-pressed="false">Mark available</button>`
+      : `<button class="btn ghost sm" type="button" data-av="busy" data-id="${t.id}" aria-pressed="true">Mark busy</button>`;
+  }
+  return avCard0(t, add + (extra || ''));
+};
+function avBusyModal(t) {
+  modal(`<div class="stack-m"><div class="row between"><h2>Mark <span class="plate">${esc(t.reg)}</span> busy</h2><button class="btn ghost sm" data-act="close" aria-label="Close">✕</button></div>
+    <p class="small">While a truck is busy, shippers can't request it and it isn't offered loads. Use it for a service, a private job or a driver's day off.</p>
+    <div class="field"><label for="avUntil">Back on (optional)</label><input id="avUntil" type="date" min="${avToday()}"><span class="xs mute">On this date the truck is available again by itself. Leave it empty to switch it back yourself.</span></div>
+    <div class="row"><button class="btn pri" type="button" data-av="busyok" data-id="${t.id}">Mark busy</button><button class="btn ghost" type="button" data-act="close">Cancel</button></div></div>`);
+}
+
+// Booking: ask the nearest truck, then the next nearest from other companies, then the open board.
+const avBook0 = bookNow;
+bookNow = function () {
+  const b = bookState(), list = availableNear(b.type, b.from, b.mode, usesKpa(b.from, b.to), bSize());
+  const before = S.shipments[0];
+  avBook0();
+  const sp = S.shipments[0];
+  if (!sp || sp === before || !list.length) return;
+  clearTimeout(TX.findT);
+  const seen = new Set([avOwnerKey(list[0].t)]), chain = [list[0]];
+  list.slice(1).forEach((a) => { const k = avOwnerKey(a.t); if (chain.length < 3 && !seen.has(k)) { seen.add(k); chain.push(a); } });
+  sp.chain = chain.map((a) => ({ truck: a.t.id, dist: a.dist })); sp.chainAt = 0; sp.wantType = b.type;
+  save(); avAsk(sp);
+};
+function avAsk(sp) {
+  const c = sp.chain[sp.chainAt], t = S.trucks.find((x) => x.id === c.truck) || {}, prev = sp.chainAt ? S.trucks.find((x) => x.id === sp.chain[sp.chainAt - 1].truck) : null;
+  modal(`<div class="stack-m tx-find" aria-live="polite"><div class="tx-ring" aria-hidden="true">🚚</div><h2>${sp.chainAt ? 'Asking the next nearest truck' : 'Finding your truck'}</h2>
+    ${prev ? `<p class="note warn small">${esc(truckOwnerName(prev))} couldn't take it, so we passed your request on at the same price.</p>` : ''}
+    <p class="mute">Sending your request to <span class="plate">${esc(t.reg)}</span> from ${esc(truckOwnerName(t))}, ${c.dist} km from your pickup. They have 60 seconds to accept.</p>
+    <p class="xs mute">Truck ${sp.chainAt + 1} of ${sp.chain.length} we can ask${sp.chain.length > 1 ? ', each from a different company' : ''}. If none can take it, your load goes on the open board and your money comes back.</p>
+    <button type="button" class="linkbtn small" data-av="no" data-id="${sp.id}">Demo: this truck says no</button></div>`);
+  const at = sp.chainAt;
+  clearTimeout(AV.t);
+  AV.t = setTimeout(() => { if (document.getElementById('modal').classList.contains('hidden') || sp.chainAt !== at || sp.cancelled) return; avAccepted(sp); }, 4000);
+}
+function avAccepted(sp) {
+  const t = S.trucks.find((x) => x.id === sp.truck) || {}, d = S.drivers.find((x) => x.id === sp.driver), who = d ? d.name : truckOwnerName(t), dist = km(t.loc, sp.from);
+  modal(`<div class="stack-m"><div class="row between"><h2>✓ Truck accepted</h2><button class="btn ghost sm" data-act="close" aria-label="Close">✕</button></div>
+    <div class="match"><div class="avatar">${esc(initials(who))}<span>IPRS photo</span></div><div style="display:grid;gap:6px"><b>${esc(who)}</b>
+      <span><span class="plate">${esc(t.reg)}</span> <span class="xs">${esc(typeById(t.type || 'BOX10').name)} · ${esc(truckOwnerName(t))}</span></span>
+      <span class="small">${txStars(txRating('truck', t.id), 'Truck rating')}</span>
+      <span class="small">On the way to ${esc(pname(sp.from))}, arriving in <b>${txEta(dist)}</b>.</span></div></div>
+    <p class="small mute">Your money is in escrow. Follow the truck live under My shipments.</p>
+    <div class="row"><button class="btn pri" data-act="pass" data-id="${sp.id}">Show gate pass</button><button class="btn ghost" data-tx="trackit">Track the truck</button></div></div>`);
+}
+function avPostFrom(sp, type, why) {
+  const kind = CARGO_KINDS.find((k) => k.id === sp.kind) || {};
+  let p = S.posts.find((x) => x.status === 'BOOKED' && x.truck === sp.truck && x.from === sp.from && x.to === sp.to);
+  if (p) { p.status = 'OPEN'; p.truck = null; p.bookedBy = null; p.won = null; }
+  else p = { id: 'CG-' + Math.floor(300 + Math.random() * 699), title: kind.name || 'Cargo', kind: sp.kind, tons: sp.tons, from: sp.from, to: sp.to, offer: sp.price, type, cont: sp.cont, shipper: sp.shipper, agent: sp.agent || null, bids: [], pay: sp.pay, status: 'OPEN', truck: null, bookedBy: null };
+  Object.assign(p, { pricing: 'FIXED', offer: sp.price, bids: [], posted: Date.now(), back: { at: Date.now(), why }, waWatch: true, waSkip: sp.truck, waSent: null });
+  S.posts = [p].concat(S.posts.filter((x) => x !== p));
+  return p;
+}
+function avRelease(sp, t) {
+  if (sp.credit) sp.credit.status = 'VOID';
+  if (t) t.status = 'AVAILABLE';
+}
+function avSayNo(sp) {
+  const old = S.trucks.find((x) => x.id === sp.truck);
+  if (sp.chainAt + 1 < sp.chain.length) {
+    const c = sp.chain[sp.chainAt + 1], nt = S.trucks.find((x) => x.id === c.truck), drv = nt && driverOf(nt);
+    if (old) old.status = 'AVAILABLE';
+    nt.status = 'ON_TRIP'; sp.truck = nt.id; sp.driver = drv ? drv.id : null;
+    sp.log.push(truckOwnerName(old || {}) + ' couldn’t take it. Request passed to ' + nt.reg + ' (' + truckOwnerName(nt) + '), ' + c.dist + ' km from the pickup. Same price.');
+    sp.chainAt += 1; save(); return avAsk(sp);
+  }
+  sp.cancelled = { at: Date.now(), why: 'No truck free', none: true };
+  avRelease(sp, old);
+  const p = avPostFrom(sp, sp.wantType || (old || {}).type, 'No truck was free when you booked');
+  const sh = S.shippers.find((x) => x.id === sp.shipper) || {};
+  sp.log.push('No nearby truck could take it. Your money is refunded in full (simulated). The load is on the open board as ' + p.id + '.');
+  save(); render();
+  modal(`<div class="stack-m"><div class="row between"><h2>No truck is free right now</h2><button class="btn ghost sm" data-act="close" aria-label="Close">✕</button></div>
+    <p>Your load <b>${esc(p.id)}</b> is now at the top of the open board, where every verified truck owner can see it.</p>
+    <p class="note info small">We'll WhatsApp you${sh.phone ? ' on ' + esc(sh.phone) : ''} as soon as a truck near ${esc(pname(sp.from))} is free. Your money is back with you (simulated). You pay into escrow again only when a truck takes the load.</p>
+    <div class="row"><button class="btn pri" type="button" data-av="seepost">See my posted cargo</button><button class="btn ghost" type="button" data-act="close">Close</button></div></div>`);
+}
+function avCantModal(sp) {
+  const t = S.trucks.find((x) => x.id === sp.truck) || {}, sh = S.shippers.find((x) => x.id === sp.shipper) || {};
+  modal(`<div class="stack-m"><div class="row between"><h2>Can't make it?</h2><button class="btn ghost sm" data-act="close" aria-label="Close">✕</button></div>
+    <p><span class="plate">${esc(t.reg)}</span> is booked to collect from ${esc(pname(sp.from))} for ${esc(sh.name || 'the shipper')} (gate pass ${esc(sp.pass)}).</p>
+    <p class="note ok small">Telling us before loading carries no penalty: no fee, no strike and no effect on your rating. Telling us early lets the shipper get another truck fast.</p>
+    <p class="small">The load goes straight back to the top of the cargo board at the same price, and ${esc(sh.name || 'the shipper')} is told on WhatsApp.</p>
+    <div class="row"><button class="btn pri" type="button" data-av="cantok" data-id="${sp.id}">Release this load</button><button class="btn ghost" type="button" data-act="close">Keep the job</button></div></div>`);
+}
+function avCant(sp) {
+  const t = S.trucks.find((x) => x.id === sp.truck);
+  sp.cancelled = { at: Date.now(), why: 'Truck can’t make it', early: true, by: me().name };
+  avRelease(sp, t);
+  const p = avPostFrom(sp, (t || {}).type, (t ? t.reg + ' ' : '') + 'couldn’t make it');
+  sp.log.push(truckOwnerName(t || {}) + ' said early that ' + ((t || {}).reg || 'the truck') + ' can’t make it. No penalty. The load is back at the top of the board as ' + p.id + ', same price.');
+  sp.log.push('Shipper told on WhatsApp (simulated). Their money is refunded in full and they pay again when the next truck takes the load.');
+  save(); closeModal(); render();
+  toast('Released. ' + p.id + ' is back at the top of the board, and the shipper has been told on WhatsApp.');
+}
+
+// When a truck frees up near a load that is waiting, the shipper gets a WhatsApp (simulated).
+function avWatch() {
+  let sent = 0;
+  S.posts.filter((p) => p.status === 'OPEN' && p.waWatch && !p.waSent).forEach((p) => {
+    const a = availableNear(p.type, p.from, postMode(p), usesKpa(p.from, p.to, p.cont && p.cont.depot), 40).filter((x) => x.t.id !== p.waSkip && x.dist <= 150)[0];
+    if (!a) return;
+    p.waSent = { at: Date.now(), reg: a.t.reg, dist: a.dist }; sent += 1;
+    const sh = S.shippers.find((x) => x.id === p.shipper) || {};
+    toast('WhatsApp sent to ' + (sh.name || 'the shipper') + ': ' + a.t.reg + ' is free ' + a.dist + ' km from the pickup for ' + p.id + ' (simulated).');
+  });
+  if (sent) save();
+}
+const avRender0 = render;
+render = function () { avWatch(); avRender0(); };
+
+// Loads put back go first on the board, with a note on why.
+const avApply0 = bfApply;
+bfApply = function (posts) { const out = avApply0(posts); return out.filter((p) => p.back && p.status === 'OPEN').concat(out.filter((p) => !(p.back && p.status === 'OPEN'))); };
+const avRow0 = postRow;
+postRow = function (p, truckId) {
+  const html = avRow0(p, truckId);
+  if (!p.back || p.status !== 'OPEN') return html;
+  const k = '</div>\n    <div class="side">', i = html.indexOf(k);
+  const note = `<span class="small" style="color:var(--warn)">↑ Back on the board ${ago(p.back.at)}: ${esc(p.back.why)}. Same price, needs a truck now.</span>`;
+  return i < 0 ? html : html.slice(0, i) + note + html.slice(i);
+};
+const avMyPost0 = myPostCard;
+myPostCard = function (p) {
+  const html = avMyPost0(p);
+  if (p.status !== 'OPEN' || !p.waWatch) return html;
+  const line = p.waSent
+    ? `<span class="note ok small">WhatsApp sent ${ago(p.waSent.at)}: <span class="plate">${esc(p.waSent.reg)}</span> is free ${p.waSent.dist} km from your pickup.</span>`
+    : `<span class="small mute">On the open board. We'll WhatsApp you as soon as a truck near ${esc(pname(p.from))} is free.</span>`;
+  return html.replace(/<\/div>$/, line + '</div>');
+};
+
+// What the shipper sees on the shipment card when a request ends this way.
+const avShip0 = shipmentCard;
+shipmentCard = function (sp, shipperView) {
+  let html = avShip0(sp, shipperView);
+  if (!sp.cancelled || !(sp.cancelled.none || sp.cancelled.early)) return html;
+  const label = sp.cancelled.none ? 'No truck free · load on the open board' : 'Truck couldn’t make it · load back on the board';
+  html = html.replace(esc('Cancelled · dispute ' + (sp.dispute || '')), esc(label));
+  const note = `<p class="note warn small" style="color:var(--ink)">${esc(sp.log.slice(-2).join(' '))}</p>`;
+  return html.replace(/<p class="small mute">Your truck is on its way to the pickup\.[^<]*<\/p>/, note);
+};
+
+// With no free truck at all, offer the open board right on the price card.
+const avQuote0 = updateQuoteCard;
+updateQuoteCard = function () {
+  avQuote0();
+  const b = bookState(), box = document.getElementById('bQuote');
+  if (!box || b.from === b.to || !['SHIPPER'].includes(me().role)) return;
+  if (availableNear(b.type, b.from, b.mode, usesKpa(b.from, b.to), bSize())[0]) return;
+  const q = quote({ ...b, positionKm: 0 }); if (q.over) return;
+  const n = [...box.querySelectorAll('.note.warn')].find((x) => /free/.test(x.textContent));
+  const html = `<div class="note warn small stack-s" style="color:var(--ink)"><span>No ${esc(q.type.name)} is free near ${esc(pname(b.from))} right now. Busy trucks and trucks on trips can't take new requests.</span>
+    <span>Put your load on the open board at ${kes(q.total)}. We'll WhatsApp you as soon as a truck near your pickup is free, and you pay only when a truck takes it.</span>
+    <button class="btn pri sm" type="button" data-av="board">Put it on the open board</button></div>`;
+  if (n) n.outerHTML = html; else { const btn = box.querySelector('[data-act=bbook]'); if (btn) btn.insertAdjacentHTML('beforebegin', html); }
+};
+function avPostNow() {
+  const b = bookState(), q = quote({ ...b, positionKm: 0 }), kind = CARGO_KINDS.find((k) => k.id === b.kind) || {};
+  const p = { id: 'CG-' + Math.floor(300 + Math.random() * 699), title: kind.name || 'Cargo', kind: b.kind, tons: Number(b.tons), from: b.from, to: b.to, offer: q.total, type: b.type, cont: null, shipper: me().id, agent: null, pricing: 'FIXED', bids: [], pay: b.pay || 'MPESA', status: 'OPEN', truck: null, bookedBy: null, posted: Date.now(), back: { at: Date.now(), why: 'No truck was free when the shipper booked' }, waWatch: true, waSent: null };
+  S.posts.unshift(p); save(); go('post');
+  toast(p.id + ' is on the open board. We’ll WhatsApp you as soon as a truck near ' + pname(b.from) + ' is free.');
+}
+
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-av]'); if (!el) return;
+  const k = el.dataset.av, t = S.trucks.find((x) => x.id === el.dataset.id), sp = S.shipments.find((x) => x.id === el.dataset.id);
+  if (k === 'busy' && t) return avBusyModal(t);
+  if (k === 'busyok' && t) {
+    const v = (document.getElementById('avUntil') || {}).value || '';
+    if (v && v <= avToday()) return toast('Pick a date after today, or leave it empty.');
+    t.busy = { until: v || null, at: Date.now() }; save(); closeModal(); render();
+    return toast(t.reg + ' is busy' + (v ? ' until ' + niceDate(v) : '') + '. It won’t get requests until it’s available again.');
+  }
+  if (k === 'free' && t) { t.busy = null; save(); render(); return toast(t.reg + ' is available and can get requests again.'); }
+  if (k === 'no' && sp) { clearTimeout(AV.t); return avSayNo(sp); }
+  if (k === 'cant' && sp) return avCantModal(sp);
+  if (k === 'cantok' && sp && isActive(sp) && sp.stage === 1) return avCant(sp);
+  if (k === 'seepost') { closeModal(); return go('post'); }
+  if (k === 'board') return avPostNow();
+});
 
 // ================= START =================
 S = loadState();
