@@ -50,6 +50,8 @@ Real accounts have a **Bookings & M-Pesa** page (`/bookings`), run by `worker/mo
 
 Secrets on the Worker, all of type Secret: `DARAJA_CONSUMER_KEY`, `DARAJA_CONSUMER_SECRET`, `DARAJA_SHORTCODE`, `DARAJA_PASSKEY`, `DARAJA_B2C_SHORTCODE`, `DARAJA_INITIATOR_NAME`, `DARAJA_SECURITY_CREDENTIAL` and `DARAJA_CALLBACK_KEY` (a random string of at least 16 letters and numbers). Without them the page works but payments stay off. The site uses Safaricom's sandbox unless the plain variable `DARAJA_ENV` is `production`.
 
+Test site: a separate Worker, `mizigo-hub-test`, runs this code against its own empty database `mizigohub-test` (the `test` environment in `wrangler.jsonc`), so sandbox tests never touch real accounts. In Cloudflare it is connected to this repository with the deploy command `npx wrangler deploy --env test`, and it gets its own `OWNER_EMAIL`, `ADMIN_SETUP_KEY` and `DARAJA_*` secrets with Safaricom's sandbox values. Leave `DARAJA_ENV` unset there.
+
 Still to do before real money: refunds, automatic payout after 72 hours with no answer, sending withholding tax to KRA, and Safaricom's go-live approval for MizigoHub's own Paybill and payout shortcode.
 
 Settings in Cloudflare (never in this repository): the D1 database ID in `wrangler.jsonc`, and two secrets on the `mizigo-hub` Worker, `OWNER_EMAIL` and `ADMIN_SETUP_KEY` (at least 16 characters).

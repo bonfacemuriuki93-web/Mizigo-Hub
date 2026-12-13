@@ -20,5 +20,20 @@
   ],
   // Workers AI for the help assistant in the chat bubble (worker/assistant.js). Free daily allowance only.
   "ai": { "binding": "AI" },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Test site for M-Pesa sandbox tests: Worker "mizigo-hub-test", deployed with `npx wrangler deploy --env test`.
+  // It has its own empty database, so nothing done there touches real accounts. Its secrets are set on that Worker only.
+  "env": {
+    "test": {
+      "name": "mizigo-hub-test",
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "mizigohub-test",
+          "database_id": "e7de7a0d-5ce9-4b7d-ac75-b4ed06a224e7"
+        }
+      ],
+      "ai": { "binding": "AI" }
+    }
+  }
 }
