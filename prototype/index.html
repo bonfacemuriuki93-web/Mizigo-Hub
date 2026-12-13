@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://mizigohub.africa/og-image.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
 <style>
 /*
 VOICE: plain-spoken, practical, trustworthy — built for busy shippers, older truck owners and drivers on phones.
@@ -273,6 +273,18 @@ main.app{padding:24px 0 60px}
 @media (max-width:860px){.lp-nav{display:none}.lp-nums{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:30px}.lp-nums>div:nth-child(3){border-left:0}.lp-steps3{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:1000px){.road .lane .veh:nth-child(n+4){display:none}}
 @media (max-width:480px){.lp-top .logo small{display:none}.lp-cta .btn{flex:1 1 100%}}
+
+/* ---------- Quick wins (Dec 2026): language switch, pilot line, quote form, money protection ---------- */
+.lp-roadband{content-visibility:auto;contain-intrinsic-size:auto 440px}
+.lp-lang{min-height:38px;padding:6px 12px;border-radius:10px;border:1.5px solid rgba(255,255,255,.28);background:transparent;color:#fff;font-weight:700;font-size:14px;cursor:pointer}.lp-lang:hover{border-color:#FB923C}
+.lp-pilot{margin:22px auto 0;max-width:40em;color:#E2E8F0;font-size:15px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:10px 16px}.lp-pilot b{color:#FDBA74}
+.lp-quote .wrap{text-align:center}.lp-qform{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;max-width:880px;margin:30px auto 0;text-align:left;padding:22px;border-radius:20px;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.12)}
+.lp-qform label{color:#CBD5E1}.lp-qform .field{margin:0}.lp-qform .wide{grid-column:span 2}.lp-qform .full{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:8px}
+.lp-qform .lp-fine{margin:0;text-align:center}
+.lp-safe .lp-steps3 .ic{font-size:22px}.lp-safe .lp-fine{text-align:center;max-width:640px;margin-inline:auto}
+@media (max-width:860px){.lp-qform{grid-template-columns:minmax(0,1fr)}.lp-qform .wide{grid-column:auto}}
+@media (min-width:861px){.lp-cards{grid-template-columns:repeat(3,minmax(0,1fr));max-width:920px}}
+@media (max-width:480px){.lp-lang{padding:6px 9px;font-size:13px}}
 </style>
 </head>
 <body>
@@ -295,62 +307,85 @@ main.app{padding:24px 0 60px}
         <span class="mk"><svg width="30" height="30" viewBox="0 0 42 42" aria-hidden="true"><path class="a" d="M5 33 L12 10 L21 25"/><path class="b" d="M21 25 L30 10 L37 33"/><circle class="h" cx="21" cy="25" r="4.2"/></svg></span>
         <span><b class="wm">Mizigo<i>Hub</i></b><small>Where shippers &amp; transporters meet</small></span>
       </button>
-      <nav class="lp-nav" aria-label="Page"><a href="#lpHow">How it works</a><a href="#lpFleet">For transporters</a><a href="#lpNums">Numbers</a><a href="#lpContact">Contact us</a><a href="investor-demo.html">Investor demo</a></nav>
-      <div class="row" style="gap:8px"><button class="btn sm lp-ghost" type="button" data-act="openauth" data-mode="LOGIN">Log in</button><button class="btn pri sm" type="button" data-act="openauth" data-mode="SIGNUP">Get started</button></div>
+      <nav class="lp-nav" aria-label="Page"><a href="#lpHow" data-sw="Jinsi inavyofanya kazi">How it works</a><a href="#lpQuote" data-sw="Pata bei">Get a price</a><a href="#lpFleet" data-sw="Kwa wasafirishaji">For transporters</a><a href="#lpContact" data-sw="Wasiliana nasi">Contact us</a><a href="investor-demo.html">Investor demo</a></nav>
+      <div class="row" style="gap:8px"><button class="lp-lang" type="button" id="lpLang" lang="sw" aria-label="Badilisha lugha iwe Kiswahili">Kiswahili</button><button class="btn sm lp-ghost" type="button" data-act="openauth" data-mode="LOGIN" data-sw="Ingia">Log in</button><button class="btn pri sm" type="button" data-act="openauth" data-mode="SIGNUP" data-sw="Anza sasa">Get started</button></div>
   </div></header>
 
   <section class="lp-hero wrap">
-    <span class="kick"><i></i>Kenya &amp; East Africa</span>
-    <h1>Where shippers and transporters <em>meet.</em></h1>
-    <p class="lead">Got cargo? Post it in minutes. Got a truck? Fill it both ways and <em>never drive back empty.</em><strong>Every truck verified. Every shilling held safe until delivery.</strong></p>
+    <span class="kick"><i></i><span data-sw="Kenya na Afrika Mashariki">Kenya &amp; East Africa</span></span>
+    <h1 data-sw="Wenye mizigo na wenye malori <em>hukutana hapa.</em>">Where shippers and transporters <em>meet.</em></h1>
+    <p class="lead" data-sw="Una mzigo? Uweke kwa dakika chache. Una lori? Lijaze kwenda na kurudi, <em>usirudi tupu tena.</em><strong>Kila lori limethibitishwa. Kila shilingi inalindwa hadi mzigo ufike.</strong>">Got cargo? Post it in minutes. Got a truck? Fill it both ways and <em>never drive back empty.</em><strong>Every truck verified. Every shilling held safe until delivery.</strong></p>
     <div class="lp-cta">
-      <button class="btn pri lg" type="button" data-act="openauth" data-mode="SIGNUP" data-role="SHIPPER"><span aria-hidden="true">📦</span> I have cargo</button>
-      <button class="btn lp-out lg" type="button" data-act="openauth" data-mode="SIGNUP" data-role="FLEET"><span aria-hidden="true">🚚</span> I have trucks</button>
+      <button class="btn pri lg" type="button" data-act="openauth" data-mode="SIGNUP" data-role="SHIPPER"><span aria-hidden="true">📦</span> <span data-sw="Nina mzigo">I have cargo</span></button>
+      <button class="btn lp-out lg" type="button" data-act="openauth" data-mode="SIGNUP" data-role="FLEET"><span aria-hidden="true">🚚</span> <span data-sw="Nina malori">I have trucks</span></button>
     </div>
-    <ul class="lp-trust"><li>Verified trucks</li><li>Escrow payments</li><li>1 t pickups to 30 t trailers</li></ul>
+    <ul class="lp-trust"><li data-sw="Malori yaliyothibitishwa">Verified trucks</li><li data-sw="Malipo yanayolindwa (escrow)">Escrow payments</li><li data-sw="Pickup ya tani 1 hadi trela ya tani 30">1 t pickups to 30 t trailers</li></ul>
+    <p class="lp-pilot" data-sw="<b>Majaribio:</b> Nairobi ⇄ Mombasa kwanza, kisha Nakuru, Eldoret na Kisumu. Nafasi za malori waanzilishi ziko wazi sasa."><b>Pilot:</b> Nairobi ⇄ Mombasa first, then Nakuru, Eldoret and Kisumu. Founding truck places are open now.</p>
   </section>
 
   <section id="lpNums" class="lp-sec"><div class="wrap" id="lpStats"></div></section>
 
   <section id="lpHow" class="lp-sec"><div class="wrap">
-    <h2 class="lp-h2">Three steps. That's it.</h2>
+    <h2 class="lp-h2" data-sw="Hatua tatu tu.">Three steps. That's it.</h2>
     <div class="lp-steps3">
-      <div><span class="ic" aria-hidden="true">📦</span><b>Post</b><p>The shipper posts a load. Small loads get a fixed price, bigger ones get bids.</p></div>
-      <div><span class="ic" aria-hidden="true">🤝</span><b>Match</b><p>A verified transporter takes it. Truck and driver are checked at loading.</p></div>
-      <div><span class="ic" aria-hidden="true">✅</span><b>Deliver &amp; get paid</b><p>Money waits in escrow and is released on delivery.</p></div>
+      <div><span class="ic" aria-hidden="true">📦</span><b data-sw="Weka mzigo">Post</b><p data-sw="Mwenye mzigo anaweka mzigo. Mizigo midogo ina bei maalum, mikubwa inapata zabuni.">The shipper posts a load. Small loads get a fixed price, bigger ones get bids.</p></div>
+      <div><span class="ic" aria-hidden="true">🤝</span><b data-sw="Pata lori">Match</b><p data-sw="Msafirishaji aliyethibitishwa anauchukua. Lori na dereva hukaguliwa wakati wa kupakia.">A verified transporter takes it. Truck and driver are checked at loading.</p></div>
+      <div><span class="ic" aria-hidden="true">✅</span><b data-sw="Fikisha na ulipwe">Deliver &amp; get paid</b><p data-sw="Pesa inakaa kwenye escrow na inatolewa mzigo ukifika.">Money waits in escrow and is released on delivery.</p></div>
     </div></div></section>
 
+  <section id="lpQuote" class="lp-sec lp-quote"><div class="wrap">
+    <h2 class="lp-h2" data-sw="Pata bei ya mzigo wako">Get a price for your load</h2>
+    <p class="lp-sub" data-sw="Tuambie njia na ukubwa wa mzigo. Tutakujibu kwa WhatsApp na bei.">Tell us the route and the size. We reply on WhatsApp with a price.</p>
+    <form id="lpQForm" class="lp-qform" novalidate>
+      <div class="field"><label for="qFrom" data-sw="Kutoka">From</label><input id="qFrom" placeholder="Mombasa" autocomplete="off"></div>
+      <div class="field"><label for="qTo" data-sw="Kwenda">To</label><input id="qTo" placeholder="Nairobi" autocomplete="off"></div>
+      <div class="field"><label for="qSize" data-sw="Ukubwa wa lori">Truck size</label><select id="qSize"><option>1 to 3 t pickup</option><option>5 to 10 t truck</option><option>14 to 20 t truck</option><option>28 to 30 t trailer</option><option>40 ft container</option><option>20 ft container</option></select></div>
+      <div class="field wide"><label for="qWhat" data-sw="Unasafirisha nini?">What are you moving?</label><input id="qWhat" placeholder="e.g. 600 bags of cement" autocomplete="off"></div>
+      <div class="field"><label for="qWhen" data-sw="Lini?">When?</label><input id="qWhen" type="date"></div>
+      <div class="full"><p id="qErr" class="note bad hidden" style="margin:0"></p><button class="btn pri lg" type="submit" data-sw="Pata bei kwa WhatsApp">Get my price on WhatsApp</button><p class="lp-fine" data-sw="Hii inafungua WhatsApp ikiwa na maelezo yako. Hakuna kinachowekwa hadi ukubali bei.">This opens WhatsApp with your details filled in. Nothing is booked until you agree a price.</p></div>
+    </form>
+  </div></section>
+
   <section id="lpFleet" class="lp-sec lp-fleet"><div class="wrap">
-    <span class="kick"><i></i>Founding Transporters</span>
-    <h2 class="lp-h2">Is your truck going back loaded or empty?</h2>
-    <p class="lp-sub">We find it a paying load home before it leaves Nairobi.</p>
+    <span class="kick"><i></i><span data-sw="Wasafirishaji Waanzilishi">Founding Transporters</span></span>
+    <h2 class="lp-h2" data-sw="Lori lako linarudi na mzigo au tupu?">Is your truck going back loaded or empty?</h2>
+    <p class="lp-sub" data-sw="Tunalitafutia mzigo wa kulipa wa kurudi kabla halijaondoka Nairobi.">We find it a paying load home before it leaves Nairobi.</p>
     <div class="lp-perks">
-      <div><span class="ic" aria-hidden="true">0%</span><b>No commission for 6 months</b><p>The first 50 trucks carry every MizigoHub load fee-free for their first six months.</p></div>
-      <div><span class="ic" aria-hidden="true">↩️</span><b>First pick of return loads</b><p>When a load fits a founding truck's route home, you get the offer before anyone else.</p></div>
-      <div><span class="ic" aria-hidden="true">📲</span><b>Paid fast, on M-Pesa or bank</b><p>70% when the truck is loaded and the waybill photo is in. 30% within 24 hours of signed delivery.</p></div>
-      <div><span class="ic" aria-hidden="true">🛡️</span><b>Money in escrow first</b><p>The shipper pays before your truck loads, so you never chase an invoice.</p></div>
-      <div><span class="ic" aria-hidden="true">✅</span><b>Verified badge</b><p>Shippers see "Verified by MizigoHub" when they pick a transporter.</p></div>
-      <div><span class="ic" aria-hidden="true">🤝</span><b>KES 1,000 per referral</b><p>For each new vetted truck you bring that completes a first load.</p></div>
+      <div><span class="ic" aria-hidden="true">0%</span><b data-sw="Hakuna kamisheni kwa miezi 6">No commission for 6 months</b><p data-sw="Malori 50 ya kwanza yanabeba kila mzigo wa MizigoHub bila ada kwa miezi sita ya kwanza.">The first 50 trucks carry every MizigoHub load fee-free for their first six months.</p></div>
+      <div><span class="ic" aria-hidden="true">↩️</span><b data-sw="Nafasi ya kwanza kwa mizigo ya kurudi">First pick of return loads</b><p data-sw="Mzigo ukilingana na njia ya kurudi ya lori la mwanzilishi, unapewa ofa kabla ya mtu mwingine.">When a load fits a founding truck's route home, you get the offer before anyone else.</p></div>
+      <div><span class="ic" aria-hidden="true">📲</span><b data-sw="Malipo ya haraka, kwa M-Pesa au benki">Paid fast, on M-Pesa or bank</b><p data-sw="70% lori likipakiwa na picha ya waybill ikiingia. 30% ndani ya saa 24 baada ya mzigo kupokelewa na kusainiwa.">70% when the truck is loaded and the waybill photo is in. 30% within 24 hours of signed delivery.</p></div>
+      <div><span class="ic" aria-hidden="true">🛡️</span><b data-sw="Pesa kwanza kwenye escrow">Money in escrow first</b><p data-sw="Mwenye mzigo analipa kabla lori lako halijapakiwa, hivyo hufuatilii ankara.">The shipper pays before your truck loads, so you never chase an invoice.</p></div>
+      <div><span class="ic" aria-hidden="true">✅</span><b data-sw="Beji ya uthibitisho">Verified badge</b><p data-sw="Wenye mizigo wanaona &quot;Imethibitishwa na MizigoHub&quot; wanapochagua msafirishaji.">Shippers see "Verified by MizigoHub" when they pick a transporter.</p></div>
+      <div><span class="ic" aria-hidden="true">🤝</span><b data-sw="KES 1,000 kwa kila rufaa">KES 1,000 per referral</b><p data-sw="Kwa kila lori jipya lililokaguliwa unalolileta na likamaliza mzigo wake wa kwanza.">For each new vetted truck you bring that completes a first load.</p></div>
     </div>
-    <div class="lp-cta"><button class="btn pri lg" type="button" data-act="joinpilot">Register my truck</button><button class="btn lp-out lg" type="button" data-act="openauth" data-mode="SIGNUP" data-role="FLEET">Sign up as a logistics company</button></div>
-    <p class="lp-fine">Takes five minutes. Have your logbook, insurance, NTSA inspection and KRA PIN ready.</p>
+    <div class="lp-cta"><button class="btn pri lg" type="button" data-act="joinpilot" data-sw="Sajili lori langu">Register my truck</button><button class="btn lp-out lg" type="button" data-act="openauth" data-mode="SIGNUP" data-role="FLEET" data-sw="Jisajili kama kampuni ya usafirishaji">Sign up as a logistics company</button></div>
+    <p class="lp-fine" data-sw="Jiunge kwa dakika mbili kwa namba yako ya simu. Tunakagua kitambulisho, KRA PIN, logbook, bima na ukaguzi wa NTSA kabla ya mzigo wako wa kwanza.">Join in two minutes with your phone number. We check your ID, KRA PIN, logbook, insurance and NTSA inspection before your first load.</p>
+  </div></section>
+
+  <section id="lpSafe" class="lp-sec lp-safe"><div class="wrap">
+    <h2 class="lp-h2" data-sw="Jinsi pesa yako inavyolindwa">How your money is protected</h2>
+    <div class="lp-steps3">
+      <div><span class="ic" aria-hidden="true">🔒</span><b data-sw="Mwenye mzigo analipa kwanza">The shipper pays first</b><p data-sw="Malipo ya mwenye mzigo yanaingia kwenye escrow kabla lori halijapakiwa. Lori halitoki bila pesa kuwepo.">The shipper's payment goes into escrow before the truck loads. No truck leaves until the money is there.</p></div>
+      <div><span class="ic" aria-hidden="true">📲</span><b data-sw="Lori linalipwa mara mbili">The truck is paid in two parts</b><p data-sw="70% lori likipakiwa na picha ya waybill ikiingia. 30% ndani ya saa 24 baada ya mzigo kupokelewa na kusainiwa.">70% when the truck is loaded and the waybill photo is in. 30% within 24 hours of signed delivery.</p></div>
+      <div><span class="ic" aria-hidden="true">⚖️</span><b data-sw="Kitu kikienda vibaya">If something goes wrong</b><p data-sw="Lori au dereva akikosea, mwenye mzigo anarudishiwa pesa au anapewa lori jingine kwa bei ile ile, pamoja na 5% kwa muda uliopotea. Mwenye mzigo akikataa lori lililolingana na oda, mmiliki wa lori analipwa ada ya kughairi ya 20%.">If the truck or driver is at fault, the shipper gets a refund or a new truck at the same price, plus 5% for lost time. If the shipper turns away a truck that matched the booking, the truck owner gets a 20% cancellation fee.</p></div>
+    </div>
+    <p class="lp-fine" data-sw="Escrow itashikiliwa na benki au kampuni ya malipo yenye leseni nchini Kenya. Tutamtaja mshirika huyo hapa makubaliano yakisainiwa.">Escrow will be held by a licensed Kenyan bank or payment partner. We will name the partner here once the agreement is signed.</p>
   </div></section>
 
   <section id="lpContact" class="lp-sec lp-contact"><div class="wrap" style="text-align:center">
-    <h2 class="lp-h2">Contact us</h2>
-    <p class="mute">Questions about a load, your truck or a payment? Call, WhatsApp, email us, or use live chat.</p>
+    <h2 class="lp-h2" data-sw="Wasiliana nasi">Contact us</h2>
+    <p class="mute" data-sw="Una swali kuhusu mzigo, lori lako au malipo? Tupigie simu, tuandikie WhatsApp au barua pepe.">Questions about a load, your truck or a payment? Call, WhatsApp or email us.</p>
     <div class="lp-cards">
-      <a href="tel:+254732300366"><svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#0B192C"/><path d="M12.2 8.5h1.6c.4 0 .7.2.8.6l.9 3c.1.3 0 .7-.3.9l-1.4 1.1c.9 1.9 2.4 3.4 4.3 4.3l1.1-1.4c.2-.3.6-.4.9-.3l3 .9c.4.1.6.4.6.8v1.6c0 1-.8 1.8-1.8 1.8C15.6 22.8 9.2 16.4 9.2 10.3c0-1 .8-1.8 1.8-1.8z" fill="#fff"/></svg><span><b>Call us</b></span><i class="go" aria-hidden="true">›</i></a>
-      <a href="https://wa.me/254732300366" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#25D366"/><path d="M16 6.5a9.4 9.4 0 0 0-8.1 14.2L6.6 25.5l4.9-1.3A9.4 9.4 0 1 0 16 6.5z" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/><path d="M12.4 11.2c.3-.6.6-.6.9-.6h.7c.2 0 .5.1.6.4l.9 2.2c.1.2 0 .5-.1.7l-.6.8c-.1.2-.1.4 0 .6.5.9 1.2 1.7 2.1 2.3.4.3.8.5 1.2.7.2.1.4 0 .6-.1l.8-1c.2-.2.4-.2.6-.1l2.1 1c.3.1.4.3.4.6 0 .5-.2 1.2-.7 1.6-.6.5-1.4.7-2.2.5-1.6-.4-3.1-1.2-4.3-2.4-1.1-1-2-2.3-2.5-3.7-.3-.9-.1-1.9.5-2.6z" fill="#fff"/></svg><span><b>Chat on WhatsApp</b></span><i class="go" aria-hidden="true">›</i></a>
-      <a href="mailto:info@mizigohub.africa"><svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#EA580C"/><rect x="8" y="10.5" width="16" height="11" rx="1.6" fill="#fff"/><path d="M8.6 11.4 16 17l7.4-5.6" fill="none" stroke="#EA580C" stroke-width="1.6" stroke-linejoin="round"/></svg><span><b>Email us</b></span><i class="go" aria-hidden="true">›</i></a>
-      <button type="button" onclick="var b=document.getElementById('mzChatBox');if(b&amp;&amp;b.classList.contains('hidden'))document.getElementById('mzChatBtn').click()"><svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#2563EB"/><path d="M9 10.5c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2v7c0 1.1-.9 2-2 2h-6l-4 3.5V19.5h0c-1.1 0-2-.9-2-2z" fill="#fff"/><circle cx="12.6" cy="14" r="1.2" fill="#2563EB"/><circle cx="16" cy="14" r="1.2" fill="#2563EB"/><circle cx="19.4" cy="14" r="1.2" fill="#2563EB"/></svg><span><b>Live chat</b></span><i class="go" aria-hidden="true">›</i></button>
+      <a href="tel:+254732300366"><svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#0B192C"/><path d="M12.2 8.5h1.6c.4 0 .7.2.8.6l.9 3c.1.3 0 .7-.3.9l-1.4 1.1c.9 1.9 2.4 3.4 4.3 4.3l1.1-1.4c.2-.3.6-.4.9-.3l3 .9c.4.1.6.4.6.8v1.6c0 1-.8 1.8-1.8 1.8C15.6 22.8 9.2 16.4 9.2 10.3c0-1 .8-1.8 1.8-1.8z" fill="#fff"/></svg><span><b data-sw="Tupigie">Call us</b></span><i class="go" aria-hidden="true">›</i></a>
+      <a href="https://wa.me/254732300366" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#25D366"/><path d="M16 6.5a9.4 9.4 0 0 0-8.1 14.2L6.6 25.5l4.9-1.3A9.4 9.4 0 1 0 16 6.5z" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/><path d="M12.4 11.2c.3-.6.6-.6.9-.6h.7c.2 0 .5.1.6.4l.9 2.2c.1.2 0 .5-.1.7l-.6.8c-.1.2-.1.4 0 .6.5.9 1.2 1.7 2.1 2.3.4.3.8.5 1.2.7.2.1.4 0 .6-.1l.8-1c.2-.2.4-.2.6-.1l2.1 1c.3.1.4.3.4.6 0 .5-.2 1.2-.7 1.6-.6.5-1.4.7-2.2.5-1.6-.4-3.1-1.2-4.3-2.4-1.1-1-2-2.3-2.5-3.7-.3-.9-.1-1.9.5-2.6z" fill="#fff"/></svg><span><b data-sw="Tuandikie WhatsApp">Chat on WhatsApp</b></span><i class="go" aria-hidden="true">›</i></a>
+      <a href="mailto:info@mizigohub.africa"><svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#EA580C"/><rect x="8" y="10.5" width="16" height="11" rx="1.6" fill="#fff"/><path d="M8.6 11.4 16 17l7.4-5.6" fill="none" stroke="#EA580C" stroke-width="1.6" stroke-linejoin="round"/></svg><span><b data-sw="Tutumie barua pepe">Email us</b></span><i class="go" aria-hidden="true">›</i></a>
     </div>
   </div></section>
 
   <section class="lp-sec lp-end"><div class="wrap">
-    <h2 class="lp-h2">Ready to move?</h2>
-    <div class="lp-cta"><button class="btn pri lg" type="button" data-act="openauth" data-mode="SIGNUP">Get started free</button><button class="btn lp-out lg" type="button" data-act="joinpilot">Join the truck pilot</button></div>
-    <div class="lp-demo"><span>Or try the demo as</span><div class="demo-row" id="demoRow"></div></div>
+    <h2 class="lp-h2" data-sw="Tayari kusafirisha?">Ready to move?</h2>
+    <div class="lp-cta"><button class="btn pri lg" type="button" data-act="openauth" data-mode="SIGNUP" data-sw="Anza bure">Get started free</button><button class="btn lp-out lg" type="button" data-act="joinpilot" data-sw="Jiunge na majaribio ya malori">Join the truck pilot</button></div>
+    <div class="lp-demo"><span data-sw="Au jaribu demo kama">Or try the demo as</span><div class="demo-row" id="demoRow"></div></div>
   </div></section>
 
   <div class="lp-roadband">
@@ -360,18 +395,33 @@ main.app{padding:24px 0 60px}
   <footer><div class="wrap row between"><span><b style="color:#fff">MizigoHub</b> · Where shippers &amp; transporters meet · mizigohub.africa · <a href="tel:+254732300366" style="color:inherit">0732 300 366</a> · <a href="mailto:info@mizigohub.africa" style="color:inherit">info@mizigohub.africa</a></span><span><button type="button" class="linkbtn" data-act="textsize" style="color:#CBD5E1">A+ Larger text</button> · Demo build, sample data</span></div></footer>
 
   <div id="mzChat" class="mzchat">
-    <div id="mzChatBox" class="mzchat-box hidden" role="dialog" aria-label="Live chat with MizigoHub">
+    <div id="mzChatBox" class="mzchat-box hidden" role="dialog" aria-label="Message MizigoHub on WhatsApp">
       <div class="mzchat-hd"><svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#25D366"/><path d="M16 6.5a9.4 9.4 0 0 0-8.1 14.2L6.6 25.5l4.9-1.3A9.4 9.4 0 1 0 16 6.5z" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/><path d="M12.4 11.2c.3-.6.6-.6.9-.6h.7c.2 0 .5.1.6.4l.9 2.2c.1.2 0 .5-.1.7l-.6.8c-.1.2-.1.4 0 .6.5.9 1.2 1.7 2.1 2.3.4.3.8.5 1.2.7.2.1.4 0 .6-.1l.8-1c.2-.2.4-.2.6-.1l2.1 1c.3.1.4.3.4.6 0 .5-.2 1.2-.7 1.6-.6.5-1.4.7-2.2.5-1.6-.4-3.1-1.2-4.3-2.4-1.1-1-2-2.3-2.5-3.7-.3-.9-.1-1.9.5-2.6z" fill="#fff"/></svg><span><b>MizigoHub</b><small>Usually replies within minutes</small></span><button type="button" id="mzChatX" aria-label="Close chat">✕</button></div>
       <div class="mzchat-bd"><div class="mzchat-msg">Hello! 👋 How can we help you today? Ask about a load, your truck or a payment.</div></div>
       <form id="mzChatF" class="mzchat-ft"><input id="mzChatIn" placeholder="Type your message" aria-label="Your message" autocomplete="off"><button type="submit">Send</button></form>
       <p class="mzchat-note">Your message opens in WhatsApp so our team can answer you live.</p>
     </div>
-    <button type="button" id="mzChatBtn" class="mzchat-btn" aria-expanded="false"><svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#25D366"/><path d="M16 6.5a9.4 9.4 0 0 0-8.1 14.2L6.6 25.5l4.9-1.3A9.4 9.4 0 1 0 16 6.5z" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/><path d="M12.4 11.2c.3-.6.6-.6.9-.6h.7c.2 0 .5.1.6.4l.9 2.2c.1.2 0 .5-.1.7l-.6.8c-.1.2-.1.4 0 .6.5.9 1.2 1.7 2.1 2.3.4.3.8.5 1.2.7.2.1.4 0 .6-.1l.8-1c.2-.2.4-.2.6-.1l2.1 1c.3.1.4.3.4.6 0 .5-.2 1.2-.7 1.6-.6.5-1.4.7-2.2.5-1.6-.4-3.1-1.2-4.3-2.4-1.1-1-2-2.3-2.5-3.7-.3-.9-.1-1.9.5-2.6z" fill="#fff"/></svg><span>Live chat</span></button>
+    <button type="button" id="mzChatBtn" class="mzchat-btn" aria-expanded="false"><svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#25D366"/><path d="M16 6.5a9.4 9.4 0 0 0-8.1 14.2L6.6 25.5l4.9-1.3A9.4 9.4 0 1 0 16 6.5z" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/><path d="M12.4 11.2c.3-.6.6-.6.9-.6h.7c.2 0 .5.1.6.4l.9 2.2c.1.2 0 .5-.1.7l-.6.8c-.1.2-.1.4 0 .6.5.9 1.2 1.7 2.1 2.3.4.3.8.5 1.2.7.2.1.4 0 .6-.1l.8-1c.2-.2.4-.2.6-.1l2.1 1c.3.1.4.3.4.6 0 .5-.2 1.2-.7 1.6-.6.5-1.4.7-2.2.5-1.6-.4-3.1-1.2-4.3-2.4-1.1-1-2-2.3-2.5-3.7-.3-.9-.1-1.9.5-2.6z" fill="#fff"/></svg><span data-sw="Tuandikie WhatsApp">WhatsApp us</span></button>
   </div>
   <script>(function(){var b=document.getElementById('mzChatBtn'),x=document.getElementById('mzChatBox'),f=document.getElementById('mzChatF'),i=document.getElementById('mzChatIn');
   function t(o){x.classList.toggle('hidden',!o);b.setAttribute('aria-expanded',o?'true':'false');if(o)i.focus();}
   b.addEventListener('click',function(){t(x.classList.contains('hidden'));});document.getElementById('mzChatX').addEventListener('click',function(){t(false);});
   f.addEventListener('submit',function(e){e.preventDefault();var m=i.value.trim()||'Hello MizigoHub';window.open('https://wa.me/254732300366?text='+encodeURIComponent(m),'_blank','noopener');i.value='';t(false);});})();</script>
+  <script>(function(){
+  var L=document.getElementById('landing'),btn=document.getElementById('lpLang');
+  function setLang(sw){L.querySelectorAll('[data-sw]').forEach(function(el){if(el.dataset.en===undefined)el.dataset.en=el.innerHTML;el.innerHTML=sw?el.dataset.sw:el.dataset.en;});
+    document.documentElement.lang=sw?'sw':'en';btn.textContent=sw?'English':'Kiswahili';btn.lang=sw?'en':'sw';btn.setAttribute('aria-label',sw?'Switch the language to English':'Badilisha lugha iwe Kiswahili');
+    try{localStorage.setItem('mzLang',sw?'sw':'en');}catch(e){}}
+  btn.addEventListener('click',function(){setLang(document.documentElement.lang!=='sw');});
+  try{if(localStorage.getItem('mzLang')==='sw')setLang(true);}catch(e){}
+  var f=document.getElementById('lpQForm'),err=document.getElementById('qErr'),w=document.getElementById('qWhen');
+  try{w.min=new Date().toISOString().slice(0,10);}catch(e){}
+  f.addEventListener('submit',function(e){e.preventDefault();var g=function(id){return document.getElementById(id).value.trim();},sw=document.documentElement.lang==='sw';
+    if(!g('qFrom')||!g('qTo')){err.textContent=sw?'Tafadhali jaza Kutoka na Kwenda.':'Please fill in From and To.';err.classList.remove('hidden');return;}
+    err.classList.add('hidden');
+    var m=(sw?'Habari MizigoHub, naomba bei ya mzigo:':'Hello MizigoHub, I would like a price for a load:')+'\n'+(sw?'Kutoka: ':'From: ')+g('qFrom')+'\n'+(sw?'Kwenda: ':'To: ')+g('qTo')+'\n'+(sw?'Ukubwa wa lori: ':'Truck size: ')+g('qSize')+(g('qWhat')?'\n'+(sw?'Mzigo: ':'Cargo: ')+g('qWhat'):'')+(g('qWhen')?'\n'+(sw?'Tarehe: ':'Date: ')+g('qWhen'):'');
+    window.open('https://wa.me/254732300366?text='+encodeURIComponent(m),'_blank','noopener');});
+})();</script>
 
   <div id="authPanel" class="authwrap hidden" role="dialog" aria-modal="true" aria-label="Sign up or log in">
     <div class="auth stack-m">
@@ -390,13 +440,14 @@ main.app{padding:24px 0 60px}
         <div class="field"><label for="suName">Full name or company name</label><input id="suName" autocomplete="name" placeholder="e.g. Wanjiku Agro Supplies Ltd"></div>
         <div class="grid2">
           <div class="field"><label for="suPhone">Phone (M-Pesa / WhatsApp)</label><input id="suPhone" type="tel" inputmode="tel" placeholder="0712 345 678"></div>
-          <div class="field"><label for="suEmail">Email</label><input id="suEmail" type="email" autocomplete="email" required placeholder="orders@company.co.ke"></div>
+          <div class="field"><label for="suEmail">Email <span class="mute" style="font-weight:500">(optional)</span></label><input id="suEmail" type="email" autocomplete="email" placeholder="orders@company.co.ke"></div>
         </div>
         <div class="field hidden" id="suIdWrap"><label for="suIdNo">National ID number (yours, or the fleet manager's)</label><input id="suIdNo" inputmode="numeric" maxlength="8" placeholder="12345678"><p class="xs mute" style="margin-top:4px">Checked with IPRS. The name above must match your ID, M-Pesa line and, for owners, the KRA PIN.</p></div>
         <div class="field hidden" id="suKraWrap"><label for="suKra">KRA PIN (company or owner)</label><input id="suKra" placeholder="P051234567X" maxlength="11" style="text-transform:uppercase"><p class="xs mute" style="margin-top:4px">Checked with the KRA PIN checker. Every truck and trailer you add must be registered to this PIN on NTSA records, or come with a lease.</p></div>
         <div class="field" id="suCompanyWrap"><label for="suCompany">Your company</label><select id="suCompany"></select></div>
         <div class="field"><label for="suPin">Create a PIN or password</label><input id="suPin" type="password" placeholder="At least 4 characters"></div>
-        <label style="display:flex;gap:10px;align-items:flex-start;font-weight:500"><input id="suTerms" type="checkbox" style="width:22px;min-height:22px;margin-top:2px"> <span class="small">I agree to the MizigoHub Terms, including confidentiality and the 24-month non-circumvention clause.</span></label>
+        <p id="suLater" class="note info small" style="margin:0 0 12px">We ask for your ID, KRA PIN and truck papers before your first load, not now. The job contract you accept at your first booking includes the confidentiality and non-circumvention terms.</p>
+        <label style="display:flex;gap:10px;align-items:flex-start;font-weight:500"><input id="suTerms" type="checkbox" style="width:22px;min-height:22px;margin-top:2px"> <span class="small">I agree to the MizigoHub Terms and privacy notice.</span></label>
         <p id="suErr" class="note bad hidden" style="margin-top:10px"></p>
         <button class="btn pri block" type="submit" style="margin-top:14px">Create account</button>
       </form>
@@ -2465,8 +2516,8 @@ function syncAuth() {
   dbox.classList.toggle('hidden', !(dev && ui.authMode === 'SIGNUP'));
   document.getElementById('loginForm').classList.toggle('hidden', ui.authMode !== 'LOGIN' || sa);
   document.getElementById('suCompanyWrap').classList.toggle('hidden', role !== 'ACCOUNTANT');
-  document.getElementById('suKraWrap').classList.toggle('hidden', role !== 'FLEET' && role !== 'OWNER_OPERATOR');
-  document.getElementById('suIdWrap').classList.toggle('hidden', !['FLEET', 'OWNER_OPERATOR', 'DRIVER', 'ACCOUNTANT'].includes(role));
+  document.getElementById('suKraWrap').classList.add('hidden');
+  document.getElementById('suIdWrap').classList.toggle('hidden', role !== 'ACCOUNTANT');
   document.getElementById('suCompany').innerHTML = S.companies.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
   let box = document.getElementById('saBox');
   if (sa && !box) { box = document.createElement('div'); box.id = 'saBox'; box.className = 'note warn stack-s'; box.innerHTML = '<b>Demo mode:</b> the platform owner enters without a password.<br><button class="btn pri" type="button" data-act="demo" data-role="SUPER_ADMIN">Enter Super Admin</button><br><span class="tiny">In the live system this account needs a password, 2FA and an approved device.</span>'; document.getElementById('loginForm').after(box); }
@@ -2484,20 +2535,19 @@ function signup(e) {
   let msg = '';
   if (name.length < 2) msg = 'Please enter your name.';
   else if (digits(phone).length < 9) msg = 'Please enter a valid phone number, e.g. 0712 345 678.';
-  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) msg = 'Please enter a valid email address. We send receipts and document alerts there.';
-  else if (accountsFor(role).some((a) => a.email && a.email.toLowerCase() === email.toLowerCase())) msg = 'That email already has an account. Please log in.';
-  else if (['FLEET', 'OWNER_OPERATOR', 'DRIVER', 'ACCOUNTANT'].includes(role) && !/^\d{7,8}$/.test(v('suIdNo'))) msg = 'Enter the national ID number (7 or 8 digits).';
-  else if ((role === 'FLEET' || role === 'OWNER_OPERATOR') && !/^[AP]\d{9}[A-Z]$/.test(v('suKra').toUpperCase())) msg = 'Enter your KRA PIN: a letter, 9 digits and a letter, like P051234567X.';
+  else if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) msg = 'Please check the email address, or leave it empty.';
+  else if (email && accountsFor(role).some((a) => a.email && a.email.toLowerCase() === email.toLowerCase())) msg = 'That email already has an account. Please log in.';
+  else if (role === 'ACCOUNTANT' && !/^\d{7,8}$/.test(v('suIdNo'))) msg = 'Enter the national ID number (7 or 8 digits).';
   else if (pin.length < 4) msg = 'Your PIN or password needs at least 4 characters.';
   else if (!document.getElementById('suTerms').checked) msg = 'Please accept the Terms to continue.';
   else if (accountsFor(role).some((a) => digits(a.phone) === digits(phone))) msg = 'That phone number already has an account. Please log in.';
   err.textContent = msg; err.classList.toggle('hidden', !msg);
   if (msg) return;
   const id = uid(role.slice(0, 2));
-  const base = { id, name, phone, email, pin, kra: v('suKra').toUpperCase() || undefined };
+  const base = { id, name, phone, email: email || undefined, pin, kra: undefined };
   if (role === 'SHIPPER') S.shippers.unshift({ ...base, county: 'C-Nairobi', source: 'Signed up' });
-  if (role === 'FLEET') S.companies.push({ ...base, manager: name, mgrId: v('suIdNo'), mgrRole: 'Director (to confirm on BRS)', base: 'C-Nairobi' });
-  if (role === 'OWNER_OPERATOR') S.operators.push({ ...base, idNo: v('suIdNo') });
+  if (role === 'FLEET') S.companies.push({ ...base, manager: name, mgrId: '', mgrRole: 'Director (to confirm on BRS)', base: 'C-Nairobi' });
+  if (role === 'OWNER_OPERATOR') S.operators.push({ ...base, idNo: '' });
   if (role === 'DISPATCHER') S.dispatchers.push({ ...base, clients: [], earned: 0 });
   if (role === 'ACCOUNTANT') S.accountants.push({ ...base, idNo: v('suIdNo'), company: v('suCompany'), approved: false });
   save();
