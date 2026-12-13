@@ -6,18 +6,24 @@
 //   OWNER_EMAIL      secret: the one email allowed to become super admin
 //   ADMIN_SETUP_KEY  secret: a long key the owner makes up, used once on /owner-setup.html
 //
-// Companies: a logistics company (FLEET) or a shipper business (SHIPPER) signs up once, and the person who
-// registers it becomes its company admin. Only a company admin can add more users to that company, by making
-// a one-time invite link (48 hours). The invited person opens /join and sets their own password.
+// Companies: a logistics company (FLEET) or a shipper business (SHIPPER) signs up once, with its KRA PIN and BRS
+// registration number (each can be registered only once). The person who registers it becomes its company admin.
+// Only a company admin can add users to that company, by making a one-time invite link (48 hours); a fleet manager
+// can add drivers only. The invited person opens /join and sets their own password. Office staff join with an
+// email address, which can be locked to the company's own email domain; drivers may use a phone number.
 
 import { passwordProblem } from './password.js';
 
 const OPEN_ROLES = ['SHIPPER', 'FLEET', 'OWNER_OPERATOR', 'DISPATCHER']; // company staff join only by invite
 // What each company role can be, and which screens (app role) it opens.
 const CO_ROLES = {
-  FLEET: { ADMIN: 'FLEET', DISPATCH: 'FLEET', ACCOUNTANT: 'ACCOUNTANT', DRIVER: 'DRIVER' },
-  SHIPPER: { ADMIN: 'SHIPPER', STAFF: 'SHIPPER', FINANCE: 'SHIPPER' } // shipper staff all use the shipper screens for now
+  FLEET: { ADMIN: 'FLEET', MANAGER: 'FLEET', ACCOUNTANT: 'ACCOUNTANT', DRIVER: 'DRIVER' },
+  SHIPPER: { ADMIN: 'SHIPPER', STAFF: 'SHIPPER', FINANCE: 'SHIPPER' } // the page shows each shipper role only its own screens
 };
+const KRA_RE = /^P\d{9}[A-Z]$/; // a company KRA PIN: P, nine digits, a letter
+const REG_RE = /^[A-Z0-9][A-Z0-9/-]{3,29}$/; // BRS registration number, e.g. PVT-AB1C2D3E or CPR/2010/12345
+const DOMAIN_RE = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/;
+const FREE_MAIL = ['gmail.com', 'yahoo.com', 'outlook.com', 'hotmail.com', 'live.com', 'icloud.com', 'ymail.com', 'aol.com', 'proton.me', 'protonmail.com'];
 const INVITE_SECONDS = 48 * 3600;
 const RESET_SECONDS = 24 * 3600;
 const OWNER = 'SUPER_ADMIN';
@@ -55,9 +61,24 @@ const SCHEMA = [
     expires_at INTEGER NOT NULL, created_at INTEGER NOT NULL, used_at INTEGER)`,
   `CREATE INDEX IF NOT EXISTS resets_account ON resets(account_id)`
 ];
+// Columns added after the first release. Added once, if missing.
+const COMPANY_COLUMNS = { kra_pin: 'TEXT', reg_no: 'TEXT', email_domain: 'TEXT' };
+const AFTER_COLUMNS = [
+  `CREATE UNIQUE INDEX IF NOT EXISTS companies_kra ON companies(kra_pin)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS companies_reg ON companies(reg_no)`,
+  `UPDATE members SET company_role = 'MANAGER' WHERE company_role = 'DISPATCH'`, // the in-house dispatcher is now the fleet manager
+  `UPDATE invites SET company_role = 'MANAGER' WHERE company_role = 'DISPATCH'`
+];
+async function migrate(env) {
+  await env.DB.batch(SCHEMA.map((s) => env.DB.prepare(s)));
+  const have = new Set(((await env.DB.prepare(`SELECT name FROM pragma_table_info('companies')`).all()).results || []).map((r) => r.name));
+  for (const [col, type] of Object.entries(COMPANY_COLUMNS)) if (!have.has(col)) await env.DB.prepare('ALTER TABLE companies ADD COLUMN ' + col + ' ' + type).run();
+  await env.DB.batch(AFTER_COLUMNS.map((s) => env.DB.prepare(s)));
+}
 // An account with its company, if it has one. Used for login and for every logged-in request.
 const ACC = `SELECT a.*, m.company_id, m.company_role, c.name AS company_name, c.kind AS company_kind,
-  c.verified AS company_verified, c.suspended AS company_suspended, (p.account_id IS NOT NULL) AS paused
+  c.verified AS company_verified, c.suspended AS company_suspended, c.kra_pin AS company_kra, c.reg_no AS company_reg,
+  c.email_domain AS company_domain, (p.account_id IS NOT NULL) AS paused
   FROM accounts a LEFT JOIN members m ON m.account_id = a.id LEFT JOIN companies c ON c.id = m.company_id
   LEFT JOIN paused p ON p.account_id = a.id`;
 let schemaReady = false;
@@ -78,7 +99,7 @@ export default {
 async function api(request, env, url) {
   const path = url.pathname.replace(/\/+$/, '');
   if (!env.DB) return json({ error: 'Accounts aren’t switched on yet. Please try again later.' }, 503);
-  if (!schemaReady) { await env.DB.batch(SCHEMA.map((s) => env.DB.prepare(s))); schemaReady = true; }
+  if (!schemaReady) { await migrate(env); schemaReady = true; }
 
   if (request.method === 'GET') {
     if (path === '/api/me') { const a = await sessionAccount(request, env); return json({ user: a ? pub(a) : null }); }
@@ -127,6 +148,7 @@ async function signup(b, env, ip) {
   if (d.idNo) details.idNo = clean(d.idNo, 12);
   if (d.kra) details.kra = clean(d.kra, 11).toUpperCase();
   const coName = clean(b.company, 80);
+  const coKra = kraPin(b.companyKra), coReg = regNo(b.companyReg);
 
   if (role === 'ACCOUNTANT' || role === 'DRIVER') return json({ error: 'Company staff are added by their company admin. Ask your admin for an invite link.' }, 400);
   if (!OPEN_ROLES.includes(role)) return json({ error: 'Pick who you are from the list.' }, 400);
@@ -135,6 +157,8 @@ async function signup(b, env, ip) {
   const makeCo = (role === 'FLEET' || role === 'SHIPPER') && coName.length >= 2;
   const coKey = makeCo ? nameKey(coName) : '';
   if (makeCo && coKey.length < 2) return json({ error: 'Please enter your company name.', field: 'company' }, 400);
+  const coIdErr = makeCo ? companyIdProblem(coKra, coReg) : null;
+  if (coIdErr) return json(coIdErr, 400);
   // One contact is enough: a phone number or an email address. Whichever they gave is how they log in.
   if (!phone && !email) return json({ error: String(b.phone || '').trim() ? 'Please enter a valid phone number, like 0712 345 678, or an email address.' : 'Enter your phone number or your email address.' }, 400);
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return json({ error: 'Please enter a valid email address.' }, 400);
@@ -146,7 +170,7 @@ async function signup(b, env, ip) {
   const taken = await env.DB.prepare('SELECT email, phone FROM accounts WHERE (?1 <> \'\' AND phone = ?1) OR (?2 <> \'\' AND email = ?2)').bind(phone, email).first();
   if (taken) return json({ error: phone && taken.phone === phone ? 'That phone number already has an account. Please log in.' : 'That email already has an account. Please log in.' }, 409);
   if (await inviteFor(env, phone, email)) return json({ error: 'Your company has already invited you. Open the invite link your company admin sent you.' }, 409);
-  if (makeCo && await env.DB.prepare('SELECT id FROM companies WHERE name_key = ?1').bind(coKey).first()) return json({ error: 'A company with that name is already on MizigoHub. Ask its admin to add you.', field: 'company' }, 409);
+  if (makeCo) { const dup = await companyTaken(env, coKey, coKra, coReg); if (dup) return json(dup, 409); }
 
   const salt = randomB64(16);
   const hash = await hashPassword(password, salt, ITERATIONS);
@@ -155,12 +179,12 @@ async function signup(b, env, ip) {
   const steps = [env.DB.prepare('INSERT INTO accounts (id, role, name, email, phone, details, pw_hash, pw_salt, pw_iter, created_at) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)')
     .bind(id, role, name, email || null, phone || null, JSON.stringify(details), hash, salt, ITERATIONS, now())];
   if (makeCo) steps.push(
-    env.DB.prepare('INSERT INTO companies (id, name, name_key, kind, created_by, created_at) VALUES (?1,?2,?3,?4,?5,?6)').bind(coId, coName, coKey, role, id, now()),
+    env.DB.prepare('INSERT INTO companies (id, name, name_key, kind, created_by, created_at, kra_pin, reg_no) VALUES (?1,?2,?3,?4,?5,?6,?7,?8)').bind(coId, coName, coKey, role, id, now(), coKra, coReg),
     env.DB.prepare('INSERT INTO members (account_id, company_id, company_role, added_by, created_at) VALUES (?1,?2,\'ADMIN\',?1,?3)').bind(id, coId, now()));
   try {
     await env.DB.batch(steps); // all or nothing
   } catch (e) {
-    return json({ error: makeCo ? 'That phone number, email or company name is already on MizigoHub.' : 'That phone number or email already has an account. Please log in.' }, 409);
+    return json({ error: makeCo ? 'That phone number, email, company name, KRA PIN or registration number is already on MizigoHub.' : 'That phone number or email already has an account. Please log in.' }, 409);
   }
   const acc = await accountById(env, id);
   return withSession(env, acc, { user: pub(acc) }, 201);
@@ -265,7 +289,8 @@ async function adminCompanies(request, env) {
   const r = await env.DB.prepare(`SELECT c.*, (SELECT COUNT(*) FROM members m WHERE m.company_id = c.id) AS users,
     (SELECT group_concat(x.name, ', ') FROM members m JOIN accounts x ON x.id = m.account_id WHERE m.company_id = c.id AND m.company_role = 'ADMIN') AS admins
     FROM companies c ORDER BY c.created_at DESC LIMIT 500`).all();
-  return json({ companies: (r.results || []).map((c) => ({ id: c.id, name: c.name, kind: c.kind, verified: !!c.verified, suspended: !!c.suspended, users: c.users, admins: c.admins || '', createdAt: c.created_at })) });
+  return json({ companies: (r.results || []).map((c) => ({ id: c.id, name: c.name, kind: c.kind, verified: !!c.verified, suspended: !!c.suspended, users: c.users, admins: c.admins || '', createdAt: c.created_at,
+    kraPin: c.kra_pin || '', regNo: c.reg_no || '', emailDomain: c.email_domain || '' })) });
 }
 // The owner verifies or pauses a company, or pauses one account. A paused account or company can't log in.
 async function adminAction(what, b, request, env) {
@@ -275,6 +300,11 @@ async function adminAction(what, b, request, env) {
   if (what === 'company') {
     const set = { verify: 'verified = 1', unverify: 'verified = 0', suspend: 'suspended = 1', resume: 'suspended = 0' }[act];
     if (!set) return json({ error: 'Unknown action.' }, 400);
+    if (act === 'verify') {
+      // Companies are checked by registration and KRA PIN, not by a personal M-Pesa line.
+      const c = await env.DB.prepare('SELECT kra_pin, reg_no FROM companies WHERE id = ?1').bind(id).first();
+      if (c && (!c.kra_pin || !c.reg_no)) return json({ error: 'This company has no ' + (!c.kra_pin ? 'KRA PIN' : 'registration number') + ' yet. Its admin adds it in My team.' }, 400);
+    }
     const r = await env.DB.prepare('UPDATE companies SET ' + set + ' WHERE id = ?1').bind(id).run();
     if (!r.meta || !r.meta.changes) return json({ error: 'Company not found.' }, 404);
     if (act === 'suspend') await env.DB.prepare('DELETE FROM sessions WHERE account_id IN (SELECT account_id FROM members WHERE company_id = ?1)').bind(id).run();
@@ -291,31 +321,38 @@ async function adminAction(what, b, request, env) {
 }
 
 // ---------- company admin: the team ----------
-async function companyAdmin(request, env) {
+// A company admin manages everyone. A fleet manager may add drivers and see the drivers, nothing else.
+async function companyStaff(request, env) {
   const a = await sessionAccount(request, env);
   if (!a) return { error: json({ error: 'Please log in again.' }, 401) };
-  if (!a.company_id || a.company_role !== 'ADMIN') return { error: json({ error: 'Only your company admin can manage users.' }, 403) };
-  return { a };
+  if (a.company_id && a.company_role === 'ADMIN') return { a, admin: true };
+  if (a.company_id && a.company_kind === 'FLEET' && a.company_role === 'MANAGER') return { a, admin: false };
+  return { error: json({ error: 'Only your company admin can manage users.' }, 403) };
 }
 async function team(request, env) {
   const a = await sessionAccount(request, env);
   if (!a) return json({ error: 'Please log in again.' }, 401);
   if (!a.company_id) return json({ company: null, canCreate: a.role === 'FLEET' || a.role === 'SHIPPER' });
-  if (a.company_role !== 'ADMIN') return json({ error: 'Only your company admin can manage users.' }, 403);
+  const g = await companyStaff(request, env);
+  if (g.error) return g.error;
+  const only = g.admin ? null : 'DRIVER';
   const m = await env.DB.prepare(`SELECT x.id, x.name, x.email, x.phone, m.company_role, m.created_at FROM members m JOIN accounts x ON x.id = m.account_id
-    WHERE m.company_id = ?1 ORDER BY m.created_at`).bind(a.company_id).all();
-  const inv = await env.DB.prepare('SELECT id, name, phone, email, company_role, expires_at, created_at FROM invites WHERE company_id = ?1 AND used_at IS NULL AND expires_at > ?2 ORDER BY created_at DESC')
-    .bind(a.company_id, now()).all();
+    WHERE m.company_id = ?1 AND (?2 IS NULL OR m.company_role = ?2) ORDER BY m.created_at`).bind(a.company_id, only).all();
+  const inv = await env.DB.prepare(`SELECT id, name, phone, email, company_role, expires_at, created_at FROM invites
+    WHERE company_id = ?1 AND used_at IS NULL AND expires_at > ?2 AND (?3 IS NULL OR company_role = ?3) ORDER BY created_at DESC`)
+    .bind(a.company_id, now(), only).all();
+  const company = { id: a.company_id, name: a.company_name, kind: a.company_kind, verified: !!a.company_verified, emailDomain: a.company_domain || '' };
+  if (g.admin) Object.assign(company, { kraPin: a.company_kra || '', regNo: a.company_reg || '' }); // only the admin and the owner see these
   return json({
-    company: { id: a.company_id, name: a.company_name, kind: a.company_kind, verified: !!a.company_verified },
-    roles: Object.keys(CO_ROLES[a.company_kind] || {}),
+    company, admin: g.admin, myRole: a.company_role,
+    roles: g.admin ? Object.keys(CO_ROLES[a.company_kind] || {}) : ['DRIVER'],
     members: (m.results || []).map((x) => ({ id: x.id, name: x.name, email: x.email || '', phone: x.phone ? '0' + x.phone : '', role: x.company_role, since: x.created_at, you: x.id === a.id })),
     invites: (inv.results || []).map((x) => ({ id: x.id, name: x.name, email: x.email || '', phone: x.phone ? '0' + x.phone : '', role: x.company_role, expiresAt: x.expires_at }))
   });
 }
 async function teamAction(what, b, request, env, url) {
   if (what === 'company') return createCompany(b, request, env);
-  const g = await companyAdmin(request, env);
+  const g = await companyStaff(request, env);
   if (g.error) return g.error;
   const a = g.a, kindRoles = CO_ROLES[a.company_kind] || {};
   if (what === 'invite') {
@@ -324,7 +361,14 @@ async function teamAction(what, b, request, env, url) {
     const email = raw.includes('@') ? raw.toLowerCase() : '', phone = email ? '' : normPhone(raw);
     if (name.length < 2) return json({ error: 'Please enter the person’s name.' }, 400);
     if (!kindRoles[role]) return json({ error: 'Pick a role for this person.' }, 400);
-    if (!phone && !email) return json({ error: 'Enter their phone number, like 0712 345 678, or their email address.' }, 400);
+    if (!g.admin && role !== 'DRIVER') return json({ error: 'A fleet manager can add drivers only. Ask your company admin to add other staff.' }, 403);
+    if (role === 'DRIVER') {
+      if (!phone && !email) return json({ error: 'Enter the driver’s phone number, like 0712 345 678, or their email address.' }, 400);
+    } else {
+      // Office staff log in with an email address, usually their company email.
+      if (!email) return json({ error: 'Enter their email address. Office staff log in with their email.' }, 400);
+      if (a.company_domain && !email.endsWith('@' + a.company_domain)) return json({ error: 'Use their ' + a.company_domain + ' email address. Your company only allows company emails for office staff.' }, 400);
+    }
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return json({ error: 'Please check the email address.' }, 400);
     if (email && isOwnerEmail(env, email)) return json({ error: 'That email can’t be used for a new account.' }, 400);
     const taken = await env.DB.prepare('SELECT id FROM accounts WHERE (?1 <> \'\' AND phone = ?1) OR (?2 <> \'\' AND email = ?2)').bind(phone, email).first();
@@ -335,12 +379,14 @@ async function teamAction(what, b, request, env, url) {
     const id = 'IN-' + randomId(8);
     await env.DB.prepare('INSERT INTO invites (id, token_hash, company_id, company_role, name, phone, email, invited_by, expires_at, created_at) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)')
       .bind(id, await sha256(token), a.company_id, role, name, phone || null, email || null, a.id, now() + INVITE_SECONDS, now()).run();
-    return json({ ok: true, id, link: url.origin + '/join#' + token, expiresAt: now() + INVITE_SECONDS }, 201);
+    return json({ ok: true, id, link: url.origin + '/join#' + token, expiresAt: now() + INVITE_SECONDS, email, phone: phone ? '0' + phone : '' }, 201);
   }
   if (what === 'cancel') {
-    await env.DB.prepare('DELETE FROM invites WHERE id = ?1 AND company_id = ?2 AND used_at IS NULL').bind(clean(b.id, 40), a.company_id).run();
+    await env.DB.prepare('DELETE FROM invites WHERE id = ?1 AND company_id = ?2 AND used_at IS NULL AND (?3 = 1 OR company_role = \'DRIVER\')').bind(clean(b.id, 40), a.company_id, g.admin ? 1 : 0).run();
     return json({ ok: true });
   }
+  if (!g.admin) return json({ error: 'Only your company admin can do this.' }, 403);
+  if (what === 'settings') return companySettings(b, a, env);
   const target = await env.DB.prepare('SELECT m.account_id, m.company_role FROM members m WHERE m.account_id = ?1 AND m.company_id = ?2').bind(clean(b.id, 40), a.company_id).first();
   if (!target) return json({ error: 'That person isn’t in your company.' }, 404);
   const admins = (await env.DB.prepare('SELECT COUNT(*) AS n FROM members WHERE company_id = ?1 AND company_role = \'ADMIN\'').bind(a.company_id).first()).n;
@@ -371,22 +417,66 @@ async function teamAction(what, b, request, env, url) {
   }
   return json({ error: 'Not found.' }, 404);
 }
+// The admin locks office-staff emails to the company's domain, and adds a KRA PIN or registration number that is
+// still missing. Once saved, the PIN and registration number change only through MizigoHub.
+async function companySettings(b, a, env) {
+  const ups = [];
+  if ('emailDomain' in b) {
+    const d = String(b.emailDomain || '').trim().toLowerCase().replace(/^@/, '');
+    if (d && (!DOMAIN_RE.test(d) || d.length > 100)) return json({ error: 'Enter just the part after the @, like metromovers.co.ke.', field: 'emailDomain' }, 400);
+    if (d && FREE_MAIL.includes(d)) return json({ error: d + ' is a free email service, not your company’s own email. Enter your company’s domain, like metromovers.co.ke.', field: 'emailDomain' }, 400);
+    ups.push(env.DB.prepare('UPDATE companies SET email_domain = ?1 WHERE id = ?2').bind(d || null, a.company_id));
+  }
+  if (b.kraPin !== undefined && !a.company_kra) {
+    const k = kraPin(b.kraPin);
+    if (!KRA_RE.test(k)) return json({ error: 'Enter your company’s KRA PIN, like P051234567X. A company PIN starts with P.', field: 'kraPin' }, 400);
+    if (await env.DB.prepare('SELECT id FROM companies WHERE kra_pin = ?1').bind(k).first()) return json({ error: 'That KRA PIN is already registered to another company on MizigoHub. Please contact MizigoHub.', field: 'kraPin' }, 409);
+    ups.push(env.DB.prepare('UPDATE companies SET kra_pin = ?1 WHERE id = ?2 AND kra_pin IS NULL').bind(k, a.company_id));
+  }
+  if (b.regNo !== undefined && !a.company_reg) {
+    const r = regNo(b.regNo);
+    if (!REG_RE.test(r)) return json({ error: 'Enter the registration number on your BRS certificate, like PVT-AB1C2D3E.', field: 'regNo' }, 400);
+    if (await env.DB.prepare('SELECT id FROM companies WHERE reg_no = ?1').bind(r).first()) return json({ error: 'That registration number is already registered to another company on MizigoHub. Please contact MizigoHub.', field: 'regNo' }, 409);
+    ups.push(env.DB.prepare('UPDATE companies SET reg_no = ?1 WHERE id = ?2 AND reg_no IS NULL').bind(r, a.company_id));
+  }
+  if (!ups.length) return json({ error: 'Nothing to save.' }, 400);
+  try { await env.DB.batch(ups); } catch (e) { return json({ error: 'That KRA PIN or registration number is already on MizigoHub.' }, 409); }
+  return json({ ok: true });
+}
 // For a fleet or shipper account made before companies existed: register its company now.
 async function createCompany(b, request, env) {
   const a = await sessionAccount(request, env);
   if (!a) return json({ error: 'Please log in again.' }, 401);
   if (a.company_id) return json({ error: 'You already belong to a company.' }, 409);
   if (a.role !== 'FLEET' && a.role !== 'SHIPPER') return json({ error: 'Only a logistics company or a shipper business can register a company.' }, 403);
-  const coName = clean(b.company, 80), key = nameKey(coName);
+  const coName = clean(b.company, 80), key = nameKey(coName), k = kraPin(b.companyKra), r = regNo(b.companyReg);
   if (coName.length < 2 || key.length < 2) return json({ error: 'Please enter your company name.' }, 400);
-  if (await env.DB.prepare('SELECT id FROM companies WHERE name_key = ?1').bind(key).first()) return json({ error: 'A company with that name is already on MizigoHub. Ask its admin to add you.' }, 409);
+  const bad = companyIdProblem(k, r);
+  if (bad) return json(bad, 400);
+  const dup = await companyTaken(env, key, k, r);
+  if (dup) return json(dup, 409);
   const coId = 'CO-' + randomId(8);
   try {
     await env.DB.batch([
-      env.DB.prepare('INSERT INTO companies (id, name, name_key, kind, created_by, created_at) VALUES (?1,?2,?3,?4,?5,?6)').bind(coId, coName, key, a.role, a.id, now()),
+      env.DB.prepare('INSERT INTO companies (id, name, name_key, kind, created_by, created_at, kra_pin, reg_no) VALUES (?1,?2,?3,?4,?5,?6,?7,?8)').bind(coId, coName, key, a.role, a.id, now(), k, r),
       env.DB.prepare('INSERT INTO members (account_id, company_id, company_role, added_by, created_at) VALUES (?1,?2,\'ADMIN\',?1,?3)').bind(a.id, coId, now())]);
-  } catch (e) { return json({ error: 'A company with that name is already on MizigoHub.' }, 409); }
+  } catch (e) { return json({ error: 'A company with that name, KRA PIN or registration number is already on MizigoHub.' }, 409); }
   return json({ user: pub(await accountById(env, a.id)) }, 201);
+}
+function kraPin(v) { return String(v || '').toUpperCase().replace(/[\s-]+/g, '').slice(0, 20); }
+function regNo(v) { return String(v || '').toUpperCase().replace(/\s+/g, '').slice(0, 40); }
+function companyIdProblem(k, r) {
+  if (!KRA_RE.test(k)) return { error: 'Enter your company’s KRA PIN, like P051234567X. A company PIN starts with P.', field: 'companyKra' };
+  if (!REG_RE.test(r)) return { error: 'Enter the registration number on your BRS certificate, like PVT-AB1C2D3E.', field: 'companyReg' };
+  return null;
+}
+// One company per name, per KRA PIN and per registration number.
+async function companyTaken(env, key, k, r) {
+  const c = await env.DB.prepare('SELECT name_key, kra_pin, reg_no FROM companies WHERE name_key = ?1 OR kra_pin = ?2 OR reg_no = ?3 LIMIT 1').bind(key, k, r).first();
+  if (!c) return null;
+  if (c.kra_pin === k) return { error: 'A company with that KRA PIN is already on MizigoHub. Ask its admin to add you.', field: 'companyKra' };
+  if (c.reg_no === r) return { error: 'A company with that registration number is already on MizigoHub. Ask its admin to add you.', field: 'companyReg' };
+  return { error: 'A company with that name is already on MizigoHub. Ask its admin to add you.', field: 'company' };
 }
 
 // ---------- joining a company from an invite link ----------
@@ -529,6 +619,8 @@ function pub(a) {
   delete details.keyHash; // server-only
   const u = { id: a.id, role: a.role, name: a.name, email: a.email || '', phone: a.phone ? '0' + a.phone : '', details, createdAt: a.created_at };
   if (a.company_id) u.company = { id: a.company_id, name: a.company_name, kind: a.company_kind, role: a.company_role, verified: !!a.company_verified, suspended: !!a.company_suspended };
+  // The company's KRA PIN and BRS number go only to its admin.
+  if (a.company_id && a.company_role === 'ADMIN') { u.company.kraPin = a.company_kra || ''; u.company.regNo = a.company_reg || ''; }
   if (a.paused) u.paused = true;
   return u;
 }

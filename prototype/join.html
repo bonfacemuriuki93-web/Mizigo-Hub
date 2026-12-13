@@ -59,7 +59,7 @@ function passwordProblem(pw, who = {}) {
   return '';
 }
 const $ = (id) => document.getElementById(id);
-const LABEL = { ADMIN: 'company admin', DISPATCH: 'dispatcher', ACCOUNTANT: 'accountant', DRIVER: 'driver', STAFF: 'logistics officer', FINANCE: 'accountant' };
+const LABEL = { ADMIN: 'company admin', MANAGER: 'fleet manager', ACCOUNTANT: 'accountant', DRIVER: 'driver', STAFF: 'logistics officer', FINANCE: 'accountant' };
 let info = null;
 async function post(path, body) {
   const r = await fetch(path, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
