@@ -273,6 +273,7 @@ main.app{padding:24px 0 60px}
 @media (max-width:860px){.lp-nav{display:none}.lp-nums{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:30px}.lp-nums>div:nth-child(3){border-left:0}.lp-steps3{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:1000px){.road .lane .veh:nth-child(n+4){display:none}}
 @media (max-width:480px){.lp-top .logo small{display:none}.lp-cta .btn{flex:1 1 100%}}
+.pwmeter{height:6px;border-radius:3px;background:var(--line);margin-top:8px;overflow:hidden}.pwmeter span{display:block;height:100%;width:0;transition:width .2s,background .2s}
 </style>
 </head>
 <body>
@@ -395,7 +396,7 @@ main.app{padding:24px 0 60px}
         <div class="field hidden" id="suIdWrap"><label for="suIdNo">National ID number (yours, or the fleet manager's)</label><input id="suIdNo" inputmode="numeric" maxlength="8" placeholder="12345678"><p class="xs mute" style="margin-top:4px">Checked with IPRS. The name above must match your ID, M-Pesa line and, for owners, the KRA PIN.</p></div>
         <div class="field hidden" id="suKraWrap"><label for="suKra">KRA PIN (company or owner)</label><input id="suKra" placeholder="P051234567X" maxlength="11" style="text-transform:uppercase"><p class="xs mute" style="margin-top:4px">Checked with the KRA PIN checker. Every truck and trailer you add must be registered to this PIN on NTSA records, or come with a lease.</p></div>
         <div class="field" id="suCompanyWrap"><label for="suCompany">Your company</label><select id="suCompany"></select></div>
-        <div class="field"><label for="suPin">Create a PIN or password</label><input id="suPin" type="password" placeholder="At least 4 characters"></div>
+        <div class="field"><label for="suPin">Create a password</label><input id="suPin" type="password" autocomplete="new-password" placeholder="At least 10 characters"><div class="pwmeter" aria-hidden="true"><span id="suMeter"></span></div><p id="suPwHint" class="xs mute" style="margin-top:4px" aria-live="polite">At least 10 characters, with a capital letter, a small letter, a number and a symbol.</p></div>
         <label style="display:flex;gap:10px;align-items:flex-start;font-weight:500"><input id="suTerms" type="checkbox" style="width:22px;min-height:22px;margin-top:2px"> <span class="small">I agree to the MizigoHub Terms, including confidentiality and the 24-month non-circumvention clause.</span></label>
         <p id="suErr" class="note bad hidden" style="margin-top:10px"></p>
         <button class="btn pri block" type="submit" style="margin-top:14px">Create account</button>
@@ -403,22 +404,10 @@ main.app{padding:24px 0 60px}
 
       <form id="loginForm" class="hidden" novalidate>
         <div id="loginStep1">
-          <div class="field"><label for="liId">Phone or email</label><input id="liId" placeholder="0712 345 678"></div>
-          <div class="field"><label for="liPin">PIN or password</label><input id="liPin" type="password"></div>
-          <div class="field"><label for="liCh">Send my security code by</label><select id="liCh"><option>WhatsApp</option><option>SMS</option><option>Email</option></select></div>
+          <div class="field"><label for="liId">Phone or email</label><input id="liId" autocomplete="username" placeholder="0712 345 678"></div>
+          <div class="field"><label for="liPin">Password</label><input id="liPin" type="password" autocomplete="current-password"></div>
           <p id="liErr" class="note bad hidden"></p>
-          <button class="btn dk block" type="submit">Send security code</button>
-        </div>
-        <div id="loginStep2" class="hidden stack-s">
-          <p class="small">We sent a 6-digit code by <b id="liChName">WhatsApp</b> to <b id="liTarget"></b>.</p>
-          <p class="note ok small">Demo: your code is <b id="liDemoCode" class="mono"></b></p>
-          <div class="field"><label for="liOtp">Enter the 6-digit code</label><input id="liOtp" inputmode="numeric" maxlength="6" class="mono" style="text-align:center;font-size:22px;letter-spacing:.3em"></div>
-          <p id="liOtpErr" class="note bad hidden"></p>
-          <div class="row">
-            <button class="btn pri" type="button" data-act="verifyotp">Verify and log in</button>
-            <button class="btn ghost sm" type="button" data-act="resendotp">Resend code</button>
-            <button class="btn ghost sm" type="button" data-act="backlogin">Change</button>
-          </div>
+          <button class="btn dk block" type="submit">Log in</button>
         </div>
       </form>
 
@@ -764,7 +753,6 @@ function niceDate(s) { return s ? parseLocal(s).toLocaleDateString('en-KE', { da
 function kes(n) { return 'KES ' + Math.round(Number(n) || 0).toLocaleString('en-KE'); }
 function ago(ts) { const h = Math.round((Date.now() - ts) / 36e5); return h < 1 ? 'just now' : h < 24 ? h + ' h ago' : Math.round(h / 24) + ' d ago'; }
 function uid(p) { return p + '-' + Math.random().toString(36).slice(2, 7).toUpperCase(); }
-const OWNER_PHONE = '732300366';
 function digits(s) { return String(s || '').replace(/\D/g, '').slice(-9); }
 
 // ================= STATE (saved in this browser) =================
@@ -1462,7 +1450,7 @@ const TABS = {
   ACCOUNTANT: [['payouts', 'Payouts']],
   SUPER_ADMIN: [['overview', 'Overview'], ['leads', 'Pilot sign-ups'], ['trucks', 'Trucks & documents'], ['docreqs', 'Document requests'], ['shipments', 'Shipments'], ['payouts', 'Fleet payouts'], ['kra', 'Tax to KRA'], ['accounts', 'Accounts'], ['board', 'Cargo board'], ['alerts', 'Breakdowns'], ['disputes', 'Disputes']]
 };
-const ui = { tab: null, book: null, boardMode: 'ALL', truckFilter: 'ALL', deskPost: null, phoneDriver: null, otp: null, authMode: 'SIGNUP' };
+const ui = { tab: null, book: null, boardMode: 'ALL', truckFilter: 'ALL', deskPost: null, phoneDriver: null, owner: false, authMode: 'SIGNUP' };
 const me = () => S.session || {};
 function myTrucks() {
   const s = me();
@@ -1640,6 +1628,7 @@ function animateLanding() {
 
 // ================= SHELL =================
 function enter(session) {
+  if (session.role === 'SUPER_ADMIN' && !ui.owner) { S.session = null; save(); return; } // only after the server confirms the owner
   S.session = session; save();
   document.getElementById('toast').classList.add('hidden');
   document.getElementById('landing').classList.add('hidden'); document.getElementById('authPanel').classList.add('hidden');
@@ -1650,6 +1639,8 @@ function enter(session) {
   window.scrollTo(0, 0);
 }
 function logout() {
+  ui.owner = false;
+  fetch('/api/logout', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => {});
   S.session = null; save();
   document.getElementById('app').classList.add('hidden');
   document.getElementById('landing').classList.remove('hidden');
@@ -2353,7 +2344,8 @@ VIEWS.leads = function () {
 VIEWS.accounts = function () {
   const sec = (title, rows) => `<section class="card stack-s"><h3>${esc(title)} (${rows.length})</h3>${rows.join('') || '<p class="small mute">None.</p>'}</section>`;
   const row = (a, b) => `<div class="item" style="padding:10px 12px"><div class="main"><b>${a}</b><span class="small mute">${b}</span></div></div>`;
-  return `<div class="stack-m"><h1 style="font-size:30px">Accounts</h1><div class="grid2" style="align-items:start">
+  setTimeout(loadRealAccounts, 0);
+  return `<div class="stack-m"><h1 style="font-size:30px">Accounts</h1><section class="card stack-s" id="realAccts"><h3>Real accounts</h3><p class="small mute">Loading…</p></section><h2 style="font-size:20px">Demo accounts</h2><div class="grid2" style="align-items:start">
     ${sec('Shippers', S.shippers.map((x) => row(esc(x.name), esc(x.phone) + ' · ' + esc(x.email || '—') + ' · ' + S.shipments.filter((s) => s.shipper === x.id).length + ' booking(s) · ' + esc(x.source))))}
     ${sec('Logistics companies', S.companies.map((x) => row(esc(x.name), idLine(x, 'manager') + '<br>' + esc(x.manager) + ' · ' + esc(x.phone) + ' · KRA PIN ' + esc(x.kra || 'missing') + (x.brs ? ' · BRS ' + esc(x.brs) : '') + ' · ' + S.trucks.filter((t) => t.owner === x.id).length + ' trucks')))}
     ${sec('Owner-operators', S.operators.map((x) => row(esc(x.name), idLine(x, 'owner') + '<br>' + esc(x.phone) + ' · KRA PIN ' + esc(x.kra || 'missing') + ' · ' + S.trucks.filter((t) => t.ownerId === x.id).length + ' truck(s)')))}
@@ -2463,91 +2455,137 @@ function syncAuth() {
   let dbox = document.getElementById('drvBox');
   if (!dbox) { dbox = document.createElement('div'); dbox.id = 'drvBox'; dbox.className = 'note info stack-s'; dbox.innerHTML = '<b>Drivers don\u2019t sign up.</b><span class="small">Drivers are employees of their fleet. The fleet manager adds each driver under the company, checks their ID, licence and Good Conduct, pairs them with a truck and gives them a 4-digit code for that truck\u2019s device. Owner-operators who drive their own truck sign up as Owner-operator.</span><button class="btn pri" type="button" data-act="demo" data-role="DRIVER">Open the truck device demo</button>'; document.getElementById('signupForm').before(dbox); }
   dbox.classList.toggle('hidden', !(dev && ui.authMode === 'SIGNUP'));
-  document.getElementById('loginForm').classList.toggle('hidden', ui.authMode !== 'LOGIN' || sa);
+  document.getElementById('loginForm').classList.toggle('hidden', ui.authMode !== 'LOGIN');
+  document.getElementById('roleSel').closest('.field').classList.toggle('hidden', ui.authMode === 'LOGIN');
   document.getElementById('suCompanyWrap').classList.toggle('hidden', role !== 'ACCOUNTANT');
   document.getElementById('suKraWrap').classList.toggle('hidden', role !== 'FLEET' && role !== 'OWNER_OPERATOR');
   document.getElementById('suIdWrap').classList.toggle('hidden', !['FLEET', 'OWNER_OPERATOR', 'DRIVER', 'ACCOUNTANT'].includes(role));
   document.getElementById('suCompany').innerHTML = S.companies.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
-  let box = document.getElementById('saBox');
-  if (sa && !box) { box = document.createElement('div'); box.id = 'saBox'; box.className = 'note warn stack-s'; box.innerHTML = '<b>Demo mode:</b> the platform owner enters without a password.<br><button class="btn pri" type="button" data-act="demo" data-role="SUPER_ADMIN">Enter Super Admin</button><br><span class="tiny">In the live system this account needs a password, 2FA and an approved device.</span>'; document.getElementById('loginForm').after(box); }
-  if (box) box.classList.toggle('hidden', !sa);
 }
 function accountsFor(role) {
   return { SHIPPER: S.shippers, FLEET: S.companies, OWNER_OPERATOR: S.operators, DRIVER: S.drivers, DISPATCHER: S.dispatchers, ACCOUNTANT: S.accountants }[role] || [];
 }
-function signup(e) {
+// ---- Real accounts ----
+// The server (worker/index.js) stores accounts and checks passwords. Passwords never stay in this browser.
+// Everything else in the app (loads, trucks, payments) is still demo data kept in this browser.
+async function api(path, body) {
+  let r;
+  try {
+    r = await fetch(path, body === undefined ? { credentials: 'same-origin' } : { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  } catch (x) { throw new Error('We couldn’t reach MizigoHub. Check your connection and try again.'); }
+  let data = {};
+  try { data = await r.json(); } catch (x) {}
+  if (!r.ok) throw new Error(data.error || 'We couldn’t reach MizigoHub. Please try again.');
+  return data;
+}
+// Same rule as worker/password.js. Keep the two the same; the server's copy is the one that counts.
+const PW_COMMON = ['password', 'passw0rd', 'p@ssword', 'qwerty', 'qwertyuiop', 'asdfgh', 'zxcvbn', 'letmein', 'welcome', 'admin', 'administrator', 'iloveyou', 'monkey', 'dragon', 'football', 'baseball', 'sunshine', 'princess', 'superman', 'batman', 'trustno1', 'freedom', 'whatever', 'computer', 'internet', 'changeme', 'secret', 'master', 'shadow', 'blessed', 'jesus', 'kenya', 'nairobi', 'mombasa', 'safaricom', 'mpesa', 'mizigo', 'mizigohub', 'abc123', 'abcdef', '123456', '654321', '111111', '000000', '987654', '121212', '123123'];
+function passwordProblem(pw, who = {}) {
+  const min = who.min || 10;
+  if (typeof pw !== 'string' || pw.length < min) return 'Use at least ' + min + ' characters.';
+  if (pw.length > 128) return 'Use 128 characters or fewer.';
+  if (!/[a-z]/.test(pw)) return 'Add at least one small letter (a to z).';
+  if (!/[A-Z]/.test(pw)) return 'Add at least one capital letter (A to Z).';
+  if (!/[0-9]/.test(pw)) return 'Add at least one number.';
+  if (!/[^A-Za-z0-9]/.test(pw)) return 'Add at least one symbol, like ! # @ or ?';
+  if (/(.)\1{3,}/.test(pw)) return 'Avoid repeating the same character four or more times.';
+  const low = pw.toLowerCase();
+  const letters = low.replace(/[^a-z]/g, '');
+  if (PW_COMMON.some((w) => low.includes(w) || letters === w)) return 'That password is too easy to guess. Avoid common words like "password" or "123456".';
+  const parts = [];
+  String(who.name || '').toLowerCase().split(/[^a-z0-9]+/).forEach((p) => { if (p.length >= 4) parts.push(p); });
+  const local = String(who.email || '').toLowerCase().split('@')[0];
+  if (local.length >= 4) parts.push(local);
+  if (parts.some((p) => low.includes(p))) return 'Don’t use your name or email in your password.';
+  const ph = String(who.phone || '').replace(/\D/g, '').slice(-9);
+  if (ph.length >= 6 && pw.replace(/\D/g, '').includes(ph.slice(-6))) return 'Don’t use your phone number in your password.';
+  return '';
+}
+const PW_HINT = 'At least 10 characters, with a capital letter, a small letter, a number and a symbol.';
+function pwMeter() {
+  const v = (id) => document.getElementById(id).value.trim();
+  const pw = document.getElementById('suPin').value;
+  const prob = pw ? passwordProblem(pw, { name: v('suName'), email: v('suEmail'), phone: v('suPhone') }) : '';
+  const score = [pw.length >= 10, /[a-z]/.test(pw), /[A-Z]/.test(pw), /[0-9]/.test(pw), /[^A-Za-z0-9]/.test(pw), pw.length >= 14].filter(Boolean).length;
+  const bar = document.getElementById('suMeter');
+  bar.style.width = (pw ? Math.max(10, Math.round(score / 6 * 100)) : 0) + '%';
+  bar.style.background = !pw ? '' : prob ? (score >= 4 ? 'var(--warn)' : 'var(--bad)') : 'var(--ok)';
+  const hint = document.getElementById('suPwHint');
+  hint.textContent = !pw ? PW_HINT : prob || (pw.length >= 14 ? 'Strong password.' : 'Good password. A longer one is even stronger.');
+  hint.style.color = !pw ? '' : prob ? 'var(--bad)' : 'var(--ok)';
+}
+// Keep a profile for a real account in this browser's demo data, so the app's screens work for it.
+function addLocalProfile(u) {
+  const list = accountsFor(u.role);
+  if (!list.length && !['SHIPPER', 'FLEET', 'OWNER_OPERATOR', 'DISPATCHER', 'ACCOUNTANT'].includes(u.role)) return;
+  if (list.some((a) => a.id === u.id)) return;
+  const d = u.details || {};
+  const base = { id: u.id, name: u.name, phone: u.phone, email: u.email || undefined, kra: d.kra || undefined };
+  if (u.role === 'SHIPPER') S.shippers.unshift({ ...base, county: 'C-Nairobi', source: 'Signed up' });
+  if (u.role === 'FLEET') S.companies.push({ ...base, manager: u.name, mgrId: d.idNo, mgrRole: 'Director (to confirm on BRS)', base: 'C-Nairobi' });
+  if (u.role === 'OWNER_OPERATOR') S.operators.push({ ...base, idNo: d.idNo });
+  if (u.role === 'DISPATCHER') S.dispatchers.push({ ...base, clients: [], earned: 0 });
+  if (u.role === 'ACCOUNTANT') S.accountants.push({ ...base, idNo: d.idNo, company: d.company, approved: false });
+  save();
+}
+async function signup(e) {
   e.preventDefault();
   const role = document.getElementById('roleSel').value;
   const v = (id) => document.getElementById(id).value.trim();
   const err = document.getElementById('suErr');
-  const name = v('suName'), phone = v('suPhone'), email = v('suEmail'), pin = v('suPin');
+  const name = v('suName'), phone = v('suPhone'), email = v('suEmail'), pw = document.getElementById('suPin').value;
+  const needId = ['FLEET', 'OWNER_OPERATOR', 'ACCOUNTANT'].includes(role), needKra = role === 'FLEET' || role === 'OWNER_OPERATOR';
   let msg = '';
   if (name.length < 2) msg = 'Please enter your name.';
   else if (digits(phone).length < 9) msg = 'Please enter a valid phone number, e.g. 0712 345 678.';
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) msg = 'Please enter a valid email address. We send receipts and document alerts there.';
-  else if (accountsFor(role).some((a) => a.email && a.email.toLowerCase() === email.toLowerCase())) msg = 'That email already has an account. Please log in.';
-  else if (['FLEET', 'OWNER_OPERATOR', 'DRIVER', 'ACCOUNTANT'].includes(role) && !/^\d{7,8}$/.test(v('suIdNo'))) msg = 'Enter the national ID number (7 or 8 digits).';
-  else if ((role === 'FLEET' || role === 'OWNER_OPERATOR') && !/^[AP]\d{9}[A-Z]$/.test(v('suKra').toUpperCase())) msg = 'Enter your KRA PIN: a letter, 9 digits and a letter, like P051234567X.';
-  else if (pin.length < 4) msg = 'Your PIN or password needs at least 4 characters.';
-  else if (!document.getElementById('suTerms').checked) msg = 'Please accept the Terms to continue.';
-  else if (accountsFor(role).some((a) => digits(a.phone) === digits(phone))) msg = 'That phone number already has an account. Please log in.';
+  else if (needId && !/^\d{7,8}$/.test(v('suIdNo'))) msg = 'Enter the national ID number (7 or 8 digits).';
+  else if (needKra && !/^[AP]\d{9}[A-Z]$/.test(v('suKra').toUpperCase())) msg = 'Enter your KRA PIN: a letter, 9 digits and a letter, like P051234567X.';
+  else msg = passwordProblem(pw, { name, email, phone });
+  if (!msg && !document.getElementById('suTerms').checked) msg = 'Please accept the Terms to continue.';
   err.textContent = msg; err.classList.toggle('hidden', !msg);
   if (msg) return;
-  const id = uid(role.slice(0, 2));
-  const base = { id, name, phone, email, pin, kra: v('suKra').toUpperCase() || undefined };
-  if (role === 'SHIPPER') S.shippers.unshift({ ...base, county: 'C-Nairobi', source: 'Signed up' });
-  if (role === 'FLEET') S.companies.push({ ...base, manager: name, mgrId: v('suIdNo'), mgrRole: 'Director (to confirm on BRS)', base: 'C-Nairobi' });
-  if (role === 'OWNER_OPERATOR') S.operators.push({ ...base, idNo: v('suIdNo') });
-  if (role === 'DISPATCHER') S.dispatchers.push({ ...base, clients: [], earned: 0 });
-  if (role === 'ACCOUNTANT') S.accountants.push({ ...base, idNo: v('suIdNo'), company: v('suCompany'), approved: false });
-  save();
-  enter({ role, id, name });
-  toast('Welcome to MizigoHub, ' + name + '!');
+  const btn = e.target.querySelector('button[type="submit"]'); btn.disabled = true;
+  let res;
+  try {
+    res = await api('/api/signup', { role, name, phone, email, password: pw, terms: true, details: { idNo: needId ? v('suIdNo') : '', kra: needKra ? v('suKra').toUpperCase() : '', company: role === 'ACCOUNTANT' ? v('suCompany') : '' } });
+  } catch (x) { err.textContent = x.message; err.classList.remove('hidden'); btn.disabled = false; return; }
+  btn.disabled = false;
+  document.getElementById('suPin').value = ''; pwMeter();
+  const u = res.user;
+  ui.owner = false; addLocalProfile(u);
+  enter({ role: u.role, id: u.id, name: u.name });
+  toast('Welcome to MizigoHub, ' + u.name + '!');
 }
-function login(e) {
+async function login(e) {
   e.preventDefault();
-  if (ui.otp) return verifyOtp();
-  const idv = document.getElementById('liId').value.trim(), pin = document.getElementById('liPin').value;
-  // Platform owner: the super admin logs in with the owner's number, whatever role is picked.
-  const owner = !idv.includes('@') && digits(idv) === OWNER_PHONE;
-  const role = owner ? 'SUPER_ADMIN' : document.getElementById('roleSel').value;
-  const acc = owner ? { id: 'ADMIN', name: 'Platform owner' } : accountsFor(role).find((a) => (digits(a.phone) && digits(a.phone) === digits(idv)) || (a.email && a.email.toLowerCase() === idv.toLowerCase()));
+  const idv = document.getElementById('liId').value.trim(), pw = document.getElementById('liPin').value;
   const err = document.getElementById('liErr');
-  let msg = '';
-  if (!acc) msg = 'No ' + ROLES[role].label.toLowerCase() + ' account uses that phone or email. Check the role above, sign up, or use Quick demo.';
-  else if (acc.pin && acc.pin !== pin) msg = 'Wrong PIN or password.';
-  err.textContent = msg; err.classList.toggle('hidden', !msg);
-  if (msg) return;
-  ui.otp = { code: String(Math.floor(100000 + Math.random() * 900000)), acc, role, tries: 0 };
-  document.getElementById('liChName').textContent = document.getElementById('liCh').value;
-  document.getElementById('liTarget').textContent = idv;
-  document.getElementById('liDemoCode').textContent = ui.otp.code;
-  document.getElementById('loginStep1').classList.add('hidden');
-  document.getElementById('loginStep2').classList.remove('hidden');
-  document.getElementById('liOtp').value = '';
-  document.getElementById('liOtp').focus();
+  if (!idv || !pw) { err.textContent = 'Enter your phone or email and your password.'; err.classList.remove('hidden'); return; }
+  const btn = e.target.querySelector('button[type="submit"]'); btn.disabled = true;
+  let res;
+  try { res = await api('/api/login', { login: idv, password: pw }); }
+  catch (x) { err.textContent = x.message; err.classList.remove('hidden'); btn.disabled = false; return; }
+  btn.disabled = false; err.classList.add('hidden');
+  document.getElementById('liPin').value = '';
+  const u = res.user;
+  if (u.role === 'SUPER_ADMIN') { ui.owner = true; return enter({ role: 'SUPER_ADMIN', id: 'ADMIN', name: u.name }); }
+  ui.owner = false; addLocalProfile(u);
+  enter({ role: u.role, id: u.id, name: u.name });
 }
-function verifyOtp() {
-  const o = ui.otp; if (!o) return;
-  const err = document.getElementById('liOtpErr');
-  if (document.getElementById('liOtp').value.trim() !== o.code) {
-    o.tries += 1;
-    err.textContent = o.tries >= 5 ? 'Too many wrong codes. Please request a new one.' : 'That code is not right. Try again.';
-    err.classList.remove('hidden');
-    if (o.tries >= 5) resetLogin();
-    return;
-  }
-  enter({ role: o.role, id: o.acc.id, name: o.acc.name });
-}
-function resetLogin() {
-  ui.otp = null;
-  ['loginStep2', 'liOtpErr', 'liErr'].forEach((id) => document.getElementById(id).classList.add('hidden'));
-  document.getElementById('loginStep1').classList.remove('hidden');
+function resetLogin() { const el = document.getElementById('liErr'); if (el) el.classList.add('hidden'); }
+// Owner only: people who signed up for real, read from the server.
+function loadRealAccounts() {
+  const box = document.getElementById('realAccts'); if (!box) return;
+  api('/api/admin/accounts').then((r) => {
+    const list = r.accounts || [];
+    box.innerHTML = `<h3>Real accounts (${list.length})</h3><p class="small mute">People who signed up on the website. Passwords are never shown and never stored as typed.</p>` +
+      (list.map((a) => `<div class="item" style="padding:10px 12px"><div class="main"><b>${esc(a.name)}</b><span class="small mute">${esc((ROLES[a.role] || {}).label || a.role)} · ${esc(a.phone)}${a.email ? ' · ' + esc(a.email) : ''} · joined ${esc(new Date(a.createdAt * 1000).toLocaleDateString('en-KE'))}</span></div></div>`).join('') || '<p class="small mute">No one has signed up yet.</p>');
+  }).catch((x) => { box.innerHTML = '<h3>Real accounts</h3><p class="small mute">' + esc(x.message) + '</p>'; });
 }
 const DEMO = { SHIPPER: ['SH2', 'shippers'], FLEET: ['CO-RVH', 'companies'], OWNER_OPERATOR: ['OO1', 'operators'], DRIVER: ['DR1', 'drivers'], DISPATCHER: ['DP1', 'dispatchers'], ACCOUNTANT: ['AC1', 'accountants'] };
 function demo(role) {
-  if (role === 'SUPER_ADMIN') return;
-  if (role === 'SUPER_ADMIN') return enter({ role, id: 'ADMIN', name: 'Platform owner' });
+  if (role === 'SUPER_ADMIN') return; // never from the demo: only the owner's real login opens super admin
   const [id, col] = DEMO[role];
   const a = S[col].find((x) => x.id === id) || S[col][0];
   enter({ role, id: a.id, name: a.name });
@@ -2568,9 +2606,6 @@ document.addEventListener('click', (e) => {
     case 'authmode': return setAuthMode(el.dataset.mode);
     case 'openauth': { document.getElementById('authPanel').classList.remove('hidden'); setAuthMode(el.dataset.mode || 'SIGNUP'); if (el.dataset.role) { document.getElementById('roleSel').value = el.dataset.role; syncAuth(); } const f = document.querySelector(el.dataset.mode === 'LOGIN' ? '#liId' : '#suName'); if (f) setTimeout(() => f.focus(), 50); return; }
     case 'closeauth': return document.getElementById('authPanel').classList.add('hidden');
-    case 'verifyotp': return verifyOtp();
-    case 'resendotp': if (ui.otp) { ui.otp.code = String(Math.floor(100000 + Math.random() * 900000)); ui.otp.tries = 0; document.getElementById('liDemoCode').textContent = ui.otp.code; toast('New code sent.'); } return;
-    case 'backlogin': return resetLogin();
     case 'demo': return demo(el.dataset.role);
     case 'tab': return go(el.dataset.tab);
     case 'close': return closeModal();
@@ -2639,7 +2674,7 @@ document.addEventListener('click', (e) => {
     case 'deskpost': ui.deskPost = id; return render();
     case 'connect': { const sp = bookPost(el.dataset.post, el.dataset.truck, true); ui.deskPost = null; refresh(); return sp && toast('Connected! ' + sp.pass + ' — you are paid ' + kes(split(sp.price, true).dispatcher) + ' when the truck is loaded.'); }
     case 'suspend': { const t = S.trucks.find((x) => x.id === id); t.suspended = !t.suspended; refresh(); return toast(t.reg + (t.suspended ? ' suspended.' : ' reinstated.')); }
-    case 'reset': resetDemo(); S.session = { role: 'SUPER_ADMIN', id: 'ADMIN', name: 'Platform owner' }; save(); refresh(); return toast('Demo data reset.');
+    case 'reset': { const keep = S.session; resetDemo(); S.session = keep; save(); refresh(); return toast('Demo data reset.'); }
   }
 });
 document.addEventListener('toggle', (e) => { if (e.target.id === 'bMore') bookState().showAll = e.target.open; }, true);
@@ -2859,7 +2894,15 @@ document.getElementById('roleSel').addEventListener('change', syncAuth);
 document.getElementById('demoRow').innerHTML = ROLE_GROUPS.map((g) => g[1] ? `<span class="demo-grp"><span>${esc(g[0])}</span>${g[1].map(([k, l, sh]) => `<button type="button" data-act="demo" data-role="${k}" title="${esc(l)}">${esc(sh)}</button>`).join('')}</span>` : `<button type="button" data-act="demo" data-role="${g[0]}">${esc(ROLES[g[0]].label.split(' (')[0].split(' /')[0])}</button>`).join('');
 syncAuth();
 renderLanding();
+if (S.session && S.session.role === 'SUPER_ADMIN') { S.session = null; save(); }
 if (S.session && ROLES[S.session.role]) enter(S.session);
+document.addEventListener('input', (e) => { if (['suPin', 'suName', 'suEmail', 'suPhone'].includes(e.target.id)) pwMeter(); });
+// Ask the server who is logged in. Only the server can confirm the platform owner.
+api('/api/me').then((r) => {
+  const u = r && r.user; if (!u) return;
+  if (u.role === 'SUPER_ADMIN') { ui.owner = true; if (!S.session) enter({ role: 'SUPER_ADMIN', id: 'ADMIN', name: u.name }); return; }
+  addLocalProfile(u); if (!S.session) enter({ role: u.role, id: u.id, name: u.name });
+}).catch(() => {});
 
 }
 </script>

@@ -25,6 +25,20 @@ MIZIGO HUB connects shippers (manufacturers, distributors, clearing agents, SMEs
 - `prototype/investor-demo.html`: guided, clickable investor demo. One 40ft container from Mombasa to Nairobi: shipper posts the load, verified fleets bid, escrow is funded by M-Pesa, the driver loads and seals, live tracking through Mariakani and Athi River weighbridges, a signed ePOD releases payment, and the fleet owner takes a return load. Ends with unit economics and a sample rate card. Has auto-play for presenting. Mock data only, no backend.
 - `prototype/index.html`: interactive single-file demo of the shipper, fleet, dispatcher and driver views. Open it in a browser, no build step needed.
 
+## Accounts and logins
+
+Real accounts run on Cloudflare, in the same Worker that serves the site:
+
+- `worker/index.js` handles `/api/*`: sign up, log in, log out, the owner's one-time setup, and the owner's list of real accounts. Everything else is served from `prototype/` as before.
+- Accounts live in a Cloudflare D1 database (binding `DB`, see `wrangler.jsonc`). Passwords are stored only as salted PBKDF2-SHA256 hashes. Five wrong tries lock an account for 15 minutes. Logins use an HttpOnly, Secure, SameSite=Strict cookie.
+- Password rule (`worker/password.js`, copied into the app page): at least 10 characters with a capital letter, a small letter, a number and a symbol, no common passwords, and not the person's name, email or phone. The owner's password needs at least 14 characters.
+- Super admin can't be picked at sign-up or from the demo buttons. The only way in is the owner account, made once at `/owner-setup.html` with the email in the `OWNER_EMAIL` secret and the `ADMIN_SETUP_KEY` secret. If `OWNER_EMAIL` changes, old owner logins stop working.
+- Loads, trucks, payments and the rest of the app are still demo data kept in each browser.
+
+Settings in Cloudflare (never in this repository): the D1 database ID in `wrangler.jsonc`, and two secrets on the `mizigo-hub` Worker, `OWNER_EMAIL` and `ADMIN_SETUP_KEY` (at least 16 characters).
+
+Local testing: put the two secrets in a `.dev.vars` file (ignored by git) and run `npx wrangler dev`.
+
 ## Roadmap
 
 1. **Validation and manual concierge (weeks 1–4):** onboard 30–50 truck owners, match loads manually via a web form and WhatsApp Business.
