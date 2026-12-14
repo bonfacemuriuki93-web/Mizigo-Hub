@@ -1,3 +1,29 @@
+// Keep the address bar clean: links to parts of the home page ("How it works", "Get a price"...)
+// scroll there without adding #lpHow and the like to the address. A shared link that has one
+// still opens at that part, and the address is then tidied back to mizigohub.africa.
+(function () {
+  var land = document.getElementById('landing');
+  if (!land || !window.history || !history.replaceState) return;
+  var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function go(el, smooth) {
+    if (window.mzLenis && smooth) window.mzLenis.scrollTo(el);
+    else el.scrollIntoView({ behavior: smooth && !still ? 'smooth' : 'auto', block: 'start' });
+  }
+  land.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="#"]');
+    if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var el = a.getAttribute('href').length > 1 && document.getElementById(a.getAttribute('href').slice(1));
+    if (!el || !land.contains(el)) return;
+    e.preventDefault();
+    go(el, true);
+  });
+  var h = location.hash.slice(1), el = h && /^lp[A-Za-z]+$/.test(h) && document.getElementById(h);
+  if (el && land.contains(el)) {
+    history.replaceState(null, '', location.pathname + location.search);
+    setTimeout(function () { go(el, false); }, 0);
+  }
+})();
+
 // Home page motion, using GSAP (prototype/vendor/gsap.min.js), on phones and computers alike:
 // the top section plays in word by word, sections and cards slide up as they scroll into view,
 // the numbers count up when they come into view, and the background map drifts slower than the page.
@@ -95,7 +121,7 @@
     if (lenis) return;
     var useGsap = !!window.gsap;
     try { lenis = new Lenis({
-      lerp: 0.12, anchors: true, allowNestedScroll: true, autoRaf: !useGsap,
+      lerp: 0.12, allowNestedScroll: true, autoRaf: !useGsap,
       prevent: function (node) { return !!(node.matches && node.matches(KEEP)); }
     }); } catch (e) { lenis = null; return; } // normal scrolling if anything goes wrong
     if (useGsap) {
