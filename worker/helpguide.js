@@ -18,7 +18,7 @@ HOW IT WORKS (three steps)
 
 GETTING A PRICE
 - On the home page, "Get a price for your load": fill in From, To, truck size, what you are moving and the date. It opens WhatsApp with the details filled in, and MizigoHub replies with a price. Nothing is booked until you agree a price.
-- In the app, prices are worked out from road distance, truck type and how full the truck is, with a minimum charge per truck. Cross-border (transit) jobs add 10% for border time and paperwork. Container jobs include taking the empty container back to the depot. Hiring a truck for 7 or more days, or by the month, gets a discount of up to 6%.
+- In the app, prices are worked out from road distance, truck type and how full the truck is, with a minimum charge per truck. Every price also covers the diesel for the truck's drive back, because the truck returns whether or not it finds a return load; a return load is a separate booking with its own price. Cross-border (transit) jobs add 10% for border time and paperwork. Container jobs include taking the empty container back to the depot. Hiring a truck for 7 or more days, or by the month, gets a discount of up to 6%.
 
 ACCOUNT TYPES (who can sign up)
 - Shipper or cargo owner: books trucks, posts cargo and follows shipments. A shipper can sign up alone (an individual shipper) or with a business name; with a business name they become the business's admin.

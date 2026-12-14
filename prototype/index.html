@@ -690,6 +690,16 @@ const TRUCK_TYPES = [
 ];
 const typeById = (id) => TRUCK_TYPES.find((t) => t.id === id);
 
+// Fuel is always priced for the round trip. Each truck drives home after the drop-off whether or not it gets a
+// return load, so every trip quote adds the diesel for the empty drive back. A return load is a bonus: it is a
+// second booking with its own price, and the first shipper's price never depends on one being found.
+// Diesel KES 227.76/L Nairobi (EPRA, 14 Nov–15 Dec 2026). Distance per litre for each truck when it drives back empty
+// (lighter, so further per litre than loaded). Working estimates: a 40ft rig does about 2.5 km/L loaded, 3.2 empty.
+const DIESEL_KES = 227.76;
+const EMPTY_KM_PER_L = { VAN1:11, PU15:10, PUC:10, CAN3:7, REF3:6, NQR5:6.5, FRR7:5.2, BOX10:4.5, FLT14:4, TW20:3.6, TIP15:4, OPN30:3.2, TIP30:3.1,
+  SKL:3.2, SKL20:3.3, FLB:3.2, TNK36:3.1, BOX40:3.2, CUR28:3.3, REF30:2.9, LOW60:2.5, BLK30:3.1, WAT20:3.4, LPG20:3.2, CAR8:3.3, LIV10:4.5 };
+const returnFuel = (typeId, km) => Math.round(km / (EMPTY_KM_PER_L[typeId] || 3.2) * DIESEL_KES / 100) * 100;
+
 // What is being transported -> recommended truck types (all trucks stay selectable).
 const CARGO_KINDS = [
   { id:'parcels', name:'Small parcels & e-commerce', rec:['VAN1','PUC','PU15'] },
@@ -1277,7 +1287,7 @@ function quote(q) {
   const dist = km(q.from, q.to);
   const tons = Math.max(0.1, Number(q.tons) || 0);
   const fill = Math.min(1, tons / type.capT);
-  let base;
+  let base, back = 0;
   if (q.term === 'TRIP') {
     const loadFactor = 0.8 + 0.2 * fill; // fuller truck burns more fuel
     const is20 = isContainer(q.kind, q.type) && q.cont && contFeet(q.cont) === 20 && q.type !== 'SKL20';
@@ -1286,12 +1296,14 @@ function quote(q) {
     base = Math.max(minC, run);
     lines.push([dist + ' km × ' + kes(rpk) + '/km' + (is20 ? ' (20ft box)' : '') + (fill < 1 ? ' (load ' + Math.round(fill * 100) + '%)' : ''), run]);
     if (run < minC) lines.push(['Minimum charge for this truck applies', minC - run]);
+    back = returnFuel(q.type, dist);
+    lines.push(['Diesel for the drive back (' + dist + ' km, charged even with no return load)', back]);
   } else {
     const days = q.term === 'DAYS' ? q.n : q.n * FEES.workDaysPerMonth;
     base = days * type.dayRate;
     lines.push([days + ' working days × ' + kes(type.dayRate) + '/day', base]);
   }
-  let total = base;
+  let total = base + back; // transit +10% below is on the haulage, not the fuel back
   if (q.mode === 'TRANSIT') { const x = base * FEES.transitExtra; total += x; lines.push(['Transit handling (border time, paperwork) +10%', x]); }
   if (q.positionKm > 80) { const x = (q.positionKm - 80) * type.ratePerKm * 0.5; total += x; lines.push(['Truck positioning (' + q.positionKm + ' km away)', x]); }
   if (q.term === 'TRIP' && isContainer(q.kind, q.type) && q.cont && q.cont.mode !== 'DROP') { const leg = emptyLeg(q.type, q.to, q.cont.depot || nearestDepot(q.to)); total += leg.cost; lines.push(['Empty container back to depot (' + leg.km + ' km)', leg.cost]); }
