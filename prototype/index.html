@@ -2680,6 +2680,12 @@ function syncCoId() {
   const role = document.getElementById('roleSel').value;
   const show = ui.authMode === 'SIGNUP' && (role === 'FLEET' || (role === 'SHIPPER' && document.getElementById('suCoName').value.trim() !== ''));
   document.getElementById('suCoIdWrap').classList.toggle('hidden', !show);
+  // A company account is signed up by a real person, so the name boxes ask for the contact person's name.
+  const co = role === 'FLEET' || (role === 'SHIPPER' && document.getElementById('suCoName').value.trim() !== '');
+  const lab = (id, t) => { const l = document.querySelector('label[for="' + id + '"]'); if (l) l.textContent = t; };
+  lab('suFirst', co ? 'Contact person\u2019s first name' : 'First name');
+  lab('suSur', co ? 'Contact person\u2019s surname' : 'Surname');
+  lab('suMiddle', co ? 'Contact person\u2019s middle name (optional)' : 'Middle name (optional)');
 }
 const KRA_CO_RE = /^P\d{9}[A-Z]$/, REG_NO_RE = /^[A-Z0-9][A-Z0-9/-]{3,29}$/;
 const coKraVal = (id) => document.getElementById(id).value.toUpperCase().replace(/[\s-]+/g, '');
