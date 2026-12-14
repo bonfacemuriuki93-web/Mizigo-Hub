@@ -648,12 +648,26 @@ const TRANSIT = [
   ['Juba (South Sudan)',4.859,31.571,'hub','SS'],['Goma (DRC)',-1.679,29.222,'hub','CD']
 ].map(([n,lat,lng,kind,country]) => ({ id: 'T-' + n, name: n, lat, lng, kind, country }));
 
+// Shipping lines, told apart by the owner code (first four letters) of the container number.
+const SHIPPING_LINES = [
+  { id: 'MAERSK', name: 'Maersk', codes: ['MSKU', 'MAEU', 'MRKU', 'MRSU'] }, { id: 'MSC', name: 'MSC', codes: ['MSCU', 'MEDU'] },
+  { id: 'CMA', name: 'CMA CGM', codes: ['CMAU', 'CGMU'] }, { id: 'HAPAG', name: 'Hapag-Lloyd', codes: ['HLXU', 'HLBU'] },
+  { id: 'ONE', name: 'ONE', codes: ['ONEU'] }, { id: 'COSCO', name: 'COSCO', codes: ['CBHU', 'CCLU', 'CSNU'] },
+  { id: 'EVERGREEN', name: 'Evergreen', codes: ['EGHU', 'EISU', 'EMCU'] }, { id: 'PIL', name: 'PIL', codes: ['PCIU'] }
+];
+const lineById = (id) => SHIPPING_LINES.find((l) => l.id === id);
+const lineName = (id) => (lineById(id) || {}).name || '';
+const lineFromNo = (no) => { const c = String(no || '').toUpperCase().slice(0, 4); const l = SHIPPING_LINES.find((x) => x.codes.includes(c)); return l ? l.id : ''; };
+const ALL_LINES = SHIPPING_LINES.map((l) => l.id);
 // Empty container depots. The shipping line's delivery order names where the empty must go back and by when.
+// Which lines each yard takes is demo data: the real list comes from the lines' depot nominations.
 const DEPOTS = [
-  ['Mombasa — Kilindini port empty yard',-4.064,39.655],['Mombasa — Changamwe empty depot',-4.030,39.630],['Mombasa — Miritini empty depot',-4.010,39.600],
-  ['Nairobi — ICD Embakasi empty yard',-1.322,36.892],['Athi River / Mlolongo empty depot',-1.390,36.940],['Naivasha ICD empty yard',-0.733,36.433],
-  ['Kisumu empty depot',-0.103,34.750],['Kampala — Namanve empty depot',0.354,32.700]
-].map(([n,lat,lng]) => ({ id: 'D-' + n, name: n, lat, lng, kind: 'depot', country: 'KE' }));
+  ['Mombasa — Kilindini port empty yard',-4.064,39.655,ALL_LINES],['Mombasa — Changamwe empty depot',-4.030,39.630,['MAERSK','MSC','HAPAG','ONE']],['Mombasa — Miritini empty depot',-4.010,39.600,['CMA','COSCO','EVERGREEN','PIL']],
+  ['Nairobi — ICD Embakasi empty yard',-1.322,36.892,ALL_LINES],['Athi River / Mlolongo empty depot',-1.390,36.940,['MAERSK','MSC','CMA']],['Naivasha ICD empty yard',-0.733,36.433,ALL_LINES],
+  ['Kisumu empty depot',-0.103,34.750,['MSC','CMA','MAERSK']],['Kampala — Namanve empty depot',0.354,32.700,['MSC','CMA','COSCO','PIL']],
+  ['Kampala — Mukono ICD empty yard',0.353,32.755,['MAERSK','HAPAG','ONE','EVERGREEN']]
+].map(([n,lat,lng,lines]) => ({ id: 'D-' + n, name: n, lat, lng, kind: 'depot', country: n.startsWith('Kampala') ? 'UG' : 'KE', lines }));
+const depotTakes = (depotId, line) => { const d = DEPOTS.find((x) => x.id === depotId); return !line || !d || d.lines.includes(line); };
 const ALL_PLACES = [...COUNTIES, ...TRANSIT, ...DEPOTS];
 const placeById = (id) => ALL_PLACES.find((p) => p.id === id);
 
@@ -756,10 +770,12 @@ const ROLES = {
 function seedBids(S0) {
   const dd = (n) => isoDate(addDays(new Date(), n));
   const setCont = (title, c) => { const p = S0.posts.find((x) => x.title === title); if (p) p.cont = c; };
-  setCont('20ft bonded electronics container', { mode: 'RETURN', size: 20, depot: 'D-Nairobi — ICD Embakasi empty yard', no: 'MSKU4471209', by: dd(13) });
-  setCont('Tea for export (40ft)', { mode: 'DROP', size: 40 });
+  setCont('20ft bonded electronics container', { mode: 'RETURN', size: 20, depot: 'D-Nairobi — ICD Embakasi empty yard', no: 'MSKU4471209', line: 'MAERSK', by: dd(13) });
+  setCont('Tea for export (40ft)', { mode: 'DROP', size: 40, line: 'MSC' });
+  setCont('Import container for Kampala (40ft)', { mode: 'RETURN', size: 40, line: 'MSC', depot: 'D-Kampala — Namanve empty depot', no: 'MSCU7302215', by: dd(18) });
+  setCont('Packed export container to Mombasa (40ft)', { mode: 'DROP', size: 40, line: 'MAERSK', no: 'MSKU9015526', seal: 'ML-UG4418207', ready: dd(1) });
   { const mp = S0.posts.find((x) => x.title === 'Machinery spares (transit)'); if (mp) mp.axle = 'DD'; }
-  setCont('Machinery spares (transit)', { mode: 'RETURN', size: 40, depot: 'D-Kampala — Namanve empty depot', no: 'CMAU8810342', by: dd(16) });
+  setCont('Machinery spares (transit)', { mode: 'RETURN', size: 40, depot: 'D-Kampala — Namanve empty depot', no: 'CMAU8810342', line: 'CMA', by: dd(16) });
   const s0 = S0.shipments.find((x) => x.id === 'SP-4021'); if (s0) { S0.payouts.unshift({ id:'PO-SEED1', sp:'SP-4021', pass:'MZH-4021', route:'Mombasa Port (Kilindini) → Malaba One-Stop Border', reg:'KDJ 330H', company:'CO-MCL', owner:null, part:'ADV', amount:170660, evidence:'Loading and gate-out confirmed on the truck device', status:'AWAITING', at: Date.now() - 20 * 36e5, paidAt:null, ref:null, by:null }); s0.cont = { mode: 'RETURN', size: 40, depot: 'D-Mombasa — Changamwe empty depot', no: 'MSCU7302215', by: dd(12) }; s0.log.unshift('Empty to be returned to Mombasa — Changamwe empty depot. Last 30% held until the depot EIR.'); }
   const mk = (post, truck, amt, by, byName, h) => { const p = S0.posts.find((x) => x.id === post); if (p) p.bids.push({ id: 'BD-' + post + truck, truck, amount: amt, by, byName, at: Date.now() - h * 36e5 }); };
   mk('CG-202', 'TK6', 118000, 'CO-SBT', 'Simba Bulk Transporters', 3);
@@ -904,6 +920,8 @@ function seedBase() {
       ['Sorghum & millet (bags)','food',16,'C-Busia','C-Nairobi',102500,'OPN30','SH4'],
       ['Ballast for road works','bulk',15,'C-Machakos','C-Kajiado',31000,'TIP15','SH3'],
       ['Machinery spares (transit)','machinery',18,'T-Nairobi ICD (Embakasi)','T-Kampala ICD (Namanve)',171500,'FLB','SH2'],
+      ['Import container for Kampala (40ft)','container',24,'T-Mombasa Port (Kilindini)','T-Kampala ICD (Namanve)',454800,'SKL','SH2'],
+      ['Packed export container to Mombasa (40ft)','container',24,'T-Kampala ICD (Namanve)','T-Mombasa Port (Kilindini)',450500,'SKL','SH4'],
       ['Sugar (bags) return trip','food',20,'C-Kisumu','C-Nakuru',67500,'OPN30','SH4'],
       ['Furniture move','furniture',2,'C-Nairobi','C-Nyeri',23500,'CAN3','SH1'],
       ['Nile perch fillets (iced)','cold',3,'C-Kisumu','C-Nairobi',41500,'REF3','SH5'],
@@ -1323,12 +1341,14 @@ function split(total, withDispatcher, returnLoad) {
 }
 const spSplit = (sp) => split(sp.price, !!sp.dispatcher, !!sp.returnLoad);
 const feePct = (ret) => Math.round((ret ? FEES.returnLoad : FEES.platform) * 1000) / 10 + '%';
+// A packed export box shows to trucks from 3 days before it is ready.
+const exportReady = (p) => !(p.cont && p.cont.mode === 'DROP' && p.cont.ready) || parseLocal(p.cont.ready) <= addDays(new Date(), 3);
 // A load counts as a return load when the truck is on, or has just finished, a MizigoHub trip, the pickup is within
-// 80 km of where that trip ends and the drop-off is within 80 km of where it started: the truck is going back loaded.
+// 80 km of where that trip ends (for an import box: the depot where the empty is dropped) and the drop-off is within 80 km of where it started: the truck is going back loaded.
 function isReturnLoad(truckId, from, to) {
   const t = S.trucks.find((x) => x.id === truckId); if (!t || !from || !to) return false;
   const last = S.shipments.find((x) => x.truck === truckId && !x.cancelled); if (!last) return false;
-  const end = isReturn(last) && last.stage >= 4 ? last.cont.depot : last.to;
+  const end = isReturn(last) ? last.cont.depot : last.to;
   if (!isActive(last) && km(t.loc, end) > 80) return false;
   return km(end, from) <= 80 && km(to, last.from) <= 80;
 }
@@ -1346,25 +1366,31 @@ const DETENTION_USD = { 20: 20.16, 40: 35.02 };
 const contFeet = (c) => (c && Number(c.size) === 20 ? 20 : 40);
 // A 20ft box is lighter work than a 40ft on the same trailer: about 12% less per km (old 20ft vs 40ft trailer rates).
 const SIZE20_FACTOR = 0.88;
-function nearestDepot(placeId) { const p = place(placeId); let best = DEPOTS[0], bd = 1e9; for (const d of DEPOTS) { const x = rawKm(p.lat, p.lng, d.lat, d.lng); if (x < bd) { bd = x; best = d; } } return best.id; }
+function nearestDepot(placeId, line) { const p = place(placeId); let best = DEPOTS[0], bd = 1e9; for (const d of DEPOTS) { if (line && !d.lines.includes(line)) continue; const x = rawKm(p.lat, p.lng, d.lat, d.lng); if (x < bd) { bd = x; best = d; } } return best.id; }
 // Cost of driving the empty from the drop-off to the depot: about 45% of the loaded per-km rate, at least KES 4,000.
 function emptyLeg(typeId, to, depot) { const ty = typeById(typeId), d = km(to, depot); return { km: d, cost: Math.round(Math.max(4000, d * ty.ratePerKm * 0.45) / 100) * 100 }; }
 function contHtml(pre, c, to, type) {
   if (type === 'SKL20') c.size = 20;
   const ret = c.mode !== 'DROP';
-  const leg = ret ? emptyLeg(type, to, c.depot || nearestDepot(to)) : null;
+  const line = c.line || lineFromNo(c.no);
+  if (ret && c.depot && !depotTakes(c.depot, line)) c.depot = '';
+  const leg = ret ? emptyLeg(type, to, c.depot || nearestDepot(to, line)) : null;
+  const lineSel = `<div class="field"><label for="${pre}Cline">Shipping line</label><select id="${pre}Cline" data-ch="${pre}cont" data-f="line"><option value="">${line ? '' : 'Pick, or type the container number'}</option>${SHIPPING_LINES.map((l) => `<option value="${l.id}" ${line === l.id ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></div>`;
   return `<div class="stack-s"><b>Container size, and return the empty or drop it off?</b>
-    <div class="grid2"><div class="field"><label for="${pre}Csize">Container size</label><select id="${pre}Csize" data-ch="${pre}cont" data-f="size">${type === 'SKL20' ? '' : `<option value="40" ${contFeet(c) === 40 ? 'selected' : ''}>40ft (one box)</option>`}<option value="20" ${contFeet(c) === 20 ? 'selected' : ''}>20ft</option></select></div><div class="field"><label for="${pre}Cmode">After delivery</label><select id="${pre}Cmode" data-ch="${pre}cont" data-f="mode"><option value="RETURN" ${ret ? 'selected' : ''}>Return the empty to a depot</option><option value="DROP" ${ret ? '' : 'selected'}>Drop-off: the container stays at the receiver</option></select></div>
-    ${ret ? `<div class="field"><label for="${pre}Cdepot">Return to (from the delivery order)</label><select id="${pre}Cdepot" data-ch="${pre}cont" data-f="depot">${DEPOTS.map((d) => `<option value="${esc(d.id)}" ${(c.depot || nearestDepot(to)) === d.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></div>
+    <div class="grid2"><div class="field"><label for="${pre}Csize">Container size</label><select id="${pre}Csize" data-ch="${pre}cont" data-f="size">${type === 'SKL20' ? '' : `<option value="40" ${contFeet(c) === 40 ? 'selected' : ''}>40ft (one box)</option>`}<option value="20" ${contFeet(c) === 20 ? 'selected' : ''}>20ft</option></select></div><div class="field"><label for="${pre}Cmode">After delivery</label><select id="${pre}Cmode" data-ch="${pre}cont" data-f="mode"><option value="RETURN" ${ret ? 'selected' : ''}>Return the empty to a depot</option><option value="DROP" ${ret ? '' : 'selected'}>Packed export box, or the box stays at the receiver</option></select></div>
+    ${lineSel}${ret ? `<div class="field"><label for="${pre}Cdepot">Return the empty to (from the delivery order)</label><select id="${pre}Cdepot" data-ch="${pre}cont" data-f="depot">${DEPOTS.filter((d) => !line || d.lines.includes(line)).map((d) => `<option value="${esc(d.id)}" ${(c.depot || nearestDepot(to, line)) === d.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></div>
     <div class="field"><label for="${pre}Cno">Container number</label><input id="${pre}Cno" data-ch="${pre}cont" data-f="no" placeholder="MSKU1234567" maxlength="11" style="text-transform:uppercase" value="${esc(c.no || '')}"></div>
-    <div class="field"><label for="${pre}Cfree">Free days end (return by)</label><input id="${pre}Cfree" type="date" data-ch="${pre}cont" data-f="by" value="${esc(c.by || isoDate(addDays(new Date(), 14)))}"></div>` : ''}</div>
+    <div class="field"><label for="${pre}Cfree">Free days end (return by)</label><input id="${pre}Cfree" type="date" data-ch="${pre}cont" data-f="by" value="${esc(c.by || isoDate(addDays(new Date(), 14)))}"></div>` : `<div class="field"><label for="${pre}Cno">Container number (if known)</label><input id="${pre}Cno" data-ch="${pre}cont" data-f="no" placeholder="MSKU1234567" maxlength="11" style="text-transform:uppercase" value="${esc(c.no || '')}"></div>
+    <div class="field"><label for="${pre}Cseal">Seal number (export box, checked at pickup)</label><input id="${pre}Cseal" data-ch="${pre}cont" data-f="seal" placeholder="e.g. KE1234567" maxlength="20" style="text-transform:uppercase" value="${esc(c.seal || '')}"></div>
+    <div class="field"><label for="${pre}Cready">Ready for pickup from</label><input id="${pre}Cready" type="date" data-ch="${pre}cont" data-f="ready" value="${esc(c.ready || isoDate(new Date()))}"></div>`}</div>
     <p class="small mute">${ret ? `The truck takes the empty ${leg.km} km to the depot (about ${kes(leg.cost)}, added to the price). The last 30% stays in escrow until the depot's EIR (Equipment Interchange Receipt) shows the empty was returned. If the truck takes more than ${RETURN_HOURS} h after delivery and the free days run out, the line's detention (about ${kes(DETENTION_USD[contFeet(c)] * KES_PER_USD)}/day for a ${contFeet(c)}ft) comes out of that 30%.` : 'Choose this for a shipper-owned container, a one-way lease, or an export box staying at the receiver. The 30% is released on delivery as usual.'}</p></div>`;
 }
 function contFrom(pre, to) {
   const g = (f) => (document.getElementById(pre + f) || {}).value || '';
   const size = Number(g('Csize')) === 20 ? 20 : 40;
-  if (g('Cmode') === 'DROP') return { mode: 'DROP', size };
-  return { mode: 'RETURN', size, depot: g('Cdepot') || nearestDepot(to), no: g('Cno').trim().toUpperCase(), by: g('Cfree') || isoDate(addDays(new Date(), 14)) };
+  const no = g('Cno').trim().toUpperCase(), line = g('Cline') || lineFromNo(no);
+  if (g('Cmode') === 'DROP') return { mode: 'DROP', size, line, no, seal: g('Cseal').trim().toUpperCase(), ready: g('Cready') || isoDate(new Date()) };
+  return { mode: 'RETURN', size, line, depot: g('Cdepot') || nearestDepot(to, line), no: g('Cno').trim().toUpperCase(), by: g('Cfree') || isoDate(addDays(new Date(), 14)) };
 }
 const isReturn = (sp) => !!(sp && sp.cont && sp.cont.mode === 'RETURN');
 const stagesOf = (sp) => (isReturn(sp) ? STAGES.concat('Empty returned (EIR)') : STAGES);
@@ -1420,6 +1446,7 @@ function matchModal(id) {
     <p class="small mute">Do this before anything is loaded. If something doesn\u2019t match, don\u2019t load: your money stays in escrow.</p>
     <div class="grid2"><div class="field"><label for="mReg">Truck plate you can see</label><input id="mReg" placeholder="KDA 123B" style="text-transform:uppercase" required></div>
       ${trl ? `<div class="field"><label for="mTrl">Trailer plate you can see</label><input id="mTrl" placeholder="ZF 1234" style="text-transform:uppercase" required></div>` : ''}
+      ${sp.cont && sp.cont.seal ? `<div class="field"><label for="mSeal">Seal number on the container door</label><input id="mSeal" placeholder="As printed on the seal" style="text-transform:uppercase" required></div>` : ''}
       <div class="field"><label for="mCode">Loading code on the truck device</label><input id="mCode" inputmode="numeric" maxlength="4" placeholder="4 digits" class="mono" required></div></div>
     <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="mFace" style="width:20px;min-height:20px"> The driver\u2019s face and national ID card match the photo and name above</label>
     <p class="xs mute">The code changes for every trip and only shows on ${esc(t.reg)}\u2019s own device after ${esc(c.name.split(' ')[0])} signs in, so it proves the right driver is in the right truck. Demo code: <b class="mono">${loadCode(sp)}</b></p>
@@ -1574,11 +1601,11 @@ function returnLoadsFor(truckIds) {
   for (const id of truckIds) {
     const t = S.trucks.find((x) => x.id === id); if (!t) continue;
     const sp = S.shipments.find((x) => x.truck === id && isActive(x));
-    const at = sp ? (sp.stage >= 4 && isReturn(sp) ? sp.cont.depot : sp.to) : t.loc;
+    const at = sp ? (isReturn(sp) ? sp.cont.depot : sp.to) : t.loc;
     for (const p of S.posts) {
-      if (p.status !== 'OPEN') continue;
+      if (p.status !== 'OPEN' || !exportReady(p)) continue;
       const d = km(at, p.from);
-      if (d <= 80 && typeById(t.type).capT >= p.tons && sizeOk(t, p)) out.push({ t, p, d, at, inTrip: !!sp });
+      if (d <= 80 && typeById(t.type).capT >= p.tons && sizeOk(t, p)) out.push({ t, p, d, at, inTrip: !!sp, empty: sp && isReturn(sp) ? sp.cont.depot : null });
     }
   }
   return out.sort((a, b) => b.p.offer - a.p.offer);
@@ -2207,14 +2234,16 @@ function returnSection() {
   return `<section class="card nm stack-s">${head}
     <div class="nm-stats"><div><span>Up to</span><b>${kes(total)}</b><span>waiting on the way back</span></div><div><span>Nearest pickup</span><b>${rl[0].d} km</b><span>from ${esc(pname(rl[0].at))}</span></div><div><span>Trucks matched</span><b>${trucks}</b><span>of yours</span></div></div>
     <div class="list">${rl.map((r) => { const fill = Math.max(8, Math.round(100 - (r.d / 80) * 100));
-      return `<div class="nm-match"><div class="nm-where"><span class="plate">${esc(r.t.reg)}</span><span class="small">${r.inTrip ? 'heading to' : 'at'} <b>${esc(pname(r.at))}</b></span><span class="nm-dist" title="${r.d} km from the pickup"><i style="width:${fill}%"></i></span><span class="small nm-km">${r.d} km to pickup</span></div>${postRow(r.p, r.t.id)}</div>`; }).join('')}</div></section>`;
+      return `<div class="nm-match"><div class="nm-where"><span class="plate">${esc(r.t.reg)}</span><span class="small">${r.inTrip ? 'heading to' : 'at'} <b>${esc(pname(r.at))}</b></span><span class="nm-dist" title="${r.d} km from the pickup"><i style="width:${fill}%"></i></span><span class="small nm-km">${r.d} km to pickup</span></div>${r.empty ? `<p class="small" style="margin:4px 0">Drop the empty at <b>${esc(pname(r.empty))}</b> first, then collect this load.</p>` : ''}${postRow(r.p, r.t.id)}</div>`; }).join('')}</div></section>`;
 }
 const CONT_TARE = { 20: 2.3, 40: 3.8 }; // empty steel container weight in tonnes (typical 20ft and 40ft dry boxes)
 function contLoad(p) { const tare = CONT_TARE[contFeet(p.cont)], cargo = Number(p.tons) || 0; return `<span class="small"><b>\u2696 Gross weight: ${(cargo + tare).toFixed(1)} t</b> <span class="mute">(${cargo} t cargo + ${tare} t tare of the ${contFeet(p.cont)}ft box)</span></span>`; }
 function contNote(p) {
   if (!p.cont) return '';
   const w = contLoad(p);
-  return w + (p.cont.mode === 'DROP' ? '<span class="small">\uD83D\uDCE6 ' + contFeet(p.cont) + 'ft container stays at the receiver (drop-off)</span>' : `<span class="small">\uD83D\uDCE6 ${contFeet(p.cont)}ft: return the empty to <b>${esc(pname(p.cont.depot))}</b> by ${esc(niceDate(p.cont.by))} (${km(p.to, p.cont.depot)} km). Last 30% paid on the depot EIR.</span>`);
+  const ln = p.cont.line ? lineName(p.cont.line) + ' ' : '';
+  if (p.cont.mode === 'DROP' && p.cont.seal) return w + `<span class="small">\uD83D\uDCE6 Packed ${ln}${contFeet(p.cont)}ft export box${p.cont.no ? ' ' + esc(p.cont.no) : ''}, ready from ${esc(niceDate(p.cont.ready))}. Seal <b class="mono">${esc(p.cont.seal)}</b> is checked at pickup.</span>`;
+  return w + (p.cont.mode === 'DROP' ? '<span class="small">\uD83D\uDCE6 ' + contFeet(p.cont) + 'ft container stays at the receiver (drop-off)</span>' : `<span class="small">\uD83D\uDCE6 ${ln}${contFeet(p.cont)}ft: return the empty to <b>${esc(pname(p.cont.depot))}</b> by ${esc(niceDate(p.cont.by))} (${km(p.to, p.cont.depot)} km). Last 30% paid on the depot EIR.</span>`);
 }
 function postRow(p, truckId) {
   const sh = S.shippers.find((x) => x.id === p.shipper);
@@ -3146,8 +3175,9 @@ document.addEventListener('change', (e) => {
   if (k === 'dkpa') { document.querySelectorAll('[data-doc=kpa],[data-doc=kpadrv]').forEach((x) => x.classList.toggle('hidden', !el.checked || (x.dataset.doc === 'kpadrv' && !document.querySelector('[data-doc=gc]:not(.hidden)')))); return; }
   if (k === 'bcont' || k === 'pcont') {
     const c = k === 'bcont' ? (b.cont = b.cont || { mode: 'RETURN' }) : (ui.pcont = ui.pcont || { mode: 'RETURN' });
-    c[el.dataset.f] = el.dataset.f === 'no' ? el.value.trim().toUpperCase() : el.value;
-    if (el.dataset.f === 'mode' || el.dataset.f === 'depot' || el.dataset.f === 'size') return k === 'bcont' ? updateBook() : updatePostHint();
+    c[el.dataset.f] = el.dataset.f === 'no' || el.dataset.f === 'seal' ? el.value.trim().toUpperCase() : el.value;
+    if (el.dataset.f === 'no' && !c.line && lineFromNo(c.no)) { c.line = lineFromNo(c.no); return k === 'bcont' ? updateBook() : updatePostHint(); }
+    if (el.dataset.f === 'mode' || el.dataset.f === 'depot' || el.dataset.f === 'size' || el.dataset.f === 'line') return k === 'bcont' ? updateBook() : updatePostHint();
     return;
   }
   if (k === 'dsreason') { ui.dsCode = el.value; return disputeModal(el.dataset.id, true); }
@@ -3270,12 +3300,13 @@ document.addEventListener('submit', (e) => {
     if (!c.signed) return toast(c.name + ' hasn\u2019t signed in on the truck device yet. Ask them to sign in; the loading code appears there.');
     const why = norm(v('mReg')) !== norm(t.reg) ? 'truck plate ' + v('mReg').toUpperCase() + ' is not ' + t.reg
       : trl && norm(v('mTrl')) !== norm(trl) ? 'trailer plate ' + v('mTrl').toUpperCase() + ' is not ' + trl
+      : sp.cont && sp.cont.seal && norm(v('mSeal')) !== norm(sp.cont.seal) ? 'the seal number ' + v('mSeal').toUpperCase() + ' is not ' + sp.cont.seal + ', the one on the booking'
       : !c.signed ? c.name + ' has not signed in on the truck device'
       : v('mCode').trim() !== loadCode(sp) ? 'the loading code does not match the one on the truck device'
       : !document.getElementById('mFace').checked ? null : '';
     if (why === null) return toast('Tick the box once you\u2019ve checked the driver\u2019s face and ID card.');
     if (why) { matchFail(sp, why); closeModal(); refresh(); return toast('Doesn\u2019t match our records: ' + why + '. Check again (a typo is easy to make). If it really differs, tap "Reject: open a dispute" and attach a photo. Don\u2019t load meanwhile.'); }
-    sp.match = { at: Date.now(), by: me().id }; sp.log.push('Shipper confirmed driver ' + c.name + ' and ' + t.reg + (trl ? ' + ' + trl : '') + ' at loading');
+    sp.match = { at: Date.now(), by: me().id }; sp.log.push('Shipper confirmed driver ' + c.name + ' and ' + t.reg + (trl ? ' + ' + trl : '') + ' at loading' + (sp.cont && sp.cont.seal ? '; seal ' + sp.cont.seal + ' checked intact' : ''));
     closeModal(); refresh(); return toast('Match confirmed. The driver can now confirm loading on the truck device.');
   }
   if (f.id === 'docsForm') {
