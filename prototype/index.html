@@ -321,6 +321,7 @@ label.req::after{content:" *";color:var(--bad);font-weight:700}
 @media (max-width:560px){.nm-stats{grid-template-columns:1fr 1fr}.nm-stats>div:last-child{display:none}}
 @media (prefers-reduced-motion:reduce){.nm-live{animation:none}}
 </style>
+<link rel="stylesheet" href="/vendor/lenis.css">
 </head>
 <body>
 <!-- ============ LANDING: who are you, sign up, log in ============ -->
@@ -4176,5 +4177,8 @@ api('/api/me').then((r) => {
 
 }
 </script>
+<script src="/vendor/gsap.min.js" defer></script>
+<script src="/vendor/lenis.min.js" defer></script>
+<script src="/motion.js" defer></script>
 </body>
 </html>
