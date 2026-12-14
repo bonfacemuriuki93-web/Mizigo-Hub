@@ -740,7 +740,7 @@ const DOCS = {
 };
 
 // ================= MONEY RULES (from your final decisions) =================
-const FEES = { credit30: 0.025, platform: 0.08, dispatcher: 0.035, agent: 0.02, advance: 0.70, balance: 0.30, maxDiscount: 0.06, taxCover: 0.085, transitExtra: 0.10, workDaysPerMonth: 26 };
+const FEES = { credit30: 0.025, platform: 0.08, dispatcher: 0.035, agent: 0.02, advance: 0.70, balance: 0.30, maxDiscount: 0.06, taxCover: 0.085, returnLoad: 0.12, transitExtra: 0.10, workDaysPerMonth: 26 };
 
 const ROLES = {
   SHIPPER:        { label:'Shipper / cargo owner', desc:'Book a verified truck, post cargo, and follow your goods once loaded.' },
@@ -1314,11 +1314,23 @@ function quote(q) {
   return { dist, total, lines, dp, over: tons > type.capT, type, ...split(total, !!q.dispatcher) };
 }
 // Where the shipper's money goes. Fees come off the top; the truck's share is paid 70% at loading, 30% on delivery.
-function split(total, withDispatcher) {
-  const platform = Math.round(total * FEES.platform);
+// A return load (the truck's trip back, found through MizigoHub) carries a higher platform fee: FEES.returnLoad.
+function split(total, withDispatcher, returnLoad) {
+  const platform = Math.round(total * (returnLoad ? FEES.returnLoad : FEES.platform));
   const dispatcher = withDispatcher ? Math.round(total * FEES.dispatcher) : 0;
   const truck = total - platform - dispatcher;
   return { platform, dispatcher, truck, advance: Math.round(truck * FEES.advance), balance: truck - Math.round(truck * FEES.advance) };
+}
+const spSplit = (sp) => split(sp.price, !!sp.dispatcher, !!sp.returnLoad);
+const feePct = (ret) => Math.round((ret ? FEES.returnLoad : FEES.platform) * 1000) / 10 + '%';
+// A load counts as a return load when the truck is on, or has just finished, a MizigoHub trip, the pickup is within
+// 80 km of where that trip ends and the drop-off is within 80 km of where it started: the truck is going back loaded.
+function isReturnLoad(truckId, from, to) {
+  const t = S.trucks.find((x) => x.id === truckId); if (!t || !from || !to) return false;
+  const last = S.shipments.find((x) => x.truck === truckId && !x.cancelled); if (!last) return false;
+  const end = isReturn(last) && last.stage >= 4 ? last.cont.depot : last.to;
+  if (!isActive(last) && km(t.loc, end) > 80) return false;
+  return km(end, from) <= 80 && km(to, last.from) <= 80;
 }
 
 // ================= CONTAINER RETURNS =================
@@ -1465,7 +1477,7 @@ function rebook(sp, why) {
   const size = isContainer(sp.kind, t.type) && sp.cont ? contFeet(sp.cont) : 40;
   const near = availableNear(t.type, sp.from, mode, usesKpa(sp.from, sp.to, sp.cont && sp.cont.depot), size).filter((a) => a.t.id !== t.id)[0];
   if (!near) return null;
-  const ns = createShipment({ shipper: sp.shipper, truck: near.t.id, from: sp.from, to: sp.to, kind: sp.kind, tons: sp.tons, price: sp.price, term: sp.term, cont: sp.cont, pay: sp.pay, agent: sp.agent, fund: sp.funder === 'AGENT' ? 'AGENT' : null });
+  const ns = createShipment({ shipper: sp.shipper, truck: near.t.id, from: sp.from, to: sp.to, kind: sp.kind, tons: sp.tons, price: sp.price, term: sp.term, cont: sp.cont, pay: sp.pay, agent: sp.agent, returnLoad: !!sp.returnLoad, fund: sp.funder === 'AGENT' ? 'AGENT' : null });
   ns.log.push('Replacement for ' + sp.pass + ' after a rejected loading (' + why + '). Same price.');
   sp.replacedBy = ns.id; return ns;
 }
@@ -1517,9 +1529,11 @@ function createShipment(o) {
   const drv = driverOf(t);
   const sp = { id: uid('SP'), pass: 'MZH-' + Math.floor(1000 + Math.random() * 9000), shipper: o.shipper, truck: t.id, driver: drv ? drv.id : null,
     from: o.from, to: o.to, kind: o.kind, tons: o.tons, price: o.price, stage: 1, dispatcher: o.dispatcher || null, created: Date.now(),
+    returnLoad: o.returnLoad !== undefined ? !!o.returnLoad : isReturnLoad(t.id, o.from, o.to),
     term: o.term || 'TRIP', cont: o.cont || null, credit: o.pay === 'CREDIT' ? { principal: o.price, fee: creditFee(o.price), status: 'OPEN', dueAt: null } : null, agent: o.agent || null, agentFee: o.agent ? Math.round(o.price * FEES.agent) : 0, pay: o.pay || 'MPESA', log: [payLine(o.pay, o.price, (S.shippers.find((x) => x.id === o.shipper) || {}).name)] };
   if (sp.agent) { const ag = S.dispatchers.find((d) => d.id === sp.agent); const shp = S.shippers.find((x) => x.id === sp.shipper); const byAgent = o.fund === 'AGENT'; sp.funder = byAgent ? 'AGENT' : 'OWNER';
     sp.log[0] = payLine(o.pay, o.price + sp.agentFee, byAgent ? 'freight agent ' + (ag ? ag.name : '') + ' on behalf of ' + (shp ? shp.name : 'the cargo owner') : (shp ? shp.name : 'the cargo owner')) + ' (job ' + kes(o.price) + ' + 2% agent fee ' + kes(sp.agentFee) + ')'; sp.log.push('Cargo posted by freight agent ' + (ag ? ag.name : '') + ' for ' + (shp ? shp.name : 'the owner')); }
+  if (sp.returnLoad) sp.log.push('Return load: the truck goes back loaded. MizigoHub fee on this job is ' + feePct(true) + '.');
   if (isReturn(sp)) sp.log.push('Empty to be returned to ' + pname(sp.cont.depot) + ' by ' + niceDate(sp.cont.by) + '. Last 30% held until the depot EIR.');
   t.status = 'ON_TRIP';
   S.shipments.unshift(sp);
@@ -1528,14 +1542,14 @@ function createShipment(o) {
 function advance(sp, label) {
   if (sp.stage >= lastStage(sp) || sp.hold) return;
   sp.stage += 1;
-  const s = split(sp.price, !!sp.dispatcher);
+  const s = spSplit(sp);
   if (sp.stage === 4 && sp.credit) { sp.credit.dueAt = Date.now() + CREDIT_DAYS * 864e5; sp.log.push('ePOD signed: the ' + CREDIT_DAYS + '-day clock starts. ' + kes(sp.credit.principal + sp.credit.fee) + ' (job + fee) is due to the finance partner on ' + niceDate(isoDate(new Date(sp.credit.dueAt))) + '.'); }
   if (sp.stage === 2) {
     sp.log.push('Loaded & gate-out — 70% of truck share released: ' + kes(s.advance));
     addPayout(sp, 'ADV', s.advance);
     if (sp.dispatcher) { const dp = S.dispatchers.find((x) => x.id === sp.dispatcher); if (dp) { const w = Math.round(s.dispatcher * TAX.wht); dp.earned += s.dispatcher - w; kraRemit({ type: 'WHT', payee: dp.name, pin: dp.kra || 'Not on file', base: s.dispatcher, amount: w, ref: sp.pass + ' · dispatcher' }); } sp.log.push('Dispatcher paid 3.5%: ' + kes(s.dispatcher) + ' less ' + kes(Math.round(s.dispatcher * TAX.wht)) + ' withholding tax sent to KRA'); }
     if (sp.agent) { const ag = S.dispatchers.find((x) => x.id === sp.agent), fee = Math.round(sp.price * FEES.agent); if (ag) { const w = Math.round(fee * TAX.wht); ag.earned += fee - w; kraRemit({ type: 'WHT', payee: ag.name, pin: ag.kra || 'Not on file', base: fee, amount: w, ref: sp.pass + ' · agent fee' }); } sp.log.push('Freight agent fee (2%, paid by the shipper) released: ' + kes(fee) + ', less ' + kes(Math.round(fee * TAX.wht)) + ' withholding tax sent to KRA'); }
-    { const pf = Math.round(sp.price * FEES.platform); kraRemit({ type: 'VAT', payee: 'MizigoHub', pin: 'MizigoHub PIN', base: pf, amount: Math.round(pf * TAX.vat), ref: sp.pass + ' · platform fee' }); }
+    { const pf = s.platform; kraRemit({ type: 'VAT', payee: 'MizigoHub', pin: 'MizigoHub PIN', base: pf, amount: Math.round(pf * TAX.vat), ref: sp.pass + ' · platform fee' }); }
   } else if (sp.stage === 3) sp.log.push('Arrived at ' + pname(sp.to));
   else if (sp.stage === 4 && isReturn(sp)) {
     sp.podAt = Date.now();
@@ -2347,17 +2361,17 @@ VIEWS.earnings = function () {
 VIEWS.overview = function () {
   const sh = S.shipments;
   const gmv = sh.reduce((a, x) => a + x.price, 0);
-  const fees = sh.reduce((a, x) => a + split(x.price, !!x.dispatcher).platform, 0);
-  const held = sh.reduce((a, x) => { const s = split(x.price, !!x.dispatcher); return a + (x.stage < 2 ? x.price - s.platform + (x.agentFee || 0) : isActive(x) ? s.balance : 0); }, 0);
+  const fees = sh.reduce((a, x) => a + spSplit(x).platform, 0);
+  const held = sh.reduce((a, x) => { const s = spSplit(x); return a + (x.stage < 2 ? x.price - s.platform + (x.agentFee || 0) : isActive(x) ? s.balance : 0); }, 0);
   const blocked = S.trucks.filter((t) => compliance(t).blocked);
   const exp = S.trucks.filter((t) => compliance(t).expiring.length);
   return `<div class="stack-l"><div><h1 style="font-size:30px">Platform overview</h1><p class="mute">Everything on MizigoHub in one place. Figures come from the sample data plus anything done in this demo.</p></div>
-    <div class="kpis">${kpi(kes(gmv), 'Booked freight value')}${kpi(kes(fees), 'MizigoHub fees (8%)')}${kpi(kes(held), 'Money held in escrow')}${kpi(sh.filter(isActive).length, 'Active trips')}${kpi(kes(S.shippers.reduce((a, x) => a + creditUsed(x.id), 0)), 'Owed to finance partner (their risk)')}</div>
+    <div class="kpis">${kpi(kes(gmv), 'Booked freight value')}${kpi(kes(fees), 'MizigoHub fees (8%, ' + feePct(true) + ' on return loads)')}${kpi(kes(held), 'Money held in escrow')}${kpi(sh.filter(isActive).length, 'Active trips')}${kpi(kes(S.shippers.reduce((a, x) => a + creditUsed(x.id), 0)), 'Owed to finance partner (their risk)')}</div>
     ${S.shippers.some((x) => x.creditApp) ? `<section class="card stack-s"><h3>${CREDIT_DAYS}-day terms: applications</h3>${S.shippers.filter((x) => x.creditApp).map((x) => `<div class="row between"><span class="small"><b>${esc(x.name)}</b> applied ${ago(x.creditApp.at)}. The finance partner has checked their documents.</span><button class="btn ok sm" data-act="approvecredit" data-id="${x.id}" data-limit="500000">Demo: partner approves KES 500,000</button></div>`).join('')}</section>` : ''}
     <div class="grid2"><section class="card stack-s"><h3>Trucks blocked (${blocked.length})</h3>${blocked.map((t) => `<div class="small"><span class="plate">${esc(t.reg)}</span> ${esc(compliance(t).reasons.join(', '))}</div>`).join('') || '<p class="small mute">None.</p>'}<button class="btn ghost sm" data-act="tab" data-tab="trucks">Review documents</button></section>
     <section class="card stack-s"><h3>Documents expiring in 30 days (${exp.length})</h3>${exp.map((t) => `<div class="small"><span class="plate">${esc(t.reg)}</span> ${esc(compliance(t).expiring.map((d) => DOCS[d.key].name + ' (' + d.label.toLowerCase() + ')').join(', '))}</div>`).join('') || '<p class="small mute">None.</p>'}</section></div>
     <section class="card stack-s"><h3>Escrow ledger</h3><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr style="text-align:left;border-bottom:1px solid var(--line)"><th style="padding:8px">Gate pass</th><th>Route</th><th class="right">Total</th><th class="right">Fee 8%</th><th class="right">Dispatcher</th><th class="right">Truck 70%</th><th class="right">Truck 30%</th></tr></thead><tbody>
-      ${sh.map((x) => { const s = split(x.price, !!x.dispatcher); return `<tr style="border-bottom:1px solid var(--line)"><td style="padding:8px" class="mono">${esc(x.pass)}</td><td>${esc(pname(x.from))} → ${esc(pname(x.to))}</td><td class="right money">${kes(x.price)}</td><td class="right money">${kes(s.platform)}</td><td class="right money">${s.dispatcher ? kes(s.dispatcher) : '—'}</td><td class="right money">${kes(s.advance)} ${x.stage >= 2 ? '✓' : '(held)'}</td><td class="right money">${kes(x.balancePaid ?? s.balance)} ${!isActive(x) ? '✓' : x.stage === 4 ? '(held: empty return)' : '(held)'}</td></tr>`; }).join('')}</tbody></table></div><p class="tiny mute">✓ = released to the truck owner · (held) = still in escrow</p></section></div>`;
+      ${sh.map((x) => { const s = spSplit(x); return `<tr style="border-bottom:1px solid var(--line)"><td style="padding:8px" class="mono">${esc(x.pass)}</td><td>${esc(pname(x.from))} → ${esc(pname(x.to))}</td><td class="right money">${kes(x.price)}</td><td class="right money">${kes(s.platform)}</td><td class="right money">${s.dispatcher ? kes(s.dispatcher) : '—'}</td><td class="right money">${kes(s.advance)} ${x.stage >= 2 ? '✓' : '(held)'}</td><td class="right money">${kes(x.balancePaid ?? s.balance)} ${!isActive(x) ? '✓' : x.stage === 4 ? '(held: empty return)' : '(held)'}</td></tr>`; }).join('')}</tbody></table></div><p class="tiny mute">✓ = released to the truck owner · (held) = still in escrow</p></section></div>`;
 };
 VIEWS.trucks = function () {
   const f = ui.truckFilter;
@@ -2591,7 +2605,7 @@ function closeModal() { document.getElementById('modal').classList.add('hidden')
 function showPass(sp, title) {
   const t = S.trucks.find((x) => x.id === sp.truck) || {}, d = S.drivers.find((x) => x.id === sp.driver);
   const url = 'https://mizigohub.africa/pass/' + sp.pass;
-  const s = split(sp.price, !!sp.dispatcher);
+  const s = spSplit(sp);
   modal(`<div class="stack-m"><div class="row between"><h2>${esc(title || 'Gate pass')}</h2><button class="btn ghost sm" data-act="close" aria-label="Close">✕</button></div>
     <div class="pass"><span class="small mute">Show this at the loading gate and the drop-off</span><span class="code">${esc(sp.pass)}</span>
       <span><span class="plate">${esc(t.reg)}</span>${hasTrailer(t) && (t.docs || {}).tlogbook ? ' + <span class="plate">' + esc(t.docs.tlogbook) + '</span>' : ''} ${esc(typeById(t.type || 'BOX10').name)}</span>
@@ -2645,11 +2659,12 @@ function bookPostModal(postId, truckId) {
   const p = S.posts.find((x) => x.id === postId);
   const mode = postMode(p);
   const ok = myTrucks().filter((t) => canCarry(t, mode) && typeById(t.type).capT >= p.tons && sizeOk(t, p) && axleOk(t, p.axle) && (!usesKpa(p.from, p.to, p.cont && p.cont.depot) || kpaOk(t))).map((t) => ({ t, d: km(t.loc, p.from) })).sort((a, b) => a.d - b.d);
-  const s = split(p.offer, me().role === 'DISPATCHER');
+  const pick = ok.find((x) => x.t.id === truckId) || ok[0], ret = !!pick && isReturnLoad(pick.t.id, p.from, p.to);
+  const s = split(p.offer, me().role === 'DISPATCHER', ret);
   modal(`<div class="stack-m"><div class="row between"><h2>Book cargo ${esc(p.id)}</h2><button class="btn ghost sm" data-act="close">✕</button></div>
     <p><b>${esc(p.title)}</b><br><span class="small">${esc(pname(p.from))} → ${esc(pname(p.to))} · ${esc(p.tons)} t · ${kes(p.offer)}</span></p>
-    <p class="small note info">You receive ${kes(s.truck)} after the 8% platform fee${s.dispatcher ? ' and 3.5% dispatcher fee' : ''}: ${kes(s.advance)} at loading and ${kes(s.balance)} on delivery.</p>
-    ${ok.length ? `<div class="field"><label for="bpTruck">Which truck?</label><select id="bpTruck">${ok.map(({ t, d }) => `<option value="${t.id}" ${t.id === truckId ? 'selected' : ''}>${esc(t.reg)} · ${esc(typeById(t.type).name)} · ${d} km from pickup</option>`).join('')}</select></div>
+    <p class="small note info">${ret ? '<b>Return load</b> for ' + esc(pick.t.reg) + ': it goes back loaded instead of empty. ' : ''}You receive ${kes(s.truck)} after the ${feePct(ret)} platform fee${s.dispatcher ? ' and 3.5% dispatcher fee' : ''}: ${kes(s.advance)} at loading and ${kes(s.balance)} on delivery.</p>
+    ${ok.length ? `<div class="field"><label for="bpTruck">Which truck?</label><select id="bpTruck">${ok.map(({ t, d }) => `<option value="${t.id}" ${t.id === (pick && pick.t.id) ? 'selected' : ''}>${esc(t.reg)} · ${esc(typeById(t.type).name)} · ${d} km from pickup${isReturnLoad(t.id, p.from, p.to) ? ' · return load, ' + feePct(true) + ' fee' : ''}</option>`).join('')}</select></div>
       <button class="btn pri" data-act="confirmpost" data-id="${p.id}">Confirm booking</button>` : `<p class="note warn">None of your trucks can take this load right now. It needs a free, verified ${mode === 'TRANSIT' ? 'transit-licensed ' : ''}truck that carries at least ${esc(p.tons)} t, with valid papers${me().role === 'FLEET' ? ' and a paired driver' : ''}.</p>`}</div>`);
 }
 function bookPost(postId, truckId, viaDispatcher) {
@@ -3458,7 +3473,7 @@ function txRequestCard() {
   }));
   const head = `<div class="row between"><h3><span class="tx-dot" aria-hidden="true"></span> You're online</h3><button class="btn ghost sm" type="button" data-tx="offline">Go offline</button></div>`;
   if (!best) return `<section class="card stack-s tx-online">${head}<p class="small mute">No fixed-price load within 150 km of your free trucks right now. We'll show the next one here.</p></section>`;
-  const s = split(best.p.offer, false);
+  const s = split(best.p.offer, false, isReturnLoad(best.t.id, best.p.from, best.p.to));
   return `<section class="card dark stack-s tx-online">${head}
     <div class="kicker">New load request</div><h3 style="color:#fff">${esc(pname(best.p.from))} → ${esc(pname(best.p.to))}</h3>
     <p class="small"><span class="plate" style="color:var(--ink)">${esc(best.t.reg)}</span> is ${best.d} km from the pickup · ${esc(best.p.tons)} t · ${km(best.p.from, best.p.to)} km trip · shipper ${txStars(txRating('shipper', best.p.shipper), 'Shipper rating')}</p>
