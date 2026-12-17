@@ -262,6 +262,7 @@ main.app{padding:24px 0 60px}
 .lp-nums span{display:block;margin-top:10px;color:#94A3B8;font-weight:600;font-size:15px}
 .lp-live{display:block;text-align:center;margin-top:26px;color:#64748B;font-size:13px}.lp-live::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#22C55E;margin-right:7px;vertical-align:1px}
 .lp-steps3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:36px}
+.lp-steps3.lp-two{grid-template-columns:repeat(2,minmax(0,1fr));max-width:900px;margin-left:auto;margin-right:auto}.lp-two .btn{margin-top:18px}
 .lp-steps3>div{padding:26px 24px;border-radius:20px;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.1)}
 .lp-steps3 .ic{display:grid;place-items:center;width:52px;height:52px;border-radius:14px;background:rgba(251,146,60,.14);font-size:26px;margin-bottom:16px}
 .lp-steps3 b{display:block;color:#fff;font:700 21px Archivo,sans-serif}.lp-steps3 p{color:#94A3B8;margin:8px 0 0;font-size:15.5px}
@@ -278,7 +279,7 @@ main.app{padding:24px 0 60px}
 .authwrap.hidden{display:none}
 .auth{position:relative;width:min(480px,100%);background:var(--paper);color:var(--ink);border-radius:22px;padding:clamp(20px,3vw,30px);box-shadow:0 30px 80px rgba(0,0,0,.5);animation:rise .25s ease-out both;max-height:calc(100vh - 32px);overflow:auto}
 .authx{position:absolute;right:14px;top:14px;width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:15px}
-@media (max-width:860px){.lp-nav{display:none}.lp-nums{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:30px}.lp-nums>div:nth-child(3){border-left:0}.lp-steps3{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:860px){.lp-nav{display:none}.lp-nums{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:30px}.lp-nums>div:nth-child(3){border-left:0}.lp-steps3,.lp-steps3.lp-two{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:1000px){.road .lane .veh:nth-child(n+4){display:none}}
 @media (max-width:480px){.lp-top .logo small{display:none}.lp-cta .btn{flex:1 1 100%}}
 
@@ -351,7 +352,7 @@ label.req::after{content:" *";color:var(--bad);font-weight:700}
         <span class="mk"><svg width="30" height="30" viewBox="0 0 42 42" aria-hidden="true"><path class="a" d="M5 33 L12 10 L21 25"/><path class="b" d="M21 25 L30 10 L37 33"/><circle class="h" cx="21" cy="25" r="4.2"/></svg></span>
         <span><b class="wm">Mizigo<i>Hub</i></b><small>Where shippers &amp; transporters meet</small></span>
       </button>
-      <nav class="lp-nav" aria-label="Page"><a href="#lpHow" data-sw="Jinsi inavyofanya kazi">How it works</a><a href="#lpQuote" data-sw="Pata bei">Get a price</a><a href="#lpFleet" data-sw="Kwa wasafirishaji">For transporters</a><a href="#lpContact" data-sw="Wasiliana nasi">Contact us</a><a href="investor-demo.html">Investor demo</a></nav>
+      <nav class="lp-nav" aria-label="Page"><a href="#lpHow" data-sw="Jinsi inavyofanya kazi">How it works</a><a href="#lpAll" data-sw="Ni kwa nani">Who it's for</a><a href="#lpQuote" data-sw="Pata bei">Get a price</a><a href="#lpFleet" data-sw="Kwa wasafirishaji">For transporters</a><a href="#lpContact" data-sw="Wasiliana nasi">Contact us</a><a href="investor-demo.html">Investor demo</a></nav>
       <div class="row" style="gap:8px"><button class="lp-lang" type="button" id="lpLang" lang="sw" aria-label="Badilisha lugha iwe Kiswahili">Kiswahili</button><button class="btn sm lp-ghost" type="button" data-act="openauth" data-mode="LOGIN" data-sw="Ingia">Log in</button><button class="btn pri sm" type="button" data-act="openauth" data-mode="SIGNUP" data-sw="Anza sasa">Get started</button></div>
   </div></header>
 
@@ -377,9 +378,17 @@ label.req::after{content:" *";color:var(--bad);font-weight:700}
       <div><span class="ic" aria-hidden="true">✅</span><b data-sw="Fikisha na ulipwe">Deliver &amp; get paid</b><p data-sw="Escrow ikianza, msafirishaji atalipwa mara mbili: sehemu kubwa mzigo ukipakiwa, iliyobaki baada ya mzigo kupokelewa na kusainiwa.">Once escrow is live, the transporter is paid in two parts: most at loading, the rest after signed delivery.</p></div>
     </div></div></section>
 
+  <section id="lpAll" class="lp-sec"><div class="wrap">
+    <h2 class="lp-h2" data-sw="Si kwa wenye mizigo mikubwa pekee">Not just for big shippers</h2>
+    <p class="lp-sub" data-sw="Wenye maduka, wakulima, wafanyabiashara na biashara ndogo pia wanatumia MizigoHub, uwe na mzigo wa kutuma au gari lenye nafasi ya kujaza.">Shop owners, farmers, traders and small businesses use MizigoHub too, whether you have goods to send or a vehicle with space to fill.</p>
+    <div class="lp-steps3 lp-two">
+      <div><span class="ic" aria-hidden="true">📦</span><b data-sw="Una mzigo wa kutuma?">Got goods to send?</b><p data-sw="Mifuko michache ya saruji, makreti ya mazao au bidhaa za duka. Chukua van au pickup ya tani 1 kwa kazi ndogo, au trela biashara ikikua. Mizigo midogo ina bei maalum.">A few bags of cement, crates of produce or a shop delivery. Book a 1 t van or pickup for a small job, or a trailer as you grow. Small loads get a fixed price.</p><button class="btn pri" type="button" data-act="openauth" data-mode="SIGNUP" data-role="SHIPPER" data-sw="Nina mzigo">I have cargo</button></div>
+      <div><span class="ic" aria-hidden="true">🛻</span><b data-sw="Una pickup, van au lori?">Got a pickup, van or lorry?</b><p data-sw="Unaendesha gari lako mwenyewe? Pata mzigo wa kubeba karibu nawe, na mzigo wa kulipa wa kurudi ili usirudi tupu.">Drive your own vehicle? Find cargo to carry near you, and a paying load for the trip back so you don't drive home empty.</p><button class="btn lp-out" type="button" data-act="openauth" data-mode="SIGNUP" data-role="OWNER_OPERATOR" data-sw="Tafuta mzigo wa kubeba">Find cargo to carry</button></div>
+    </div></div></section>
+
   <section id="lpQuote" class="lp-sec lp-quote"><div class="wrap">
     <h2 class="lp-h2" data-sw="Pata bei ya mzigo wako">Get a price for your load</h2>
-    <p class="lp-sub" data-sw="Tuambie njia na ukubwa wa mzigo. Tutakujibu kwa WhatsApp na bei.">Tell us the route and the size. We reply on WhatsApp with a price.</p>
+    <p class="lp-sub" data-sw="Tuambie njia na ukubwa wa mzigo. Tutakujibu kwa WhatsApp na bei. Bei inajumuisha dizeli ya lori kurudi, hivyo hakuna gharama ya ziada baadaye.">Tell us the route and the size. We reply on WhatsApp with a price. The price includes the diesel for the truck's drive back, so there's nothing extra later.</p>
     <form id="lpQForm" class="lp-qform" novalidate>
       <div class="field"><label for="qFrom" data-sw="Kutoka">From</label><input id="qFrom" placeholder="Mombasa" autocomplete="off"></div>
       <div class="field"><label for="qTo" data-sw="Kwenda">To</label><input id="qTo" placeholder="Nairobi" autocomplete="off"></div>
@@ -798,9 +807,9 @@ const DOCS = {
 const FEES = { credit30: 0.025, platform: 0.08, dispatcher: 0.035, agent: 0.02, advance: 0.70, balance: 0.30, maxDiscount: 0.06, taxCover: 0.085, returnLoad: 0.12, transitExtra: 0.10, workDaysPerMonth: 26 };
 
 const ROLES = {
-  SHIPPER:        { label:'Shipper / cargo owner', desc:'Book a verified truck, post cargo, and follow your goods once loaded.' },
+  SHIPPER:        { label:'Shipper / cargo owner', desc:'Book a verified truck, post cargo, and follow your goods once loaded. Any size, from a few bags to a full container.' },
   FLEET:          { label:'Logistics company admin', desc:'Onboard trucks and drivers, pair them, track documents and breakdown alerts.' },
-  OWNER_OPERATOR: { label:'Owner-operator (drive my own truck)', desc:'Find cargo and return loads for your own truck. You can hire a remote dispatcher.' },
+  OWNER_OPERATOR: { label:'Owner-operator (drive my own pickup, van or truck)', desc:'Find cargo to carry and return loads for your own vehicle. You can hire a remote dispatcher.' },
   DRIVER:         { label:'Logistics company truck device (in-cab)', desc:'The phone or tablet fixed in the truck, owned by the fleet or owner. The vetted driver signs in with a code; their personal phone is never used.' },
   DISPATCHER:     { label:'Freight agent (dispatcher)', desc:'Find cargo for the trucks that hire you (3.5% of the job), and post cargo for shippers as their agent with their documents attached (a 2% agent fee the shipper pays on top of the job price). Paid once the truck is loaded.' },
   ACCOUNTANT:     { label:'Logistics company accountant', desc:'Check each trip payout against the evidence and approve payment to your company account.' },
