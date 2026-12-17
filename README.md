@@ -44,10 +44,11 @@ Local testing: put the two secrets in a `.dev.vars` file (ignored by git) and ru
 
 ## Help assistant (chat bubble)
 
-- The chat bubble at the bottom right can answer questions about how MizigoHub works. It runs on Cloudflare Workers AI (binding `AI` in `wrangler.jsonc`, model in `worker/assistant.js`) and answers only from the help guide in `worker/helpguide.js`. Update that guide whenever the site changes.
+- The chat bubble at the bottom right answers any question about MizigoHub, helps visitors decide (an honest, never pushy guide that points to the right next step), and runs guided demo tours. It runs on Cloudflare Workers AI (binding `AI` in `wrangler.jsonc`, model in `worker/assistant.js`) and answers only from the help guide in `worker/helpguide.js`. Update that guide whenever the site changes.
 - It never reads anyone's login, account, loads or payments, and chat messages are not stored. When it can't answer, or someone wants a person, it shows a WhatsApp button to the MizigoHub team.
-- It stays inside Workers AI's free daily allowance: 20 questions per visitor per hour and 150 for the whole site per day (about 6,000 of the 10,000 free Neurons). After that the bubble points to WhatsApp until the next day.
+- It stays inside Workers AI's free daily allowance: 20 questions per visitor per hour and 150 for the whole site per day (about 8,000 of the 10,000 free Neurons, at about 55 per question). After that the bubble points to WhatsApp until the next day.
 - Switch: `HELPER_FOR_EVERYONE` in `prototype/index.html`, now `true`, so every visitor gets the assistant. Setting it to `false` brings back the WhatsApp-only bubble on the home page, with the assistant only for a browser that opened the site with `?helper=1`. `?helper=0` turns it off for one browser either way.
+- Demo tours (`prototype/tour.js`): "Show me a demo" in the chat, or a "Start the demo" button when the assistant offers one (it adds a `[[DEMO:name ...]]` marker that the server checks). A tour opens the app's own demo with its sample data in that browser and points at each part of the screen. Nothing is booked, charged or sent, and no account is made. Tours don't run while a real account is logged in. The assistant never states a price itself: the booking tour shows the app's own calculator for a sample, and real prices come from the team on WhatsApp.
 
 ## Roadmap
 

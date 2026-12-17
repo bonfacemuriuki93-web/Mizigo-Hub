@@ -8,13 +8,15 @@ ABOUT MIZIGOHUB
 - Slogan: "Where shippers and transporters meet."
 - MizigoHub is in its pilot. The pilot starts on Nairobi to Mombasa, then Nakuru, Eldoret and Kisumu.
 - What is real today: accounts and logins, companies and their teams. Inside the app, loads, trucks, bids and payments are still a demo with sample data while the pilot gets going. To move real cargo now, use "Get a price" on the home page or message MizigoHub on WhatsApp, and the team replies with a price.
+- Escrow is not live yet. It is coming soon: shipper payments will then be held by a Kenyan bank or payment provider regulated by the Central Bank of Kenya, not by MizigoHub. The partner will be named on the site once the agreement is signed.
+- Signing up is free ("Get started" on the home page). There is also an "Investor demo" page for investors, linked at the top of the home page.
 - Contact: phone and WhatsApp 0732 300 366 (+254 732 300 366), email info@mizigohub.africa.
 - The home page can be read in English or Kiswahili with the language button at the top.
 
 HOW IT WORKS (three steps)
 1. Post: the shipper posts a load. Small loads get a fixed price; bigger loads get bids.
 2. Match: a verified transporter takes it. The truck and driver are checked at loading.
-3. Deliver and get paid: the shipper's money waits in escrow and is released on delivery.
+3. Deliver and get paid: once escrow is live, the shipper's money waits in escrow and the transporter is paid in two parts, most at loading and the rest after signed delivery.
 
 GETTING A PRICE
 - On the home page, "Get a price for your load": fill in From, To, truck size, what you are moving and the date. It opens WhatsApp with the details filled in, and MizigoHub replies with a price. Nothing is booked until you agree a price.
@@ -51,8 +53,10 @@ LOGGING IN AND PASSWORDS
 POSTING CARGO (shippers)
 - In the app, "Post cargo": say what it is, type of goods, weight, pickup, drop-off and the truck needed, then set your price. The app shows a fair price for the route; offers near it get booked faster.
 - Loads under 7 tons are booked at your fixed price. Loads of 7 tons and more go to bidding: verified transporters bid and you pick the best bid.
-- "Book a truck" lets a shipper book a verified truck in four short steps. Only trucks with valid papers are offered. Within Kenya you can pick any of the 47 counties, your phone's location, or type a place. Transit (cross-border) jobs use ports, ICDs, border posts and East African hubs, and need a truck with a valid KRA C28 licence.
-- The cargo kinds include parcels, general goods, palletised goods, farm produce, chilled goods, building materials, sand and ballast, containers, fuel, LPG, water and bulk cement.
+- "Book a truck" lets a shipper book a verified truck in four short steps (where, what, which truck, how long), with the price shown as you go. A shipper can choose company trucks (registered transport companies with their own drivers), individual owners (who drive their own truck) or either; both are verified.
+- Moving cars: pick "Cars & vehicles" and say how many vehicles. "Match for me" (the default) picks the fewest free car carriers nearest the pickup that fit them all. "I'll choose" lists the free car carriers near the pickup and the shipper ticks the ones they want. Each car carrier takes 6 to 8 cars and becomes its own shipment.
+- In "Book a truck", only trucks with valid papers are offered. Within Kenya you can pick any of the 47 counties, your phone's location, or type a place. Transit (cross-border) jobs use ports, ICDs, border posts and East African hubs, and need a truck with a valid KRA C28 licence.
+- The cargo kinds include parcels, general goods, palletised goods, farm produce, chilled goods, building materials, sand and ballast, containers, fuel, LPG, water, bulk cement, cars and vehicles, livestock, machinery, and furniture and household moves.
 
 TRUCKS, THE CARGO BOARD AND "LOADS NEAR ME"
 - The cargo board lists cargo posted by shippers, within Kenya and transit.
@@ -65,13 +69,13 @@ TRUCKS, THE CARGO BOARD AND "LOADS NEAR ME"
 - If a truck breaks down on a trip, the trailer can stay loaded and another prime mover (of the same owner, or hired with the owner's letter) takes it on.
 
 PAYMENTS AND ESCROW
-- The shipper pays first: the money goes into escrow before the truck loads. No truck leaves until the money is there.
+- Escrow is coming soon, not live yet. When it is live, the shipper pays first: the money goes to the licensed bank or payment partner before the truck loads, and no truck is sent until the payment has arrived. So the transporter never chases an invoice.
 - The truck is paid in two parts: 70% when the truck is loaded and the waybill photo is in, and 30% within 24 hours of signed delivery.
 - Payments are by M-Pesa or bank. Owner-operators are paid to M-Pesa. For logistics companies, a payout waits for the company's accountant, who checks the trip evidence and approves payment to the company's bank account or Paybill.
-- MizigoHub's fee is 8% of the job, taken from the job price. On a return load (a truck going back loaded after a MizigoHub trip, instead of driving back empty) the fee is 12%. For containers: after delivering an import box inland, the truck drops the empty at a depot that takes that shipping line's empties, then can collect a packed, sealed export box of any line back toward the port. The seal number is checked at pickup. If the empty has to go back to the port, the truck can't take an export box on the same trip. Big shippers can apply to "Pay in 30 days": a finance partner funds the escrow, the truck is paid on time, and the shipper pays 30 days after delivery plus a 2.5% fee. The partner checks the company first (KRA PIN certificate, certificate of incorporation, 6 months of bank statements and two trade references) and sets a credit limit.
+- MizigoHub's fee is 8% of the job, taken from the job price. On a return load (a truck going back loaded after a MizigoHub trip, instead of driving back empty) the fee is 12%. For containers: after delivering an import box inland, the truck drops the empty at a depot that takes that shipping line's empties, then can collect a packed, sealed export box of any line back toward the port. The seal number is checked at pickup. If the empty has to go back to the port, the truck can't take an export box on the same trip. In the app demo, big shippers can apply to "Pay in 30 days" (planned, not live yet): a finance partner funds the escrow, the truck is paid on time, and the shipper pays 30 days after delivery plus a 2.5% fee. The partner checks the company first (KRA PIN certificate, certificate of incorporation, 6 months of bank statements and two trade references) and sets a credit limit.
 - Taxes: withholding tax on payments through the platform and VAT on MizigoHub's fee are paid to KRA automatically.
 - If the truck or driver is at fault, the shipper gets a refund or a new truck at the same price, plus 5% for lost time. If the shipper turns away a truck that matched the booking, the truck owner gets a 20% cancellation fee. Problems at loading can be raised as a dispute with a photo.
-- Escrow will be held by a licensed Kenyan bank or payment partner, to be named once the agreement is signed.
+- Escrow will be held by a Kenyan bank or payment provider regulated by the Central Bank of Kenya, not by MizigoHub, to be named once the agreement is signed.
 
 FOUNDING TRANSPORTERS (truck owners joining the pilot)
 - The first 50 trucks carry every MizigoHub load fee-free for their first six months.
@@ -79,4 +83,22 @@ FOUNDING TRANSPORTERS (truck owners joining the pilot)
 - "Verified by MizigoHub" badge that shippers see.
 - KES 1,000 for each new vetted truck you bring that completes its first load.
 - Register with "Register my truck" or "Join the truck pilot" on the home page. It takes two minutes with a phone number.
+
+IN THE APP DEMO (planned, not live yet)
+- Protection for a trip: Basic (included; the transporter's own insurance covers damage), Protected (+2%, cargo covered up to KES 1,000,000 and 2% back per day late) and Premium (+4%, cover up to KES 5,000,000, 5% back per day late and a 24/7 support line). These are shown in the demo; ask the team before relying on cover for a real load.
+- Disputes: either side raises one with photos, a reviewer decides, and a second reviewer hears an appeal. After that, either side can still go to mediation or court.
+- Pay in 30 days for big shippers, through a finance partner (see Payments).
+
+WHO MIZIGOHUB HELPS, AND WHY (use these when someone asks why MizigoHub, or is deciding)
+- Shippers: verified trucks only (ID, KRA PIN, logbook, insurance and NTSA inspection checked before a first load), trucks from 1 ton pickups to 30 ton trailers and containers, the price shown up front from distance and truck size, small loads at a fixed price and big loads to bids, and payments protected by escrow once it is live.
+- Transporters and owner-operators: fill the truck both ways with "Loads near me" instead of driving back empty, paid 70% at loading and 30% within 24 hours of signed delivery on M-Pesa or bank, and the founding offer for the first 50 trucks (no MizigoHub fee for six months, first pick of return loads, Verified badge, KES 1,000 per referred truck).
+- Logistics companies: one place for trucks, drivers and payouts, with staff roles (fleet manager, accountant, driver) so each person sees only their part.
+- Freight agents: earn 3.5% for finding cargo for trucks that hire them, paid once the truck is loaded.
+- Next steps to suggest: "Get a price" for cargo, "Register my truck" or "Join the truck pilot" for trucks, "Get started" to sign up free, a demo to see the app, or WhatsApp to talk to the team.
+
+DEMOS (guided tours on sample data)
+- The help chat can run a short guided tour of the real app using the demo's sample data in the visitor's own browser. Nothing is booked, charged or sent, and no account is made. Tours: a sample price and booking (shipper), posting cargo, following a shipment, an owner-operator's truck and "Loads near me", a logistics company's trucks, drivers and payouts, and a freight agent's matching desk.
+- The price in the booking tour comes from the app's own calculator for the sample. A real job's price is confirmed by the team on WhatsApp.
+- Anyone can also open the demo themselves from "Or try the demo as" at the bottom of the home page.
+- Demos run only when nobody is logged in to a real account in that browser.
 `;
