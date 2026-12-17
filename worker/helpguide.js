@@ -38,6 +38,7 @@ COMPANY SIGN-UP AND CHECKS
 - MizigoHub checks the PIN and the BRS certificate before verifying the company. Only the company admin and MizigoHub see them.
 - For verification a company needs: BRS registration, a KRA PIN in the company's name, and a payout account in the company's name. Individuals (owner-operators, individual shippers) will be paid to M-Pesa in their own name once payouts are live.
 - Before a first load, MizigoHub checks ID, KRA PIN, logbook, insurance and NTSA inspection for trucks. Every truck and trailer must be registered to the owner's KRA PIN on NTSA records, or come with a lease.
+- A truck that pulls a trailer (skeleton, flatbed, open-body, tanker, lowbed or car carrier) has two number plates: the truck's own (prime mover, like KDJ 330H) and the trailer's Z plate (like ZG 4410). MizigoHub shows both, labelled Truck and Trailer, on bookings, gate passes and tracking, and the trailer needs its own logbook and NTSA inspection. At loading the shipper checks both plates against the gate pass.
 
 COMPANY ROLES AND "MY TEAM"
 - Logistics company roles: Company admin (sees everything, adds and removes users), Fleet manager (adds trucks and drivers, runs the cargo board, invites drivers; can't see payouts or add office staff), Accountant (checks and approves payouts), Driver (sees their own trip on the truck device).

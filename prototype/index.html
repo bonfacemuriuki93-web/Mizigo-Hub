@@ -213,6 +213,7 @@ main.app{padding:24px 0 60px}
 .item .main{flex:1 1 280px;display:grid;gap:3px}
 .item .side{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end}
 .route{font-weight:700}
+.plates{display:inline-flex;align-items:center;flex-wrap:wrap;gap:3px 5px;vertical-align:middle}.plk{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;opacity:.75}
 .plate{display:inline-block;padding:2px 8px;border:2px solid var(--ink);border-radius:6px;background:#FFE14D;font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:800;font-size:14px;letter-spacing:.04em;white-space:nowrap}
 .docs{display:flex;flex-wrap:wrap;gap:6px}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
@@ -857,6 +858,7 @@ const DOCS = {
   tlogbook:{ name:'Trailer logbook', who:'trailer' },
   lease:  { name:'Lease or owner\'s authority letter', who:'when the registered owner is someone else' },
   ntsa:   { name:'NTSA inspection', who:'all' },
+  tntsa:  { name:'Trailer NTSA inspection', who:'trailer' },
   ins:    { name:'Commercial insurance', who:'all' },
   git:    { name:'Goods-in-transit cover', who:'all' },
   c28:    { name:'KRA transit licence (C28)', who:'transit' },
@@ -893,7 +895,7 @@ function seedBids(S0) {
   setCont('Packed export container to Mombasa (40ft)', { mode: 'DROP', size: 40, line: 'MAERSK', no: 'MSKU9015526', seal: 'ML-UG4418207', ready: dd(1) });
   { const mp = S0.posts.find((x) => x.title === 'Machinery spares (transit)'); if (mp) mp.axle = 'DD'; }
   setCont('Machinery spares (transit)', { mode: 'RETURN', size: 40, depot: 'D-Kampala — Liberty ICD (Kyaggwe)', no: 'CMAU8810342', line: 'CMA', by: dd(16) });
-  const s0 = S0.shipments.find((x) => x.id === 'SP-4021'); if (s0) { S0.payouts.unshift({ id:'PO-SEED1', sp:'SP-4021', pass:'MZH-4021', route:'Mombasa Port (Kilindini) → Malaba One-Stop Border', reg:'KDJ 330H', company:'CO-MCL', owner:null, part:'ADV', amount:170660, evidence:'Loading and gate-out confirmed on the truck device', status:'AWAITING', at: Date.now() - 20 * 36e5, paidAt:null, ref:null, by:null }); s0.cont = { mode: 'RETURN', size: 40, depot: 'D-Mombasa — AGL Changamwe', no: 'MSCU7302215', by: dd(12) }; s0.log.unshift('Empty to be returned to Mombasa — AGL Changamwe. Last 30% held until the depot EIR.'); }
+  const s0 = S0.shipments.find((x) => x.id === 'SP-4021'); if (s0) { S0.payouts.unshift({ id:'PO-SEED1', sp:'SP-4021', pass:'MZH-4021', route:'Mombasa Port (Kilindini) → Malaba One-Stop Border', reg:'KDJ 330H', trl:'ZG 4410', company:'CO-MCL', owner:null, part:'ADV', amount:170660, evidence:'Loading and gate-out confirmed on the truck device', status:'AWAITING', at: Date.now() - 20 * 36e5, paidAt:null, ref:null, by:null }); s0.cont = { mode: 'RETURN', size: 40, depot: 'D-Mombasa — AGL Changamwe', no: 'MSCU7302215', by: dd(12) }; s0.log.unshift('Empty to be returned to Mombasa — AGL Changamwe. Last 30% held until the depot EIR.'); }
   const mk = (post, truck, amt, by, byName, h) => { const p = S0.posts.find((x) => x.id === post); if (p) p.bids.push({ id: 'BD-' + post + truck, truck, amount: amt, by, byName, at: Date.now() - h * 36e5 }); };
   mk('CG-202', 'TK6', 118000, 'CO-SBT', 'Simba Bulk Transporters', 3);
   mk('CG-202', 'TK1', 112500, 'CO-MCL', 'Mombasa Coastline Logistics', 2);
@@ -1106,6 +1108,15 @@ function km(aId, bId) { const a = place(aId), b = place(bId); const d = rawKm(a.
 // Articulated rigs: the prime mover and the trailer each have their own registration and logbook.
 const TRAILER_TYPES = ['OPN30', 'TIP30', 'SKL', 'SKL20', 'FLB', 'BOX40', 'TNK36', 'CUR28', 'REF30', 'LOW60', 'BLK30', 'LPG20', 'CAR8'];
 const hasTrailer = (t) => TRAILER_TYPES.includes(t.type);
+// Number plates. A truck that pulls a trailer shows both: the truck's (prime mover) plate and the trailer's Z plate, labelled.
+const trailerPlate = (t) => (t && hasTrailer(t) && (t.docs || {}).tlogbook) || '';
+function platesHtml(reg, trl, style) {
+  const st = style ? ' style="' + style + '"' : '';
+  if (!trl) return '<span class="plate"' + st + '>' + esc(reg || '') + '</span>';
+  return '<span class="plates"><span class="plk">Truck</span><span class="plate"' + st + ' title="Truck (prime mover) plate">' + esc(reg || '') + '</span><span class="plk">Trailer</span><span class="plate"' + st + ' title="Trailer plate">' + esc(trl) + '</span></span>';
+}
+const plates = (t, style) => platesHtml((t || {}).reg, trailerPlate(t), style);
+const platesText = (t) => { const trl = trailerPlate(t); return ((t || {}).reg || '') + (trl ? ' + trailer ' + trl : ''); };
 // Prime mover drive setup for trucks that pull a trailer.
 const AXLES = { DD: 'Double diff (6x4)', SD: 'Single diff (6x2 / 4x2)', SS: 'Super single (wide single tyres)' };
 const axleOk = (t, need) => !need || need === 'ANY' || t.axle === need;
@@ -1143,7 +1154,7 @@ function ownership(t) {
 }
 function requiredDocs(t) {
   const req = ['logbook', 'ntsa', 'ins', 'git'];
-  if (hasTrailer(t)) req.splice(1, 0, 'tlogbook');
+  if (hasTrailer(t)) { req.splice(1, 0, 'tlogbook'); req.splice(3, 0, 'tntsa'); }
   if (ownership(t).other) req.push('lease');
   if (t.owner === 'IND') req.push('gc');
   if (t.licence === 'TRANSIT' || t.licence === 'DUAL') req.push('c28', 'comesa');
@@ -1166,7 +1177,7 @@ function docState(t, key) {
 function compliance(t) {
   const docs = requiredDocs(t).map((k) => docState(t, k));
   const bad = (k) => { const d = docs.find((x) => x.key === k); return d && (d.state === 'missing' || d.state === 'expired'); };
-  const coreBad = ['logbook', 'tlogbook', 'lease', 'kpa', 'kpadrv', 'ntsa', 'ins', 'git', 'epra', 'nema', 'dvs', 'abn', 'gc'].filter(bad);
+  const coreBad = ['logbook', 'tlogbook', 'lease', 'kpa', 'kpadrv', 'ntsa', 'tntsa', 'ins', 'git', 'epra', 'nema', 'dvs', 'abn', 'gc'].filter(bad);
   const transitBad = ['c28', 'comesa'].filter(bad);
   let lic = t.licence, note = '';
   if (t.licence === 'DUAL' && transitBad.length) { lic = 'LOCAL'; note = 'Transit papers expired — automatically limited to local loads until renewed.'; }
@@ -1248,6 +1259,7 @@ const REQ_DOCS = {
   tlogbook:{ look: 'the trailer logbook (showing the Z plate and the owner)', reg: 'NTSA logbook records (eCitizen)', valid: 'trailer' },
   lease:   { look: 'the signed lease agreement or letter of authority from the registered owner, with their KRA PIN', reg: 'the registered owner\'s KRA PIN (iTax PIN checker)', valid: 365 },
   ntsa:    { look: 'the NTSA inspection certificate or windscreen sticker', reg: 'NTSA inspection records', valid: 365 },
+  tntsa:   { look: 'the trailer\'s NTSA inspection certificate or sticker (showing the Z plate)', reg: 'NTSA inspection records', valid: 365, trailer: true },
   ins:     { look: 'the commercial insurance certificate', reg: 'AKI digital motor certificate (DMVIC)', valid: 365 },
   git:     { look: 'the goods-in-transit insurance certificate', reg: 'the insurer', valid: 365 },
   c28:     { look: 'the KRA C28 transit licence', reg: 'KRA customs records', valid: 365 },
@@ -1287,6 +1299,7 @@ const GETDOC = {
   logbook:  { gov: 'ntsa', how: 'Sign in with your eCitizen account. Ownership transfers, the copy of records for a plate and logbook checks are all on this portal.' },
   tlogbook: { gov: 'ntsa', how: 'Sign in with your eCitizen account. Trailer registration, ownership transfers and logbook checks are on this portal.' },
   ntsa:     { gov: 'ntsa', how: 'Sign in with your eCitizen account and book a motor vehicle inspection. Take the truck to the inspection centre on the day you booked.' },
+  tntsa:    { gov: 'ntsa', how: 'Sign in with your eCitizen account and book an inspection for the trailer under its Z plate. Bring the trailer, hitched to a prime mover, on the day you booked.' },
   drvlic:   { gov: 'ntsa', how: 'Sign in with your eCitizen account to apply for or renew a smart driving licence.' },
   ins:      { gov: 'ira', how: 'Buy commercial vehicle cover from an insurer on the IRA licensed list. The insurer issues the digital certificate.' },
   git:      { gov: 'ira', how: 'Ask an insurer on the IRA licensed list for goods-in-transit cover for this truck.' },
@@ -1432,7 +1445,7 @@ function checkReply(r, kind, file) {
     spec.person && person ? { label: 'Name matches ' + person, ok: kind !== 'other', why: 'The name on this document is not ' + person + '.' }
       : isLb ? { label: 'Owner KRA PIN matches ' + acct.kra, ok: kind !== 'other', why: 'This logbook is registered to another owner, not ' + acct.name + '. If you lease it, send the lease or the owner\'s authority letter.' }
       : r.key === 'lease' ? { label: 'Signed by the registered owner' + (own && own.parts.find((x) => x.state === 'other') ? ' (' + own.parts.find((x) => x.state === 'other').text.split(' (')[0].replace('Registered to ', '') + ')' : ''), ok: kind !== 'other', why: 'This letter is not signed by the registered owner on the NTSA record.' }
-      : { label: 'Number plate matches ' + (t.reg || ''), ok: kind !== 'other', why: 'This document is for a different number plate, not ' + t.reg + '.' },
+      : { label: 'Number plate matches ' + ((spec.trailer ? trailerPlate(t) : t.reg) || ''), ok: kind !== 'other', why: 'This document is for a different number plate, not ' + (spec.trailer ? trailerPlate(t) : t.reg) + '.' },
     { label: spec.valid === 'logbook' ? 'Logbook number read' : spec.valid === 'trailer' ? 'Trailer plate read' : isId ? 'ID number matches IPRS' : 'Still valid', ok: kind !== 'expired', why: 'This copy expired on ' + niceDate(isoDate(addDays(new Date(), -40))) + '. Send the renewed one.' },
     { label: 'Confirmed with ' + spec.reg, ok: true, why: '' }
   ];
@@ -1626,7 +1639,7 @@ function matchPanel(sp, shipperView) {
   const c = crewOf(sp), t = c.t, trl = hasTrailer(t) && (t.docs || {}).tlogbook;
   return `<div class="match"><div class="avatar" aria-label="ID photo">${esc(initials(c.name))}<span>IPRS photo</span></div>
     <div style="display:grid;gap:6px;min-width:0"><b>${esc(c.name)}</b><span class="xs">${esc(c.role)} \u00b7 ID ${esc(c.idMask)}</span>
-      <span><span class="plate">${esc(t.reg || '')}</span>${trl ? ' + <span class="plate">' + esc(trl) + '</span>' : ''} <span class="xs">${esc(typeById(t.type || 'BOX10').name)}</span></span>
+      <span>${plates(t)} <span class="xs">${esc(typeById(t.type || 'BOX10').name)}</span></span>
       <ul class="wachk">${c.checks.map((x) => `<li class="${x.ok ? 'ok' : x.warn ? 'skip' : 'bad'}">${x.ok ? '\u2713' : x.warn ? '\u2013' : '\u2717'} ${esc(x.label)}</li>`).join('')}</ul>
       ${c.changed ? `<span class="xs" style="color:var(--bad)">The fleet has paired a different driver with this truck. Confirm again at loading.</span>` : ''}
       ${sp.match ? `<span class="small" style="color:var(--ok)">\u2713 You confirmed the driver and truck at loading ${ago(sp.match.at)}</span>` : shipperView && sp.stage === 1 ? `<button class="btn pri sm" type="button" data-act="matchchk" data-id="${sp.id}" style="justify-self:start">Confirm driver &amp; truck at loading</button>` : ''}</div></div>`;
@@ -1824,11 +1837,11 @@ function resolveBreakdown(bd, how) {
     const mode = isTransitPlace(sp.from) || isTransitPlace(sp.to) ? 'TRANSIT' : 'LOCAL';
     const relief = availableNear(t.type, sp.from, mode, false, 40, sp.tons)[0];
     if (!relief) return 'No relief truck of this type is free right now.';
-    sp.log.push('Cargo moved to relief truck ' + relief.t.reg + ' (pay split by distance covered)');
+    sp.log.push('Cargo moved to relief truck ' + platesText(relief.t) + ' (pay split by distance covered)');
     sp.truck = relief.t.id; const d = driverOf(relief.t); sp.driver = d ? d.id : null;
     relief.t.status = 'ON_TRIP'; sp.hold = false;
     t.status = 'MAINTENANCE_HOLD';
-    return 'Relief truck ' + relief.t.reg + ' assigned.';
+    return 'Relief truck ' + platesText(relief.t) + ' assigned.';
   }
   t.status = t.prevStatus || 'AVAILABLE';
   if (sp) { sp.hold = false; sp.log.push('Repaired on the road, trip continues'); }
@@ -1925,7 +1938,7 @@ function placeOptions(list, sel) {
 function truckCard(t, extra) {
   const ty = typeById(t.type), drv = driverOf(t), c = compliance(t);
   return `<div class="item"><div class="main">
-      <div class="row"><span class="plate">${esc(t.reg)}</span>${hasTrailer(t) && (t.docs || {}).tlogbook ? `<span class="plate" title="Trailer">${esc(t.docs.tlogbook)}</span>` : ''}<b>${esc(ty.name)}</b>${statusPill(t)}${ty.gvw ? pill(t.tare ? 'info' : 'warn', t.tare ? 'Legal load ' + legalCap(t) + ' t' : 'Empty weight not set') : ''}${pill('info', LIC[c.lic])}${hasTrailer(t) ? pill(t.axle ? 'info' : 'warn', t.axle ? AXLES[t.axle] : 'Axle setup not set') : ''}</div>
+      <div class="row">${plates(t)}<b>${esc(ty.name)}</b>${statusPill(t)}${ty.gvw ? pill(t.tare ? 'info' : 'warn', t.tare ? 'Legal load ' + legalCap(t) + ' t' : 'Empty weight not set') : ''}${pill('info', LIC[c.lic])}${hasTrailer(t) ? pill(t.axle ? 'info' : 'warn', t.axle ? AXLES[t.axle] : 'Axle setup not set') : ''}</div>
       <span class="small mute">${esc(truckOwnerName(t))} · at ${esc(pname(t.loc))} · ${t.owner === 'IND' ? 'Owner drives' : drv ? 'Driver: ' + esc(drv.name) : 'No driver assigned'}</span>
       ${c.note ? `<span class="small" style="color:var(--warn)">${esc(c.note)}</span>` : ''}
       ${c.blocked && c.reasons.length ? `<span class="small" style="color:var(--bad)">Can't be booked: ${esc(c.reasons.join(', '))}</span>` : ''}
@@ -1972,7 +1985,7 @@ function driverModal(id) {
 }
 // Move this truck's trailer onto another prime mover of the same owner. The two swap trailers, so neither is left without one.
 // Papers that belong to the trailer (tank licences) travel with it; the rest stay with the prime mover.
-const TRAILER_PAPERS = ['tlogbook', 'epra', 'nema'];
+const TRAILER_PAPERS = ['tlogbook', 'tntsa', 'epra', 'nema'];
 function swapTrailers(t, n) {
   const pick = (x) => ({ docs: Object.fromEntries(TRAILER_PAPERS.map((k) => [k, (x.docs || {})[k]])), trec: x.trec, type: x.type });
   const a = pick(t), c = pick(n);
@@ -2003,6 +2016,7 @@ function trailerModal(id) {
     <p class="small">Current trailer: ${cur ? '<span class="plate">' + esc(cur) + '</span>' : 'none on record'} \u00b7 ${esc(typeById(t.type).name)}</p>
     <div class="grid2"><div class="field"><label for="trNew">New trailer plate</label><input id="trNew" placeholder="ZF 1234" maxlength="10" style="text-transform:uppercase" required></div>
       <div class="field"><label for="trType">Trailer type</label><select id="trType">${TRAILER_TYPES.map((k) => `<option value="${k}" ${k === t.type ? 'selected' : ''}>${esc(typeById(k).name)}</option>`).join('')}</select></div>
+      <div class="field"><label for="trNtsa">New trailer\u2019s NTSA inspection valid to</label><input id="trNtsa" type="date" required></div>
       <div class="field"><label for="trWhy">Reason</label><select id="trWhy"><option>Swapped with another trailer in our fleet</option><option>Old trailer in for repair</option><option>New trailer bought</option><option>Leased trailer</option></select></div></div>
     ${sp ? `<p class="note warn small">${esc(t.reg)} is booked for gate pass ${esc(sp.pass)} but not loaded yet. The shipper will be told, and must check the new trailer plate again at loading.</p>` : ''}
     <p class="xs mute">We check the new trailer\u2019s NTSA record: it must be registered to ${esc(truckAccount(t).name)} (KRA PIN ${esc(truckAccount(t).kra || 'not added')}), or you send the lease or owner\u2019s letter. A trailer can only be on one truck. Until the check passes, ${esc(t.reg)} can\u2019t take new bookings.</p>
@@ -2213,7 +2227,7 @@ function updateQuoteCard() {
     <p class="small" style="color:#CBD5E1">${esc(q.type.name)} · ${esc(pname(b.from))} → ${esc(pname(b.to))}</p>
     <div class="lines">${q.lines.map(([l, v]) => `<div><span>${esc(l)}</span><span>${v < 0 ? '−' : ''}${kes(Math.abs(v))}</span></div>`).join('')}<div class="tot"><span>Total into escrow</span><span>${kes(q.total)}</span></div></div>
     <div class="lines small" style="color:#CBD5E1"><div><span>Truck gets at loading (70%)</span><span>${kes(q.advance)}</span></div><div><span>${retC ? 'Truck gets after empty is returned (30%)' : 'Truck gets on delivery (30%)'}</span><span>${kes(q.balance)}</span></div><div><span>MizigoHub fee (8%)</span><span>${kes(q.platform)}</span></div></div>
-    ${av && !q.over ? (() => { const t = av.t, d = driverOf(t), o = operatorOf(t), trl = hasTrailer(t) && (t.docs || {}).tlogbook, who = d || o; return `<div class="note info small" style="display:grid;gap:4px;color:var(--ink)"><b>Truck that will come</b><span><span class="plate">${esc(t.reg)}</span>${trl ? ' + <span class="plate">' + esc(trl) + '</span>' : ''} \u00b7 ${esc(truckOwnerName(t))}</span><span>${d ? 'Driver ' + esc(d.name) : 'Owner drives: ' + esc(o ? o.name : truckOwnerName(t))} \u00b7 ID ${esc(maskId(who && who.idNo))} ${who && idOk(who, d ? 'driver' : 'owner') ? '\u2713 ID checked' : ''}</span>${trl ? `<span class="xs">Trailer ${esc(trl)} is registered to ${esc(t.reg)} in MizigoHub by ${t.owner === 'IND' ? 'the owner' : 'the fleet manager'}. You check both plates and the driver again at loading.</span>` : ''}</div>`; })() : ''}
+    ${av && !q.over ? (() => { const t = av.t, d = driverOf(t), o = operatorOf(t), trl = hasTrailer(t) && (t.docs || {}).tlogbook, who = d || o; return `<div class="note info small" style="display:grid;gap:4px;color:var(--ink)"><b>Truck that will come</b><span>${plates(t)} \u00b7 ${esc(truckOwnerName(t))}</span><span>${d ? 'Driver ' + esc(d.name) : 'Owner drives: ' + esc(o ? o.name : truckOwnerName(t))} \u00b7 ID ${esc(maskId(who && who.idNo))} ${who && idOk(who, d ? 'driver' : 'owner') ? '\u2713 ID checked' : ''}</span>${trl ? `<span class="xs">Trailer ${esc(trl)} is registered to ${esc(t.reg)} in MizigoHub by ${t.owner === 'IND' ? 'the owner' : 'the fleet manager'}. You check both plates and the driver again at loading.</span>` : ''}</div>`; })() : ''}
     ${weightNote(q.type, b.tons)}${q.over ? '' : volumeNote(q.type, b.cbm, b.kind)}
     ${!av ? (usesKpa(b.from, b.to) && availableNear(b.type, b.from, b.mode, false, bSize())[0] ? '<p class="note warn small">This trip enters a KPA port or ICD, and no free truck of this type has a valid KPA truck and driver port pass right now. Post your cargo so pass-holding trucks can offer.</p>' : '<p class="note warn small">No verified truck of this type is free for this route. Try another truck type, or post your cargo so truck owners can offer.</p>') : av.dist > 80 ? `<p class="note warn small">Nearest free truck is ${av.dist} km from pickup; positioning is included above.</p>` : `<p class="small" style="color:#6EE7B7">Verified truck ready ${av.dist} km from pickup.</p>`}
     <div class="paydk">${payHtml('bPay', b.pay || 'MPESA', s.role === 'SHIPPER' ? s.id : null)}${b.pay === 'CREDIT' ? `<p class="xs" style="color:#CBD5E1;margin-top:-6px">Pay later: nothing leaves your account today. Our finance partner funds the escrow, the truck is paid as normal, and you pay ${kes(q.total + creditFee(q.total))} (the job plus a ${(FEES.credit30 * 100).toFixed(1)}% fee of ${kes(creditFee(q.total))}) ${CREDIT_DAYS} days after the ePOD.${q.total > creditAvail(s.id) ? ' <b style="color:#FCA5A5">This is above your available credit.</b>' : ''}</p>` : ''}</div>
@@ -2282,7 +2296,7 @@ function myPostCard(p) {
   if (p.status !== 'OPEN') return `<div class="item" style="display:grid">${head}${pill('ok', 'Booked · ' + kes(p.won || p.offer))}</div>`;
   if (!rfq) return `<div class="item" style="display:grid">${head}${pill('info', 'Waiting for a truck')}</div>`;
   return `<div class="item" style="display:grid;gap:8px">${head}<span class="small mute">${rfq ? 'Guide price shown. ' : ''}${bids.length} bid${bids.length === 1 ? '' : 's'} so far</span>
-    ${bids.map((b, i) => { const t = S.trucks.find((x) => x.id === b.truck) || {}; const c = t.id ? compliance(t) : { blocked: true, reasons: ['truck missing'] }; return `<div class="row between" style="border-top:1px solid var(--line);padding-top:8px"><div class="small"><b>${esc(b.byName)}</b>${i === 0 ? ' ' + pill('ok', 'Lowest') : ''}<br><span class="plate">${esc(t.reg || '')}</span> ${esc(t.type ? typeById(t.type).name : '')} · ${km(t.loc || p.from, p.from)} km from pickup${c.blocked ? '<br><span style="color:var(--bad)">Blocked: ' + esc(c.reasons.join(', ')) + '</span>' : t.id && usesKpa(p.from, p.to, p.cont && p.cont.depot) && !kpaOk(t) ? '<br><span style="color:var(--bad)">No valid KPA port pass (truck or driver)</span>' : ''}</div><div class="row"><span class="money">${kes(b.amount)}</span><button class="btn dk sm" data-act="acceptbid" data-id="${p.id}" data-bid="${b.id}" ${c.blocked || t.status !== 'AVAILABLE' || (usesKpa(p.from, p.to, p.cont && p.cont.depot) && !kpaOk(t)) ? 'disabled' : ''}>Accept</button></div></div>`; }).join('') || '<p class="small mute">No bids yet. Verified fleets near the pickup have been notified.</p>'}</div>`;
+    ${bids.map((b, i) => { const t = S.trucks.find((x) => x.id === b.truck) || {}; const c = t.id ? compliance(t) : { blocked: true, reasons: ['truck missing'] }; return `<div class="row between" style="border-top:1px solid var(--line);padding-top:8px"><div class="small"><b>${esc(b.byName)}</b>${i === 0 ? ' ' + pill('ok', 'Lowest') : ''}<br>${plates(t)} ${esc(t.type ? typeById(t.type).name : '')} · ${km(t.loc || p.from, p.from)} km from pickup${c.blocked ? '<br><span style="color:var(--bad)">Blocked: ' + esc(c.reasons.join(', ')) + '</span>' : t.id && usesKpa(p.from, p.to, p.cont && p.cont.depot) && !kpaOk(t) ? '<br><span style="color:var(--bad)">No valid KPA port pass (truck or driver)</span>' : ''}</div><div class="row"><span class="money">${kes(b.amount)}</span><button class="btn dk sm" data-act="acceptbid" data-id="${p.id}" data-bid="${b.id}" ${c.blocked || t.status !== 'AVAILABLE' || (usesKpa(p.from, p.to, p.cont && p.cont.depot) && !kpaOk(t)) ? 'disabled' : ''}>Accept</button></div></div>`; }).join('') || '<p class="small mute">No bids yet. Verified fleets near the pickup have been notified.</p>'}</div>`;
 }
 function acceptBid(postId, bidId) {
   const p = S.posts.find((x) => x.id === postId); if (!p || p.status !== 'OPEN') return;
@@ -2332,7 +2346,7 @@ function shipmentCard(sp, shipperView) {
   const cline = isReturn(sp) ? `<p class="small" style="opacity:.9">\uD83D\uDCE6 ${contFeet(sp.cont)}ft container ${esc(sp.cont.no || '')} · return empty to <b>${esc(pname(sp.cont.depot))}</b> by ${esc(niceDate(sp.cont.by))}${sp.eir ? ' · returned, ' + esc(sp.eir) : (() => { const n = daysUntil(sp.cont.by); return n >= 0 ? ' · ' + n + ' free day(s) left' : ' · <b style="color:#FCA5A5">' + (-n) + ' day(s) past free time, detention about ' + kes(det.kes) + ' so far</b>'; })()}</p>` : sp.cont && sp.cont.mode === 'DROP' ? '<p class="small" style="opacity:.9">\uD83D\uDCE6 Container stays at the receiver (drop-off)</p>' : '';
   return `<section class="card ${act && live ? 'dark' : ''} stack-m">
     <div class="row between"><div><div class="kicker">Gate pass ${esc(sp.pass)}</div><h3>${esc(pname(sp.from))} → ${esc(pname(sp.to))}</h3>
-      <p class="small" style="opacity:.8">${esc((CARGO_KINDS.find((k) => k.id === sp.kind) || {}).name || 'Cargo')} · ${esc(sp.tons)} t · <span class="plate" style="color:var(--ink)">${esc(t.reg || '')}</span> ${d ? '· Driver ' + esc(d.name) : ''} ${!shipperView && sh ? '· ' + esc(sh.name) : ''}</p></div>
+      <p class="small" style="opacity:.8">${esc((CARGO_KINDS.find((k) => k.id === sp.kind) || {}).name || 'Cargo')} · ${esc(sp.tons)} t · ${plates(t, 'color:var(--ink)')} ${d ? '· Driver ' + esc(d.name) : ''} ${!shipperView && sh ? '· ' + esc(sh.name) : ''}</p></div>
       <div class="row">${sp.cancelled ? pill('bad', 'Cancelled · dispute ' + esc(sp.dispute || '')) : sp.hold ? pill('bad', 'Breakdown — being handled') : !act ? pill('ok', isReturn(sp) ? 'Delivered · empty returned' : 'Delivered') : sp.stage === 4 ? pill('warn', 'Delivered · 30% held until empty returned') : pill(live ? 'or' : 'info', live ? (sp.stage === 2 ? 'On the way' : 'Arrived at drop-off') : 'Waiting for loading')}<span class="money">${kes(sp.price)}</span></div></div>
     ${cline}
     ${act && sp.stage <= 2 ? matchPanel(sp, shipperView) : ''}
@@ -2380,7 +2394,7 @@ function phone(driverId, truckId) {
     const sp = S.shipments.find((x) => x.truck === t.id && isActive(x));
     const c = compliance(t);
     const next = sp ? ['Confirm cargo loaded & gate-out', 'I have arrived at drop-off', 'Delivered — receiver signed (ePOD)', 'Empty returned — photo of the depot EIR'][sp.stage - 1] : null;
-    body = `<div class="card dark stack-s" style="padding:14px"><span class="plate" style="color:var(--ink);justify-self:start">${esc(t.reg)}</span><b>${esc(typeById(t.type).name)}</b>${statusPill(t)}</div>
+    body = `<div class="card dark stack-s" style="padding:14px"><span style="justify-self:start">${plates(t, 'color:var(--ink)')}</span><b>${esc(typeById(t.type).name)}</b>${statusPill(t)}</div>
       ${c.blocked ? `<p class="note bad small">Truck blocked: ${esc(c.reasons.join(', '))}. Tell your manager.</p>` : ''}
       ${sp ? `<div class="stack-s"><b>${esc(pname(sp.from))} → ${esc(pname(sp.to))}</b><span class="small mute">Gate pass <b class="mono">${esc(sp.pass)}</b> · ${esc(sp.tons)} t</span>${isReturn(sp) ? `<span class="small">Return the empty ${esc(sp.cont.no || '')} to <b>${esc(pname(sp.cont.depot))}</b> by ${esc(niceDate(sp.cont.by))}</span>` : ''}${stepsHtml(sp.stage, sp)}</div>
         ${!sp.hold && sp.stage === 1 ? (sp.match ? `<p class="note ok small">\u2713 Shipper confirmed driver and truck</p>` : `<div class="pass" style="padding:10px"><span class="small mute">Loading code \u2014 show it to the shipper</span><span class="code">${loadCode(sp)}</span><span class="xs mute">The shipper also checks your face against your ID and the plates before loading.</span></div>`) : ''}
@@ -2430,7 +2444,7 @@ function returnSection() {
   return `<section class="card nm stack-s">${head}
     <div class="nm-stats"><div><span>Up to</span><b>${kes(total)}</b><span>waiting on the way back</span></div><div><span>Nearest pickup</span><b>${rl[0].d} km</b><span>from ${esc(pname(rl[0].at))}</span></div><div><span>Trucks matched</span><b>${trucks}</b><span>of yours</span></div></div>
     <div class="list">${rl.map((r) => { const fill = Math.max(8, Math.round(100 - (r.d / 80) * 100));
-      return `<div class="nm-match"><div class="nm-where"><span class="plate">${esc(r.t.reg)}</span><span class="small">${r.inTrip ? 'heading to' : 'at'} <b>${esc(pname(r.at))}</b></span><span class="nm-dist" title="${r.d} km from the pickup"><i style="width:${fill}%"></i></span><span class="small nm-km">${r.d} km to pickup</span></div>${r.empty ? `<p class="small" style="margin:4px 0">Drop the empty at <b>${esc(pname(r.empty))}</b> first, then collect this load.</p>` : ''}${postRow(r.p, r.t.id)}</div>`; }).join('')}</div></section>`;
+      return `<div class="nm-match"><div class="nm-where">${plates(r.t)}<span class="small">${r.inTrip ? 'heading to' : 'at'} <b>${esc(pname(r.at))}</b></span><span class="nm-dist" title="${r.d} km from the pickup"><i style="width:${fill}%"></i></span><span class="small nm-km">${r.d} km to pickup</span></div>${r.empty ? `<p class="small" style="margin:4px 0">Drop the empty at <b>${esc(pname(r.empty))}</b> first, then collect this load.</p>` : ''}${postRow(r.p, r.t.id)}</div>`; }).join('')}</div></section>`;
 }
 const CONT_TARE = { 20: 2.3, 40: 3.8 }; // empty steel container weight in tonnes (typical 20ft and 40ft dry boxes)
 function contLoad(p) { const tare = CONT_TARE[contFeet(p.cont)], cargo = Number(p.tons) || 0; return `<span class="small"><b>\u2696 Gross weight: ${(cargo + tare).toFixed(1)} t</b> <span class="mute">(${cargo} t cargo + ${tare} t tare of the ${contFeet(p.cont)}ft box)</span></span>`; }
@@ -2447,7 +2461,7 @@ function postRow(p, truckId) {
   return `<div class="item"><div class="main"><div class="row"><span class="mono small mute">${esc(p.id)}</span><b>${esc(p.title)}</b>${pill(postMode(p) === 'TRANSIT' ? 'warn' : 'info', postMode(p) === 'TRANSIT' ? 'Transit' : 'Local')}</div>
     <span class="route">${esc(pname(p.from))} → ${esc(pname(p.to))} <span class="mute small">· ${km(p.from, p.to)} km</span></span>
     <span class="small mute">${esc(p.tons)} t · needs ${esc(typeById(p.type).name)} · ${esc(sh ? sh.name : 'Shipper')}${p.agent ? ' (via agent ' + esc((S.dispatchers.find((d) => d.id === p.agent) || {}).name || '') + ', documents checked)' : ''} · posted ${ago(p.posted)}${usesKpa(p.from, p.to, p.cont && p.cont.depot) ? ' · <b>KPA port pass needed</b>' : ''}${p.axle ? ' · <b>' + esc(AXLES[p.axle]) + ' only</b>' : ''}</span>${contNote(p)}</div>
-    <div class="side">${p.pricing === 'RFQ' ? `<span class="small mute">Guide</span>` : ''}<span class="money">${kes(p.offer)}</span>${p.pricing === 'RFQ' && p.status === 'OPEN' ? pill('or', (p.bids || []).length + ' bid' + ((p.bids || []).length === 1 ? '' : 's')) : ''}${p.status === 'OPEN' && me().role !== 'SHIPPER' && me().role !== 'SUPER_ADMIN' ? (p.pricing === 'RFQ' ? `<button class="btn pri sm" data-act="bid" data-id="${p.id}">${(p.bids || []).some((b) => b.by === me().id) ? 'Update bid' : 'Place bid'}</button>` : `<button class="btn dk sm" data-act="bookpost" data-id="${p.id}" ${truckId ? `data-truck="${truckId}"` : ''}>Book this cargo</button>`) : p.status !== 'OPEN' ? pill('ok', 'Booked' + (t ? ' · ' + t.reg : '')) : ''}</div></div>`;
+    <div class="side">${p.pricing === 'RFQ' ? `<span class="small mute">Guide</span>` : ''}<span class="money">${kes(p.offer)}</span>${p.pricing === 'RFQ' && p.status === 'OPEN' ? pill('or', (p.bids || []).length + ' bid' + ((p.bids || []).length === 1 ? '' : 's')) : ''}${p.status === 'OPEN' && me().role !== 'SHIPPER' && me().role !== 'SUPER_ADMIN' ? (p.pricing === 'RFQ' ? `<button class="btn pri sm" data-act="bid" data-id="${p.id}">${(p.bids || []).some((b) => b.by === me().id) ? 'Update bid' : 'Place bid'}</button>` : `<button class="btn dk sm" data-act="bookpost" data-id="${p.id}" ${truckId ? `data-truck="${truckId}"` : ''}>Book this cargo</button>`) : p.status !== 'OPEN' ? pill('ok', 'Booked' + (t ? ' · ' + platesText(t) : '')) : ''}</div></div>`;
 }
 VIEWS.returns = () => VIEWS.board();
 
@@ -2457,7 +2471,7 @@ VIEWS.alerts = function () {
   const list = S.breakdowns.filter((b) => s.role === 'SUPER_ADMIN' || b.company === s.id);
   return `<div class="stack-m"><div><h1 style="font-size:30px">Breakdowns</h1><p class="mute">Company trucks alert their fleet manager. Independent trucks are connected to the nearest verified roadside partner. If a truck can't move within 2 hours, send a relief truck, or for a trailer, hitch it to another prime mover (transit cargo needs customs to verify it first).</p></div>
     <div class="list">${list.map((b) => { const t = S.trucks.find((x) => x.id === b.truck) || {}; const rs = S.roadside.find((r) => r.id === b.partner); const co = S.companies.find((c) => c.id === b.company);
-      return `<div class="item"><div class="main"><div class="row"><span class="plate">${esc(t.reg)}</span>${b.status === 'OPEN' ? pill('bad', 'Open') : pill('ok', 'Resolved')}<span class="small mute">${ago(b.at)} · near ${esc(b.near)}</span></div>
+      return `<div class="item"><div class="main"><div class="row">${plates(t)}${b.status === 'OPEN' ? pill('bad', 'Open') : pill('ok', 'Resolved')}<span class="small mute">${ago(b.at)} · near ${esc(b.near)}</span></div>
       <span class="small">${b.route === 'FLEET' ? 'Alert sent to fleet manager ' + esc(co ? co.manager + ' (' + co.phone + ')' : '') : rs ? 'Roadside partner: <b>' + esc(rs.name) + '</b> — ' + esc(rs.tech) + ', ' + esc(rs.phone) + ' · about ' + b.partnerKm + ' km away' : ''}</span></div>
       <div class="side">${b.status === 'OPEN' ? `<button class="btn ok sm" data-act="fix" data-id="${b.id}" data-how="FIX">Fixed on the road</button>${b.shipment ? `<button class="btn dk sm" data-act="fix" data-id="${b.id}" data-how="RELIEF">Send relief truck</button>` : ''}${b.shipment && hasTrailer(t) && !(b.swapReq) ? `<button class="btn dk sm" data-act="swap" data-id="${b.id}">Swap prime mover (trailer stays)</button>` : ''}${b.swapReq ? `<span class="small">${pill('warn', 'Waiting for customs')}</span><button class="btn ok sm" data-act="custok" data-id="${b.id}">Demo: customs verified the cargo</button>` : ''}` : ''}</div></div>`; }).join('') || '<p class="empty">No breakdowns reported.</p>'}</div></div>`;
 };
@@ -2489,7 +2503,7 @@ VIEWS.disputes = function () {
   const card = (d) => {
     const R = DISPUTE_REASONS[d.code], sp = S.shipments.find((x) => x.id === d.sp) || {}, t = S.trucks.find((x) => x.id === d.truck) || {}, pl = DS_PILL[d.status] || ['info', d.status];
     const canAppeal = d.status === 'RULED' && !d.appealed && Date.now() < d.appealUntil && ((shipper && d.ruling === 'TRUCK') || (!shipper && !admin && d.ruling === 'SHIPPER'));
-    return `<div class="item" style="display:grid;gap:8px"><div class="row between"><div class="row"><span class="plate">${esc(t.reg || '')}</span><b>${esc(R.label)}</b></div>${pill(pl[0], pl[1])}</div>
+    return `<div class="item" style="display:grid;gap:8px"><div class="row between"><div class="row">${plates(t)}<b>${esc(R.label)}</b></div>${pill(pl[0], pl[1])}</div>
       <span class="small mute">Gate pass ${esc(d.pass)} \u00b7 ${esc(pname(sp.from))} \u2192 ${esc(pname(sp.to))} \u00b7 ${kes(sp.price || 0)} \u00b7 opened ${ago(d.at)}${d.finding ? ' \u00b7 ' + esc(d.finding) : ''}</span>
       <ul class="small" style="margin:0;padding-left:18px">${d.timeline.map((e) => `<li><b>${esc(e.who)}</b> ${esc(e.text)}</li>`).join('')}</ul>
       ${d.outcome ? `<div class="note ok small"><b>Outcome:</b> ${esc(d.outcome)}</div>` : ''}
@@ -2567,11 +2581,11 @@ VIEWS.desk = function () {
   const fee = sel ? Math.round(sel.offer * FEES.dispatcher) : 0;
   if (!mine.length) return `<div class="stack-m"><h1 style="font-size:30px">Matching desk</h1><p class="note info">No trucks yet. Owner-operators hire you from their truck page, or MizigoHub assigns you to trucks near ${esc(pname(dp.base || 'C-Nairobi'))}. Their trucks and nearby cargo appear here.</p></div>`;
   return `<div class="stack-m"><div><h1 style="font-size:30px">Matching desk</h1><p class="mute">You see only the trucks that hired you and cargo within ${DESK_KM} km of them. You earn 3.5% of each job, paid in full as soon as the truck is loaded.</p></div>
-    <section class="card stack-s"><h3>My trucks (${mine.length})</h3><div class="list">${mine.map((t) => { const c = compliance(t); return `<div class="item" style="padding:10px 12px"><div class="main"><div class="row"><span class="plate">${esc(t.reg)}</span><b>${esc(typeById(t.type).name)}</b>${c.blocked ? pill('bad', 'Not bookable yet') : t.status === 'AVAILABLE' ? pill('ok', 'Free') : pill('warn', 'On a trip')}</div><span class="small mute">${esc(truckOwnerName(t))} · at ${esc(pname(t.loc))}</span></div></div>`; }).join('')}</div><p class="xs mute">Owners' ID, KRA PIN, documents and payments stay private. You see only what you need to match loads.</p></section>
+    <section class="card stack-s"><h3>My trucks (${mine.length})</h3><div class="list">${mine.map((t) => { const c = compliance(t); return `<div class="item" style="padding:10px 12px"><div class="main"><div class="row">${plates(t)}<b>${esc(typeById(t.type).name)}</b>${c.blocked ? pill('bad', 'Not bookable yet') : t.status === 'AVAILABLE' ? pill('ok', 'Free') : pill('warn', 'On a trip')}</div><span class="small mute">${esc(truckOwnerName(t))} · at ${esc(pname(t.loc))}</span></div></div>`; }).join('')}</div><p class="xs mute">Owners' ID, KRA PIN, documents and payments stay private. You see only what you need to match loads.</p></section>
     <div class="grid2" style="align-items:start"><section class="card stack-s"><h3>1. Cargo near my trucks (${open.length})</h3>
       <div class="list" style="max-height:620px;overflow:auto">${open.map((p) => `<button type="button" class="truck ${sel && p.id === sel.id ? 'on' : ''}" data-act="deskpost" data-id="${p.id}"><span class="t">${esc(p.title)}</span><span class="u">${esc(pname(p.from))} → ${esc(pname(p.to))} · ${esc(p.tons)} t · ${near(p)} km from your nearest truck</span><span class="a">${kes(p.offer)} · you earn ${kes(p.offer * FEES.dispatcher)}</span></button>`).join('') || '<p class="empty">No open cargo near your trucks right now.</p>'}</div></section>
     <section class="card stack-s"><h3>2. Pick a verified truck</h3>${sel ? `<p class="small mute">For <b>${esc(sel.title)}</b> · nearest first · only trucks with valid papers and enough capacity.</p>
-      <div class="list">${trucks.map(({ t, d }) => `<div class="item"><div class="main"><div class="row"><span class="plate">${esc(t.reg)}</span><b>${esc(typeById(t.type).name)}</b></div><span class="small mute">${esc(truckOwnerName(t))} · ${d} km from pickup</span></div><div class="side"><button class="btn pri sm" data-act="connect" data-post="${sel.id}" data-truck="${t.id}">Connect (earn ${kes(fee)})</button></div></div>`).join('') || '<p class="empty">No eligible truck is free for this cargo right now.</p>'}</div>` : ''}</section></div></div>`;
+      <div class="list">${trucks.map(({ t, d }) => `<div class="item"><div class="main"><div class="row">${plates(t)}<b>${esc(typeById(t.type).name)}</b></div><span class="small mute">${esc(truckOwnerName(t))} · ${d} km from pickup</span></div><div class="side"><button class="btn pri sm" data-act="connect" data-post="${sel.id}" data-truck="${t.id}">Connect (earn ${kes(fee)})</button></div></div>`).join('') || '<p class="empty">No eligible truck is free for this cargo right now.</p>'}</div>` : ''}</section></div></div>`;
 };
 VIEWS.earnings = function () {
   const dp = S.dispatchers.find((d) => d.id === me().id) || { earned: 0 };
@@ -2593,8 +2607,8 @@ VIEWS.overview = function () {
   return `<div class="stack-l"><div><h1 style="font-size:30px">Platform overview</h1><p class="mute">Everything on MizigoHub in one place. Figures come from the sample data plus anything done in this demo.</p></div>
     <div class="kpis">${kpi(kes(gmv), 'Booked freight value')}${kpi(kes(fees), 'MizigoHub fees (8%, ' + feePct(true) + ' on return loads)')}${kpi(kes(held), 'Money held in escrow')}${kpi(sh.filter(isActive).length, 'Active trips')}${kpi(kes(S.shippers.reduce((a, x) => a + creditUsed(x.id), 0)), 'Owed to finance partner (their risk)')}</div>
     ${S.shippers.some((x) => x.creditApp) ? `<section class="card stack-s"><h3>${CREDIT_DAYS}-day terms: applications</h3>${S.shippers.filter((x) => x.creditApp).map((x) => `<div class="row between"><span class="small"><b>${esc(x.name)}</b> applied ${ago(x.creditApp.at)}. The finance partner has checked their documents.</span><button class="btn ok sm" data-act="approvecredit" data-id="${x.id}" data-limit="500000">Demo: partner approves KES 500,000</button></div>`).join('')}</section>` : ''}
-    <div class="grid2"><section class="card stack-s"><h3>Trucks blocked (${blocked.length})</h3>${blocked.map((t) => `<div class="small"><span class="plate">${esc(t.reg)}</span> ${esc(compliance(t).reasons.join(', '))}</div>`).join('') || '<p class="small mute">None.</p>'}<button class="btn ghost sm" data-act="tab" data-tab="trucks">Review documents</button></section>
-    <section class="card stack-s"><h3>Documents expiring in 30 days (${exp.length})</h3>${exp.map((t) => `<div class="small"><span class="plate">${esc(t.reg)}</span> ${esc(compliance(t).expiring.map((d) => DOCS[d.key].name + ' (' + d.label.toLowerCase() + ')').join(', '))}</div>`).join('') || '<p class="small mute">None.</p>'}</section></div>
+    <div class="grid2"><section class="card stack-s"><h3>Trucks blocked (${blocked.length})</h3>${blocked.map((t) => `<div class="small">${plates(t)} ${esc(compliance(t).reasons.join(', '))}</div>`).join('') || '<p class="small mute">None.</p>'}<button class="btn ghost sm" data-act="tab" data-tab="trucks">Review documents</button></section>
+    <section class="card stack-s"><h3>Documents expiring in 30 days (${exp.length})</h3>${exp.map((t) => `<div class="small">${plates(t)} ${esc(compliance(t).expiring.map((d) => DOCS[d.key].name + ' (' + d.label.toLowerCase() + ')').join(', '))}</div>`).join('') || '<p class="small mute">None.</p>'}</section></div>
     <section class="card stack-s"><h3>Escrow ledger</h3><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr style="text-align:left;border-bottom:1px solid var(--line)"><th style="padding:8px">Gate pass</th><th>Route</th><th class="right">Total</th><th class="right">Fee 8%</th><th class="right">Dispatcher</th><th class="right">Truck 70%</th><th class="right">Truck 30%</th></tr></thead><tbody>
       ${sh.map((x) => { const s = spSplit(x); return `<tr style="border-bottom:1px solid var(--line)"><td style="padding:8px" class="mono">${esc(x.pass)}</td><td>${esc(pname(x.from))} → ${esc(pname(x.to))}</td><td class="right money">${kes(x.price)}</td><td class="right money">${kes(s.platform)}</td><td class="right money">${s.dispatcher ? kes(s.dispatcher) : '—'}</td><td class="right money">${kes(s.advance)} ${x.stage >= 2 ? '✓' : '(held)'}</td><td class="right money">${kes(x.balancePaid ?? s.balance)} ${!isActive(x) ? '✓' : x.stage === 4 ? '(held: empty return)' : '(held)'}</td></tr>`; }).join('')}</tbody></table></div><p class="tiny mute">✓ = released to the truck owner · (held) = still in escrow</p></section></div>`;
 };
@@ -2609,7 +2623,7 @@ VIEWS.shipments = function () { return `<div class="stack-m"><h1 style="font-siz
 // ================= WHATSAPP CHAT + REQUEST LISTS =================
 function reqRow(r) {
   const t = S.trucks.find((x) => x.id === r.truck), to = reqTarget(r), last = r.chat[r.chat.length - 1];
-  return `<div class="item"><div class="main"><div class="row">${t ? `<span class="plate">${esc(t.reg)}</span>` : ''}<b>${esc(reqName(r.key))}</b>${reqPill(r)}</div>
+  return `<div class="item"><div class="main"><div class="row">${t ? `${plates(t)}` : ''}<b>${esc(reqName(r.key))}</b>${reqPill(r)}</div>
     <span class="small mute">WhatsApp to ${esc(to.name)} · ${esc(to.phone)} · ${mailLine(r)} · sent ${ago(r.at)}${r.tries ? ' · ' + r.tries + ' repl' + (r.tries === 1 ? 'y' : 'ies') : ''}</span>
     <span class="small" style="opacity:.8">${esc(last.from === 'bot' ? 'MizigoHub: ' : to.name.split(' ')[0] + ': ')}${esc(last.text.length > 110 ? last.text.slice(0, 110) + '…' : last.text)}</span></div>
     <div class="side"><button class="btn ${reqOpen(r) ? 'pri' : 'ghost'} sm" type="button" data-act="wachat" data-id="${r.id}">Open chat</button></div></div>`;
@@ -2640,7 +2654,7 @@ function waModal(id) {
       <div class="xs mute">From MizigoHub Documents &lt;${DOCS_EMAIL}&gt;</div><div class="mailtxt">${esc(m.body)}</div>
       ${m.kind === 'request' || m.kind === 'reminder' || m.kind === 'rejected' ? `<div class="row"><span class="btn pri sm" aria-disabled="true">Upload the document securely</span><span class="xs mute">Link works once, for this request only, and expires in 7 days.</span></div>` : ''}</details>`).join('') || '<p class="empty">No emails yet.</p>'}
       ${r.chat.filter((m) => m.via === 'email').map((m) => `<div class="mail them"><b>Reply from ${esc(mt.name)}</b><span class="xs">${esc(m.text)}</span></div>`).join('')}</div>`;
-  modal(`<div class="stack-m" id="waChat" data-id="${r.id}"><div class="row between"><h2>${esc(reqName(r.key))}${t ? ` · <span class="plate">${esc(t.reg)}</span>` : ''}</h2><button class="btn ghost sm" data-act="close" aria-label="Close">✕</button></div>
+  modal(`<div class="stack-m" id="waChat" data-id="${r.id}"><div class="row between"><h2>${esc(reqName(r.key))}${t ? ` · ${plates(t)}` : ''}</h2><button class="btn ghost sm" data-act="close" aria-label="Close">✕</button></div>
     <div class="seg"><button type="button" data-act="reqview" data-id="${r.id}" data-v="wa" class="${view === 'wa' ? 'on' : ''}">WhatsApp</button><button type="button" data-act="reqview" data-id="${r.id}" data-v="email" class="${view === 'email' ? 'on' : ''}">Email${mails.length ? ' (' + mails.length + ')' : ''}</button></div>
     ${view === 'wa' ? `<div class="wa"><div class="wahd"><b>${esc(to.name)}</b><span>${esc(to.phone)} · from MizigoHub WhatsApp Business</span></div>
       <div class="wabody" id="waBody">${r.chat.map(bub).join('')}${r.status === 'CHECKING' ? '<div class="wab in"><span>Checking the document…</span></div>' : ''}</div></div>`
@@ -2695,7 +2709,7 @@ function addPayout(sp, part, amount) {
   const t = S.trucks.find((x) => x.id === sp.truck); if (!t || !amount) return;
   S.payouts = S.payouts || [];
   const fleet = t.owner !== 'IND';
-  S.payouts.unshift({ id: uid('PO'), sp: sp.id, pass: sp.pass, route: pname(sp.from) + ' → ' + pname(sp.to), reg: t.reg, company: fleet ? t.owner : null, owner: fleet ? null : t.ownerId,
+  S.payouts.unshift({ id: uid('PO'), sp: sp.id, pass: sp.pass, route: pname(sp.from) + ' → ' + pname(sp.to), reg: t.reg, trl: trailerPlate(t), company: fleet ? t.owner : null, owner: fleet ? null : t.ownerId,
     part, amount, wht: Math.round(amount * TAX.wht), evidence: part === 'ADV' ? 'Loading and gate-out confirmed on the truck device' : part === 'BAL' ? 'ePOD signed by the receiver' : part === 'CXL' ? 'Dispute ' + (sp.dispute || '') + ': rejection ruled unfounded' : 'Depot EIR ' + (sp.eir || ''),
     status: fleet ? 'AWAITING' : 'PAID', at: Date.now(), paidAt: fleet ? null : Date.now(), ref: fleet ? null : ((((S.operators.find((x) => x.id === t.ownerId) || {}).payout || {}).method || 'M-Pesa') === 'M-Pesa' ? 'MPESA-' : 'PESALINK-') + Math.random().toString(36).slice(2, 10).toUpperCase(), by: fleet ? null : 'Automatic to ' + opPay(S.operators.find((x) => x.id === t.ownerId) || {}) });
   if (!fleet) remitWht(S.payouts[0]);
@@ -2730,7 +2744,7 @@ VIEWS.payouts = function () {
       ${s.role === 'FLEET' ? accts.filter((a) => !a.approved).map((a) => `<p class="note info small">${esc(a.name)} (${esc(a.phone)}, ID ${esc(a.idNo || '?')}) wants to join as your accountant. <button class="btn ok sm" data-act="acctok" data-id="${a.id}">Approve</button></p>`).join('') : ''}</section>` : ''}
     <div class="kpis">${kpi(kes(sum('AWAITING')), 'Waiting for the accountant')}${kpi(kes(sum('QUERIED')), 'Queried')}${kpi(kes(sum('PAID')), 'Paid')}${kpi(L.length, 'Payouts')}</div>
     <div class="list">${L.map((p) => `<div class="item"><div class="main"><div class="row"><span class="mono small mute">${esc(p.pass)}</span><b>${esc(p.route)}</b>${pill(p.status === 'PAID' ? 'ok' : p.status === 'QUERIED' ? 'bad' : 'warn', p.status === 'PAID' ? 'Paid' : p.status === 'QUERIED' ? 'Queried' : 'Waiting for approval')}</div>
-      <span class="small"><span class="plate">${esc(p.reg)}</span> ${esc(PART_LABEL[p.part])} · <b class="money">${kes(payNet(p))}</b> <span class="mute">(${kes(p.amount)} less ${kes(whtOf(p))} tax)</span>${admin ? ' · ' + esc((S.companies.find((c) => c.id === p.company) || {}).name || '') : ''}</span>
+      <span class="small">${platesHtml(p.reg, p.trl)} ${esc(PART_LABEL[p.part])} · <b class="money">${kes(payNet(p))}</b> <span class="mute">(${kes(p.amount)} less ${kes(whtOf(p))} tax)</span>${admin ? ' · ' + esc((S.companies.find((c) => c.id === p.company) || {}).name || '') : ''}</span>
       <span class="small mute">Evidence: ${esc(p.evidence)} · released ${ago(p.at)}${p.status === 'PAID' ? ' · paid ' + ago(p.paidAt) + ', ref ' + esc(p.ref) + ' · ' + esc(p.by) + (p.cert ? ' · ' + kes(p.wht) + ' withheld and sent to KRA, certificate ' + esc(p.cert) : '') : p.status === 'AWAITING' ? ' · pays automatically in ' + left(p) + ' h if nobody answers' : ''}</span>
       ${p.query ? `<span class="small" style="color:var(--bad)">Query: ${esc(p.query)}</span>` : ''}</div>
       <div class="side">${acct && p.status !== 'PAID' ? `<button class="btn ok sm" data-act="payok" data-id="${p.id}">Approve &amp; pay</button>${p.status === 'AWAITING' ? `<button class="btn ghost sm" data-act="payq" data-id="${p.id}">Query</button>` : ''}` : ''}</div></div>`).join('') || '<p class="empty">No payouts yet. They appear when a truck is loaded and when it delivers.</p>'}</div>
@@ -2833,17 +2847,17 @@ function showPass(sp, title) {
   const s = spSplit(sp);
   modal(`<div class="stack-m"><div class="row between"><h2>${esc(title || 'Gate pass')}</h2><button class="btn ghost sm" data-act="close" aria-label="Close">✕</button></div>
     <div class="pass"><span class="small mute">Show this at the loading gate and the drop-off</span><span class="code">${esc(sp.pass)}</span>
-      <span><span class="plate">${esc(t.reg)}</span>${hasTrailer(t) && (t.docs || {}).tlogbook ? ' + <span class="plate">' + esc(t.docs.tlogbook) + '</span>' : ''} ${esc(typeById(t.type || 'BOX10').name)}</span>
+      <span>${plates(t)} ${esc(typeById(t.type || 'BOX10').name)}</span>
       <span class="small">Driver: <b>${esc(d ? d.name : truckOwnerName(t) + ' (owner drives)')}</b> \u00b7 ID ${esc(maskId(d ? d.idNo : (operatorOf(t) || {}).idNo))}${sp.match ? ' \u00b7 \u2713 matched by shipper at loading' : ''}</span>
       <span class="small">${esc(pname(sp.from))} → ${esc(pname(sp.to))} · ${esc(sp.tons)} t</span>
       <span class="small">Escrow: <b>${kes(sp.price)}</b> · truck gets ${kes(s.advance)} at loading + ${kes(s.balance)} on delivery</span>
       <span class="small mute">Guard check: the truck plate, trailer plate and driver must match this pass. Verify at ${esc(url)}</span></div>
-    <div class="row"><button class="btn dk" data-act="copy" data-text="${esc('MizigoHub gate pass ' + sp.pass + ' | ' + t.reg + ' | ' + pname(sp.from) + ' -> ' + pname(sp.to) + ' | ' + url)}">Copy pass details</button><button class="btn ghost" data-act="close">Done</button></div></div>`);
+    <div class="row"><button class="btn dk" data-act="copy" data-text="${esc('MizigoHub gate pass ' + sp.pass + ' | ' + platesText(t) + ' | ' + pname(sp.from) + ' -> ' + pname(sp.to) + ' | ' + url)}">Copy pass details</button><button class="btn ghost" data-act="close">Done</button></div></div>`);
 }
 function docsModal(id) {
   const t = S.trucks.find((x) => x.id === id);
   const keys = requiredDocs(t);
-  modal(`<form id="docsForm" data-id="${t.id}" class="stack-m"><div class="row between"><h2>Documents · <span class="plate">${esc(t.reg)}</span></h2><button type="button" class="btn ghost sm" data-act="close">✕</button></div>
+  modal(`<form id="docsForm" data-id="${t.id}" class="stack-m"><div class="row between"><h2>Documents · ${plates(t)}</h2><button type="button" class="btn ghost sm" data-act="close">✕</button></div>
     <p class="small mute">Enter the logbook number and each document's expiry date. In the live system the date is read from the uploaded photo or PDF and checked against NTSA, KRA and the insurer automatically.</p>
     ${(() => { const o = ownership(t); return `<div class="note ${o.parts.some((x) => !x.ok && x.state !== 'none') ? 'bad' : 'ok'} small" style="display:grid;gap:4px"><b>Owner check · ${esc(o.acct.name)} · KRA PIN ${esc(o.acct.kra || 'not added')}</b>${o.parts.map((x) => `<span>${esc(x.what)} ${esc(x.reg || '')}: ${esc(x.text)}</span>`).join('')}<span class="xs">We buy the NTSA copy of records for each plate (eCitizen, KES 550). It shows the registered owner's name and KRA PIN, which must match this account. Trucks on a bank loan show the bank as joint owner, which is fine. A leased truck or trailer needs the lease or the owner's authority letter.</span></div>`; })()}
     ${hasTrailer(t) ? `<div class="field"><label for="dAxle">Prime mover</label><select id="dAxle">${Object.entries(AXLES).map(([k, l]) => `<option value="${k}" ${t.axle === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>` : ''}
@@ -3476,7 +3490,7 @@ document.addEventListener('submit', (e) => {
     const booked = S.shipments.find((x) => x.truck === t.id && isActive(x));
     if (booked && v('trType') !== t.type) return toast('While ' + t.reg + ' is booked, swap for the same type of trailer (' + typeById(t.type).name + ').');
     t.trailerLog = [{ from: cur, to: nw, at: Date.now(), by: me().name, why: v('trWhy') }].concat(t.trailerLog || []);
-    t.docs.tlogbook = nw; t.type = v('trType'); delete t.trec;
+    t.docs.tlogbook = nw; if (v('trNtsa')) t.docs.tntsa = v('trNtsa'); else delete t.docs.tntsa; t.type = v('trType'); delete t.trec;
     const sp = S.shipments.find((x) => x.truck === t.id && isActive(x));
     if (sp) { sp.match = null; sp.log.push('Trailer changed from ' + (cur || 'none') + ' to ' + nw + ' by ' + truckOwnerName(t) + ' before loading. Shipper must check the new plate at loading.'); }
     closeModal(); refresh();
@@ -3616,7 +3630,7 @@ updateBook = function () {
     L.marker(a, { icon: txPin(L, '📍', 'from'), title: 'Pickup' }).addTo(m).bindTooltip('Pickup: ' + pname(b.from));
     if (b.to !== b.from) { L.marker(z, { icon: txPin(L, '🏁'), title: 'Drop-off' }).addTo(m).bindTooltip('Drop-off: ' + pname(b.to)); L.polyline([a, z], { color: '#B5461F', weight: 3, dashArray: '6 8' }).addTo(m); }
     av.slice(0, 15).forEach((x, i) => { const p = txPt(x.t.loc, x.t.id); if (x.dist <= 250) pts.push(p);
-      L.marker(p, { icon: txPin(L, '🚚', i === 0 ? 'best' : ''), title: x.t.reg }).addTo(m).bindTooltip(`${x.t.reg} · ${x.dist} km away · ★ ${txRating('truck', x.t.id).avg.toFixed(1)}`); });
+      L.marker(p, { icon: txPin(L, '🚚', i === 0 ? 'best' : ''), title: platesText(x.t) }).addTo(m).bindTooltip(`${platesText(x.t)} · ${x.dist} km away · ★ ${txRating('truck', x.t.id).avg.toFixed(1)}`); });
     m.fitBounds(L.latLngBounds(pts).pad(0.25), { maxZoom: 10 });
   });
 };
@@ -3642,13 +3656,13 @@ bookNow = function () {
   if (!sp || sp.id === before) return;
   const t = S.trucks.find((x) => x.id === sp.truck) || {}, d = S.drivers.find((x) => x.id === sp.driver), who = d ? d.name : truckOwnerName(t), dist = km(t.loc, sp.from);
   modal(`<div class="stack-m tx-find" aria-live="polite"><div class="tx-ring" aria-hidden="true">🚚</div><h2>Finding your truck</h2>
-    <p class="mute">Sending your request to <span class="plate">${esc(t.reg)}</span>, ${dist} km from your pickup. The driver has 60 seconds to accept.</p></div>`);
+    <p class="mute">Sending your request to ${plates(t)}, ${dist} km from your pickup. The driver has 60 seconds to accept.</p></div>`);
   clearTimeout(TX.findT);
   TX.findT = setTimeout(() => {
     if (document.getElementById('modal').classList.contains('hidden')) return;
     modal(`<div class="stack-m"><div class="row between"><h2>✓ Truck accepted</h2><button class="btn ghost sm" data-act="close" aria-label="Close">✕</button></div>
       <div class="match"><div class="avatar">${esc(initials(who))}<span>IPRS photo</span></div><div style="display:grid;gap:6px"><b>${esc(who)}</b>
-        <span><span class="plate">${esc(t.reg)}</span> <span class="xs">${esc(typeById(t.type || 'BOX10').name)}</span></span>
+        <span>${plates(t)} <span class="xs">${esc(typeById(t.type || 'BOX10').name)}</span></span>
         <span class="small">${txStars(txRating('truck', t.id), 'Truck rating')}</span>
         <span class="small">On the way to ${esc(pname(sp.from))}, arriving in <b>${txEta(dist)}</b>.</span></div></div>
       <p class="small mute">Your money is in escrow. Follow the truck live under My shipments.</p>
@@ -3708,7 +3722,7 @@ function txRequestCard() {
   const s = split(best.p.offer, false, isReturnLoad(best.t.id, best.p.from, best.p.to));
   return `<section class="card dark stack-s tx-online">${head}
     <div class="kicker">New load request</div><h3 style="color:#fff">${esc(pname(best.p.from))} → ${esc(pname(best.p.to))}</h3>
-    <p class="small"><span class="plate" style="color:var(--ink)">${esc(best.t.reg)}</span> is ${best.d} km from the pickup · ${esc(best.p.tons)} t · ${km(best.p.from, best.p.to)} km trip · shipper ${txStars(txRating('shipper', best.p.shipper), 'Shipper rating')}</p>
+    <p class="small">${plates(best.t, 'color:var(--ink)')} is ${best.d} km from the pickup · ${esc(best.p.tons)} t · ${km(best.p.from, best.p.to)} km trip · shipper ${txStars(txRating('shipper', best.p.shipper), 'Shipper rating')}</p>
     <p class="small">You get <b>${kes(s.truck)}</b>: ${kes(s.advance)} at loading and ${kes(s.balance)} on delivery.</p>
     <div class="row"><button class="btn pri" type="button" data-act="bookpost" data-id="${best.p.id}" data-truck="${best.t.id}">Accept</button><button class="btn ghost sm" type="button" data-tx="skip" data-id="${best.p.id}">Skip</button><span class="small" id="txCount" data-id="${best.p.id}">60 s left</span></div></section>`;
 }
@@ -3823,7 +3837,7 @@ function routesCard() {
     <div class="rt-add"><label class="sr-only" for="rtFrom">Route from</label><select id="rtFrom">${placeOptions(all, 'C-Nakuru')}</select><span aria-hidden="true">→</span><label class="sr-only" for="rtTo">Route to</label><select id="rtTo">${placeOptions(all, 'C-Nairobi')}</select><button type="button" class="btn dk sm" data-rt="add">Save route</button></div>
     ${myTrucks().length ? `<details class="rt-free" ${free.length ? 'open' : ''}><summary>A truck is free on a later day</summary>
       <p class="small mute">Tell us where and when a truck will be free, and loads starting near there come to you first.</p>
-      ${free.map((d) => { const t = S.trucks.find((x) => x.id === d.truck) || {}, n = open.filter((p) => km(d.at, p.from) <= 80).length; return `<div class="rt-freeline small"><span class="plate">${esc(t.reg || '')}</span> free in <b>${esc(pname(d.at))}</b> from ${esc(niceDate(d.date))} · ${n} load${n === 1 ? '' : 's'} start near there <button type="button" class="linkbtn" data-rt="unfree" data-id="${esc(d.id)}">Remove</button></div>`; }).join('')}
+      ${free.map((d) => { const t = S.trucks.find((x) => x.id === d.truck) || {}, n = open.filter((p) => km(d.at, p.from) <= 80).length; return `<div class="rt-freeline small">${plates(t)} free in <b>${esc(pname(d.at))}</b> from ${esc(niceDate(d.date))} · ${n} load${n === 1 ? '' : 's'} start near there <button type="button" class="linkbtn" data-rt="unfree" data-id="${esc(d.id)}">Remove</button></div>`; }).join('')}
       <div class="rt-add"><label class="sr-only" for="rtTruck">Truck</label><select id="rtTruck">${myTrucks().map((t) => `<option value="${esc(t.id)}">${esc(t.reg)}</option>`).join('')}</select>
         <label class="sr-only" for="rtAt">Free in</label><select id="rtAt">${placeOptions(all, 'C-Mombasa')}</select>
         <label class="sr-only" for="rtDate">From date</label><input id="rtDate" type="date" min="${todayStr()}" value="${todayStr(1)}">
@@ -3999,7 +4013,7 @@ function avAsk(sp) {
   const c = sp.chain[sp.chainAt], t = S.trucks.find((x) => x.id === c.truck) || {}, prev = sp.chainAt ? S.trucks.find((x) => x.id === sp.chain[sp.chainAt - 1].truck) : null;
   modal(`<div class="stack-m tx-find" aria-live="polite"><div class="tx-ring" aria-hidden="true">🚚</div><h2>${sp.chainAt ? 'Asking the next nearest truck' : 'Finding your truck'}</h2>
     ${prev ? `<p class="note warn small">${esc(truckOwnerName(prev))} couldn't take it, so we passed your request on at the same price.</p>` : ''}
-    <p class="mute">Sending your request to <span class="plate">${esc(t.reg)}</span> from ${esc(truckOwnerName(t))}, ${c.dist} km from your pickup. They have 60 seconds to accept.</p>
+    <p class="mute">Sending your request to ${plates(t)} from ${esc(truckOwnerName(t))}, ${c.dist} km from your pickup. They have 60 seconds to accept.</p>
     <p class="xs mute">Truck ${sp.chainAt + 1} of ${sp.chain.length} we can ask${sp.chain.length > 1 ? ', each from a different company' : ''}. If none can take it, your load goes on the open board and your money comes back.</p>
     <button type="button" class="linkbtn small" data-av="no" data-id="${sp.id}">Demo: this truck says no</button></div>`);
   const at = sp.chainAt;
@@ -4010,7 +4024,7 @@ function avAccepted(sp) {
   const t = S.trucks.find((x) => x.id === sp.truck) || {}, d = S.drivers.find((x) => x.id === sp.driver), who = d ? d.name : truckOwnerName(t), dist = km(t.loc, sp.from);
   modal(`<div class="stack-m"><div class="row between"><h2>✓ Truck accepted</h2><button class="btn ghost sm" data-act="close" aria-label="Close">✕</button></div>
     <div class="match"><div class="avatar">${esc(initials(who))}<span>IPRS photo</span></div><div style="display:grid;gap:6px"><b>${esc(who)}</b>
-      <span><span class="plate">${esc(t.reg)}</span> <span class="xs">${esc(typeById(t.type || 'BOX10').name)} · ${esc(truckOwnerName(t))}</span></span>
+      <span>${plates(t)} <span class="xs">${esc(typeById(t.type || 'BOX10').name)} · ${esc(truckOwnerName(t))}</span></span>
       <span class="small">${txStars(txRating('truck', t.id), 'Truck rating')}</span>
       <span class="small">On the way to ${esc(pname(sp.from))}, arriving in <b>${txEta(dist)}</b>.</span></div></div>
     <p class="small mute">Your money is in escrow. Follow the truck live under My shipments.</p>
@@ -4035,7 +4049,7 @@ function avSayNo(sp) {
     const c = sp.chain[sp.chainAt + 1], nt = S.trucks.find((x) => x.id === c.truck), drv = nt && driverOf(nt);
     if (old) old.status = 'AVAILABLE';
     nt.status = 'ON_TRIP'; sp.truck = nt.id; sp.driver = drv ? drv.id : null;
-    sp.log.push(truckOwnerName(old || {}) + ' couldn’t take it. Request passed to ' + nt.reg + ' (' + truckOwnerName(nt) + '), ' + c.dist + ' km from the pickup. Same price.');
+    sp.log.push(truckOwnerName(old || {}) + ' couldn’t take it. Request passed to ' + platesText(nt) + ' (' + truckOwnerName(nt) + '), ' + c.dist + ' km from the pickup. Same price.');
     sp.chainAt += 1; save(); return avAsk(sp);
   }
   sp.cancelled = { at: Date.now(), why: 'No truck free', none: true };
@@ -4052,7 +4066,7 @@ function avSayNo(sp) {
 function avCantModal(sp) {
   const t = S.trucks.find((x) => x.id === sp.truck) || {}, sh = S.shippers.find((x) => x.id === sp.shipper) || {};
   modal(`<div class="stack-m"><div class="row between"><h2>Can't make it?</h2><button class="btn ghost sm" data-act="close" aria-label="Close">✕</button></div>
-    <p><span class="plate">${esc(t.reg)}</span> is booked to collect from ${esc(pname(sp.from))} for ${esc(sh.name || 'the shipper')} (gate pass ${esc(sp.pass)}).</p>
+    <p>${plates(t)} is booked to collect from ${esc(pname(sp.from))} for ${esc(sh.name || 'the shipper')} (gate pass ${esc(sp.pass)}).</p>
     <p class="note ok small">Telling us before loading carries no penalty: no fee, no strike and no effect on your rating. Telling us early lets the shipper get another truck fast.</p>
     <p class="small">The load goes straight back to the top of the cargo board at the same price, and ${esc(sh.name || 'the shipper')} is told on WhatsApp.</p>
     <div class="row"><button class="btn pri" type="button" data-av="cantok" data-id="${sp.id}">Release this load</button><button class="btn ghost" type="button" data-act="close">Keep the job</button></div></div>`);
@@ -4074,9 +4088,9 @@ function avWatch() {
   S.posts.filter((p) => p.status === 'OPEN' && p.waWatch && !p.waSent).forEach((p) => {
     const a = availableNear(p.type, p.from, postMode(p), usesKpa(p.from, p.to, p.cont && p.cont.depot), 40, p.tons).filter((x) => x.t.id !== p.waSkip && x.dist <= 150)[0];
     if (!a) return;
-    p.waSent = { at: Date.now(), reg: a.t.reg, dist: a.dist }; sent += 1;
+    p.waSent = { at: Date.now(), reg: a.t.reg, trl: trailerPlate(a.t), dist: a.dist }; sent += 1;
     const sh = S.shippers.find((x) => x.id === p.shipper) || {};
-    toast('WhatsApp sent to ' + (sh.name || 'the shipper') + ': ' + a.t.reg + ' is free ' + a.dist + ' km from the pickup for ' + p.id + ' (simulated).');
+    toast('WhatsApp sent to ' + (sh.name || 'the shipper') + ': ' + platesText(a.t) + ' is free ' + a.dist + ' km from the pickup for ' + p.id + ' (simulated).');
   });
   if (sent) save();
 }
@@ -4099,7 +4113,7 @@ myPostCard = function (p) {
   const html = avMyPost0(p);
   if (p.status !== 'OPEN' || !p.waWatch) return html;
   const line = p.waSent
-    ? `<span class="note ok small">WhatsApp sent ${ago(p.waSent.at)}: <span class="plate">${esc(p.waSent.reg)}</span> is free ${p.waSent.dist} km from your pickup.</span>`
+    ? `<span class="note ok small">WhatsApp sent ${ago(p.waSent.at)}: ${platesHtml(p.waSent.reg, p.waSent.trl)} is free ${p.waSent.dist} km from your pickup.</span>`
     : `<span class="small mute">On the open board. We'll WhatsApp you as soon as a truck near ${esc(pname(p.from))} is free.</span>`;
   return html.replace(/<\/div>$/, line + '</div>');
 };
@@ -4233,6 +4247,11 @@ const carSeedData0 = seedData;
 seedData = function () { return carSeed(carSeedData0()); };
 const carLoad0 = loadState;
 loadState = function () { return carSeed(carLoad0()); };
+// Trailers have their own NTSA inspection. Sample trailers get theirs (inspected with the prime mover), also in a demo saved before.
+function trailerInspSeed(s) { (s && s.trucks || []).forEach((t) => { if (hasTrailer(t) && t.docs && t.docs.tlogbook && !t.docs.tntsa && t.docs.ntsa) t.docs.tntsa = t.docs.ntsa; }); return s; }
+const tiSeed0 = seedData, tiLoad0 = loadState;
+seedData = function () { return trailerInspSeed(tiSeed0()); };
+loadState = function () { return trailerInspSeed(tiLoad0()); };
 
 const carOn = (b) => (b || bookState()).kind === 'vehicles' && (b || bookState()).type === 'CAR8';
 const carSlots = (t) => t.slots || 6;
@@ -4289,13 +4308,13 @@ function carSection(b) {
   if (!free.length) body = `<p class="note warn small">No car carrier is free for this route right now. You can put your vehicles on the open board from the price card.</p>`;
   else if (m === 'AUTO') {
     body = `<p class="xs mute">We pick the fewest free car carriers nearest your pickup that fit all ${p.need} vehicle${p.need === 1 ? '' : 's'}. If one says no, we ask the next nearest at the same price.</p>
-      <div class="list">${p.qs.map((l) => `<div class="item row between" style="gap:8px"><div class="small"><span class="plate">${esc(l.t.reg)}</span> ${who(l.t)}<br><span class="mute">${l.dist} km from pickup · arrives in ${txEta(l.dist)} · ${txStars(txRating('truck', l.t.id), 'Truck rating')}</span></div><b class="small">${l.n} of ${carSlots(l.t)} spaces</b></div>`).join('')}</div>
+      <div class="list">${p.qs.map((l) => `<div class="item row between" style="gap:8px"><div class="small">${plates(l.t)} ${who(l.t)}<br><span class="mute">${l.dist} km from pickup · arrives in ${txEta(l.dist)} · ${txStars(txRating('truck', l.t.id), 'Truck rating')}</span></div><b class="small">${l.n} of ${carSlots(l.t)} spaces</b></div>`).join('')}</div>
       ${p.left ? `<p class="note warn small">Free car carriers can take ${p.placed} of your ${p.need} vehicles right now. The other ${p.left} can go on the open board when you book.</p>` : ''}`;
   } else {
     const picked = b.carPick || [];
     body = `<p class="xs mute">Tap the car carriers you want, nearest first. Tap again to remove one.</p>
       <div class="trucks">${free.slice(0, 12).map((a) => { const on = picked.includes(a.t.id), d = driverOf(a.t); return `<button type="button" class="truck ${on ? 'on' : ''}" data-car="pick" data-id="${a.t.id}" aria-pressed="${on}">
-        ${on ? `<span class="rec">${pill('ok', '✓ Chosen')}</span>` : ''}<span class="t"><span class="plate">${esc(a.t.reg)}</span> · ${carSlots(a.t)} cars</span>
+        ${on ? `<span class="rec">${pill('ok', '✓ Chosen')}</span>` : ''}<span class="t">${plates(a.t)} · ${carSlots(a.t)} cars</span>
         <span class="u">${who(a.t)}<br>${d ? 'Driver ' + esc(d.name) : 'Owner drives'} · ${txStars(txRating('truck', a.t.id), 'Truck rating')}</span>
         <span class="a" style="color:${a.dist <= 80 ? 'var(--ok)' : 'var(--warn)'}">${a.dist} km from pickup · ${txEta(a.dist)}</span></button>`; }).join('')}</div>
       ${!picked.length ? '' : p.left ? `<p class="note warn small">${p.placed} of ${p.need} vehicles placed. Choose another carrier for the other ${p.left}.</p>` : p.idle.length ? `<p class="note warn small">${p.idle.map((l) => esc(l.t.reg)).join(', ')} ${p.idle.length === 1 ? 'isn’t' : 'aren’t'} needed for ${p.need} vehicles. Tap to remove ${p.idle.length === 1 ? 'it' : 'them'}.</p>` : `<p class="note ok small">All ${p.need} vehicles placed on ${p.qs.length} carrier${p.qs.length === 1 ? '' : 's'}.</p>`}`;
@@ -4324,7 +4343,7 @@ updateQuoteCard = function () {
   box.innerHTML = `<div class="kicker">Your price</div>
     <div class="price">${kes(p.total)}</div>
     <p class="small" style="color:#CBD5E1">${p.placed} vehicle${p.placed === 1 ? '' : 's'} · ${esc(pname(b.from))} → ${esc(pname(b.to))}</p>
-    <div class="lines">${p.qs.map((l) => `<div><span><span class="plate">${esc(l.t.reg)}</span> · ${l.n} car${l.n === 1 ? '' : 's'} · ${l.dist} km away</span><span>${kes(l.q.total)}</span></div>`).join('')}<div class="tot"><span>Total into escrow</span><span>${kes(p.total)}</span></div></div>
+    <div class="lines">${p.qs.map((l) => `<div><span>${plates(l.t)} · ${l.n} car${l.n === 1 ? '' : 's'} · ${l.dist} km away</span><span>${kes(l.q.total)}</span></div>`).join('')}<div class="tot"><span>Total into escrow</span><span>${kes(p.total)}</span></div></div>
     ${p.qs.length ? `<div class="lines small" style="color:#CBD5E1"><div><span>Carriers get at loading (70%)</span><span>${kes(p.advance)}</span></div><div><span>Carriers get on delivery (30%)</span><span>${kes(p.balance)}</span></div><div><span>MizigoHub fee (8%)</span><span>${kes(p.platform)}</span></div></div>
     <p class="xs" style="color:#CBD5E1">Each carrier's price covers the distance, getting to your pickup and how many of its spaces you use.</p>` : ''}
     ${!p.qs.length && b.from !== b.to ? `<div class="note warn small stack-s" style="color:var(--ink)"><span>No car carrier is free near ${esc(pname(b.from))} right now.</span><span>Put your ${p.need} vehicle${p.need === 1 ? '' : 's'} on the open board. We'll WhatsApp you as soon as a carrier near your pickup is free, and you pay only when a carrier takes them.</span><button class="btn pri sm" type="button" data-car="board">Put it on the open board</button></div>` : ''}
@@ -4355,7 +4374,7 @@ bookNow = function () {
   const sps = p.qs.map((l) => {
     const sp = createShipment({ shipper: me().id, truck: l.t.id, from: b.from, to: b.to, kind: 'vehicles', tons: Math.round(l.n * CAR.perCar * 10) / 10, price: l.q.total, term: b.term, cont: null, pay: b.pay });
     Object.assign(sp, { cars: l.n, carGroup: gid, carPicked: b.carMode === 'PICK', carSpare: spare.filter((a) => carSlots(a.t) >= l.n).map((a) => a.t.id), carAsked: [l.t.id] });
-    sp.log.push(l.n + ' vehicle' + (l.n === 1 ? '' : 's') + ' on ' + l.t.reg + (p.qs.length > 1 ? ' (one of ' + p.qs.length + ' car carriers booked together)' : '') + '. ' + (b.carMode === 'PICK' ? 'Carrier chosen by the shipper.' : 'Matched by MizigoHub: nearest free carrier.'));
+    sp.log.push(l.n + ' vehicle' + (l.n === 1 ? '' : 's') + ' on ' + platesText(l.t) + (p.qs.length > 1 ? ' (one of ' + p.qs.length + ' car carriers booked together)' : '') + '. ' + (b.carMode === 'PICK' ? 'Carrier chosen by the shipper.' : 'Matched by MizigoHub: nearest free carrier.'));
     return sp;
   });
   let post = null;
@@ -4373,7 +4392,7 @@ function carNo(sp) {
   if (next) {
     const drv = driverOf(next.t);
     next.t.status = 'ON_TRIP'; sp.truck = next.t.id; sp.driver = drv ? drv.id : null; sp.carAsked = (sp.carAsked || []).concat(next.t.id); sp.carRetry = true;
-    sp.log.push(truckOwnerName(old || {}) + ' couldn’t take it. ' + sp.cars + ' vehicles passed to ' + next.t.reg + ' (' + truckOwnerName(next.t) + '), ' + next.dist + ' km from the pickup. Same price.');
+    sp.log.push(truckOwnerName(old || {}) + ' couldn’t take it. ' + sp.cars + ' vehicles passed to ' + platesText(next.t) + ' (' + truckOwnerName(next.t) + '), ' + next.dist + ' km from the pickup. Same price.');
     return;
   }
   sp.cancelled = { at: Date.now(), why: 'No car carrier free', none: true };
@@ -4385,7 +4404,7 @@ function carNo(sp) {
 function carAsk(gid, post) {
   const sps = S.shipments.filter((x) => x.carGroup === gid);
   const live = sps.filter((x) => !x.cancelled);
-  const row = (sp) => { const t = S.trucks.find((x) => x.id === sp.truck) || {}; return `<div class="item row between" style="gap:8px"><div class="small"><span class="plate">${esc(t.reg)}</span> ${esc(truckOwnerName(t))}<br><span class="mute">${sp.cars} vehicle${sp.cars === 1 ? '' : 's'} · ${km(t.loc, sp.from)} km from pickup</span>${sp.carRetry ? '<br><span style="color:var(--warn)">Asked after the first carrier said no</span>' : ''}</div>${sp.cancelled ? pill('warn', 'On the open board') : pill('or', 'Waiting')}</div>`; };
+  const row = (sp) => { const t = S.trucks.find((x) => x.id === sp.truck) || {}; return `<div class="item row between" style="gap:8px"><div class="small">${plates(t)} ${esc(truckOwnerName(t))}<br><span class="mute">${sp.cars} vehicle${sp.cars === 1 ? '' : 's'} · ${km(t.loc, sp.from)} km from pickup</span>${sp.carRetry ? '<br><span style="color:var(--warn)">Asked after the first carrier said no</span>' : ''}</div>${sp.cancelled ? pill('warn', 'On the open board') : pill('or', 'Waiting')}</div>`; };
   modal(`<div class="stack-m tx-find" aria-live="polite"><div class="tx-ring" aria-hidden="true">🚚</div><h2>Asking ${live.length} car carrier${live.length === 1 ? '' : 's'}</h2>
     <p class="mute">Each carrier has 60 seconds to accept. Your money is in escrow.</p>
     <div class="list" style="text-align:left">${sps.map(row).join('')}</div>
@@ -4399,7 +4418,7 @@ function carDone(gid, post) {
   const sps = S.shipments.filter((x) => x.carGroup === gid), ok = sps.filter((x) => !x.cancelled);
   const boards = sps.filter((x) => x.cancelled && x.carPost).map((x) => x.carPost).concat(post ? [post.id] : []);
   const row = (sp) => { const t = S.trucks.find((x) => x.id === sp.truck) || {}, d = S.drivers.find((x) => x.id === sp.driver), dist = km(t.loc, sp.from);
-    return `<div class="item row between" style="gap:8px"><div class="small"><span class="plate">${esc(t.reg)}</span> ${esc(truckOwnerName(t))} · ${sp.cars} vehicle${sp.cars === 1 ? '' : 's'}<br><span class="mute">${d ? 'Driver ' + esc(d.name) : 'Owner drives'} · arrives in ${txEta(dist)}</span></div><button class="btn ghost sm" type="button" data-act="pass" data-id="${sp.id}">Gate pass</button></div>`; };
+    return `<div class="item row between" style="gap:8px"><div class="small">${plates(t)} ${esc(truckOwnerName(t))} · ${sp.cars} vehicle${sp.cars === 1 ? '' : 's'}<br><span class="mute">${d ? 'Driver ' + esc(d.name) : 'Owner drives'} · arrives in ${txEta(dist)}</span></div><button class="btn ghost sm" type="button" data-act="pass" data-id="${sp.id}">Gate pass</button></div>`; };
   modal(`<div class="stack-m"><div class="row between"><h2>${ok.length ? '✓ ' + ok.length + ' car carrier' + (ok.length === 1 ? '' : 's') + ' accepted' : 'No car carrier is free right now'}</h2><button class="btn ghost sm" data-act="close" aria-label="Close">✕</button></div>
     ${ok.length ? `<div class="list">${ok.map(row).join('')}</div><p class="small mute">${ok.reduce((s, x) => s + x.cars, 0)} vehicles booked. Your money is in escrow. Follow each carrier under My shipments.</p>` : ''}
     ${boards.length ? `<p class="note info small">${boards.map(esc).join(', ')} ${boards.length === 1 ? 'is' : 'are'} on the open board. We'll WhatsApp you as soon as a car carrier near your pickup is free, and you pay only when one takes them.</p>` : ''}
