@@ -181,6 +181,9 @@ main.app{padding:24px 0 60px}
 .wachk{list-style:none;margin:0;padding:6px 8px;background:var(--paper);border-radius:8px;font-size:13px;display:grid;gap:2px}
 .wachk .ok{color:var(--ok)}.wachk .bad{color:var(--bad);font-weight:600}.wachk .skip{color:var(--mute)}
 .linkbtn{background:none;border:0;padding:0;color:var(--or2);text-decoration:underline;font:inherit;cursor:pointer;min-height:0}
+.getdocs{font-size:13px}.getdocs>summary{cursor:pointer;color:var(--or2);font-weight:600;padding:2px 0}
+.getdoc{display:grid;gap:4px;margin:6px 0 0;padding:8px 10px;border-radius:10px;background:var(--paper);border:1px solid var(--line);font-size:13px;line-height:1.4}
+.getdoc-row{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.getdoc-btn{text-decoration:none;white-space:nowrap}
 .pchecks{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 12px;max-height:220px;overflow:auto;padding:4px 2px}
 .pchecks label{display:flex;gap:8px;align-items:center;font-weight:500;font-size:14px;margin:0}
 .pchecks input{width:18px;min-height:18px}
@@ -468,7 +471,7 @@ label.req::after{content:" *";color:var(--bad);font-weight:700}
         <p class="xs mute" style="margin:0 0 10px"><span style="color:var(--bad);font-weight:700">*</span> required</p>
         <div class="grid2"><div class="field"><label for="suFirst" class="req">First name</label><input id="suFirst" aria-required="true" autocomplete="given-name" placeholder="e.g. Wanjiku"></div><div class="field"><label for="suSur" class="req">Surname</label><input id="suSur" aria-required="true" autocomplete="family-name" placeholder="e.g. Kamau"></div></div><div class="field"><label for="suMiddle">Middle name (optional)</label><input id="suMiddle" autocomplete="additional-name"></div>
         <div class="field hidden" id="suCoWrap"><label for="suCoName" id="suCoLabel">Company name</label><input id="suCoName" autocomplete="organization" placeholder="e.g. Wanjiku Agro Supplies Ltd"><p id="suCoHint" class="xs mute" style="margin:4px 0 0">You become the company admin. Only you can add your staff later.</p></div>
-        <div class="grid2 hidden" id="suCoIdWrap"><div class="field"><label for="suCoKra" class="req">Company KRA PIN</label><input id="suCoKra" aria-required="true" placeholder="P051234567X" maxlength="11" autocapitalize="characters" spellcheck="false" style="text-transform:uppercase"></div><div class="field"><label for="suCoReg" class="req">BRS registration number</label><input id="suCoReg" aria-required="true" placeholder="PVT-AB1C2D3E" maxlength="30" autocapitalize="characters" spellcheck="false" style="text-transform:uppercase"></div><p class="xs mute" style="grid-column:1/-1;margin:0">Each company can register only once. MizigoHub checks the PIN and the BRS certificate before verifying your company. Only you and MizigoHub see them.</p></div>
+        <div class="grid2 hidden" id="suCoIdWrap"><div class="field"><label for="suCoKra" class="req">Company KRA PIN</label><input id="suCoKra" aria-required="true" placeholder="P051234567X" maxlength="11" autocapitalize="characters" spellcheck="false" style="text-transform:uppercase"></div><div class="field"><label for="suCoReg" class="req">BRS registration number</label><input id="suCoReg" aria-required="true" placeholder="PVT-AB1C2D3E" maxlength="30" autocapitalize="characters" spellcheck="false" style="text-transform:uppercase"></div><p class="xs mute" style="grid-column:1/-1;margin:0">Each company can register only once. MizigoHub checks the PIN and the BRS certificate before verifying your company. Only you and MizigoHub see them.</p><p class="xs getdoc-row" id="suGetDocs" style="grid-column:1/-1;margin:0"><span>No PIN or certificate yet?</span><a class="btn ghost sm getdoc-btn" href="https://itax.kra.go.ke/KRA-Portal/" target="_blank" rel="noopener noreferrer" data-getdoc="kra">Get KRA PIN &#8599;</a><a class="btn ghost sm getdoc-btn" href="https://brs.ecitizen.go.ke/" target="_blank" rel="noopener noreferrer" data-getdoc="brs">Get BRS certificate &#8599;</a><span class="mute">They open the official KRA iTax and BRS sites in a new tab, so this form keeps what you&#8217;ve typed.</span></p></div>
         <div class="grid2">
           <div class="field"><label for="suPhone" class="req">Phone number or email</label><input id="suPhone" aria-required="true" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="0712 345 678 or you@company.co.ke"><p class="xs mute" style="margin:4px 0 0">You log in with the one you give here.</p></div>
         </div>
@@ -1149,6 +1152,79 @@ const REQ_DOCS = {
   drvlic:  { name: 'Driving licence', look: 'the front of your smart driving licence', reg: 'NTSA driving licence records', valid: 1095, person: true }
 };
 const reqName = (k) => REQ_DOCS[k].name || DOCS[k].name;
+// ================= GET DOCUMENT: WHERE TO APPLY FOR A MISSING PAPER =================
+// Each missing paper gets a "Get document" button to the official government or regulator site, plus a short how-to.
+// Only official sites. Addresses checked by hand on 17 Dec 2026. No fees or waiting times unless the official page states them.
+// Papers with no official online application (port passes, livestock permits, a lease) get the how-to only.
+const GOV = {
+  itax:  { site: 'KRA iTax', url: 'https://itax.kra.go.ke/KRA-Portal/' },
+  brs:   { site: 'Business Registration Service (eCitizen)', url: 'https://brs.ecitizen.go.ke/' },
+  ntsa:  { site: 'NTSA service portal (eCitizen)', url: 'https://serviceportal.ntsa.go.ke/' },
+  ecit:  { site: 'eCitizen', url: 'https://accounts.ecitizen.go.ke/' },
+  ira:   { site: 'Insurance Regulatory Authority (licensed insurers list)', url: 'https://www.ira.go.ke/assets/file/c6d2ff66-licensed-entities-2026.pdf' },
+  kra:   { site: 'Kenya Revenue Authority', url: 'https://www.kra.go.ke/' },
+  epra:  { site: 'EPRA', url: 'https://epra.go.ke/faqs' },
+  nema:  { site: 'NEMA', url: 'https://nema.go.ke/services/environmental-licensing/' },
+  kenha: { site: 'KeNHA permits portal', url: 'https://permits.kenha.co.ke/' }
+};
+const GETDOC = {
+  kra:      { name: 'KRA PIN', gov: 'itax', how: 'Choose New PIN Registration. Pick Non-Individual for a company and have the directors\u2019 details ready, or Individual for yourself with your ID number.' },
+  brs:      { name: 'BRS registration certificate', gov: 'brs', how: 'Sign in with eCitizen. Name search and registration are now one step: give three preferred names with your application. Your certificate shows the registration number we ask for.' },
+  logbook:  { gov: 'ntsa', how: 'Sign in with your eCitizen account. Ownership transfers, the copy of records for a plate and logbook checks are all on this portal.' },
+  tlogbook: { gov: 'ntsa', how: 'Sign in with your eCitizen account. Trailer registration, ownership transfers and logbook checks are on this portal.' },
+  ntsa:     { gov: 'ntsa', how: 'Sign in with your eCitizen account and book a motor vehicle inspection. Take the truck to the inspection centre on the day you booked.' },
+  drvlic:   { gov: 'ntsa', how: 'Sign in with your eCitizen account to apply for or renew a smart driving licence.' },
+  ins:      { gov: 'ira', how: 'Buy commercial vehicle cover from an insurer on the IRA licensed list. The insurer issues the digital certificate.' },
+  git:      { gov: 'ira', how: 'Ask an insurer on the IRA licensed list for goods-in-transit cover for this truck.' },
+  comesa:   { gov: 'ira', how: 'Insurers sell the COMESA Yellow Card for trips across the border. Buy it only from an insurer on the IRA licensed list.' },
+  c28:      { gov: 'kra', how: 'KRA Customs issues the transit licence. Have the logbooks, the insurance certificate and photos showing the truck and trailer plates ready.' },
+  epra:     { gov: 'epra', how: 'Apply on EPRA\u2019s online licensing portal: register, pick the licence type and attach the documents it lists. This page explains the steps.' },
+  nema:     { gov: 'nema', how: 'NEMA licenses waste transporters. This page has the application forms.' },
+  abn:      { gov: 'kenha', how: 'Sign in (eCitizen works), open Exemption Permits and choose New. Add the truck and load details and upload the documents it asks for.' },
+  gc:       { gov: 'ecit', how: 'Sign in, open DCI and apply for a Police Clearance Certificate, then pay. Take your ID, the invoice and the printed C24 form to DCI or a regional police HQ for fingerprints.' },
+  drvgc:    { gov: 'ecit', how: 'The driver signs in, opens DCI and applies for a Police Clearance Certificate, then pays. They take their ID, the invoice and the printed C24 form to DCI or a regional police HQ for fingerprints.' },
+  kpa:      { how: 'Kenya Ports Authority issues port passes. We haven\u2019t found an online form, so ask KPA how to apply.' },
+  kpadrv:   { how: 'Kenya Ports Authority issues port passes. We haven\u2019t found an online form, so ask KPA how to apply.' },
+  drvkpa:   { how: 'Kenya Ports Authority issues port passes. We haven\u2019t found an online form, so ask KPA how to apply.' },
+  dvs:      { how: 'The Directorate of Veterinary Services issues livestock movement permits. Ask your county veterinary office.' },
+  lease:    { how: 'Ask the registered owner to sign a lease or a letter of authority that shows their KRA PIN.' }
+};
+const getDocName = (k) => (GETDOC[k] && GETDOC[k].name) || (REQ_DOCS[k] && REQ_DOCS[k].name) || (DOCS[k] && DOCS[k].name) || k;
+// The button alone. Opens the official site in a new tab, so the page here keeps its place.
+function getDocBtn(k) {
+  const g = GETDOC[k], s = g && GOV[g.gov];
+  if (!s) return '';
+  return `<a class="btn ghost sm getdoc-btn" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" data-getdoc="${esc(k)}" aria-label="Get document: ${esc(getDocName(k))}, opens ${esc(s.site)} in a new tab">Get document \u2197</a>`;
+}
+// Button plus the short how-to, for one paper.
+function getDocHelp(k, opt) {
+  const g = GETDOC[k]; if (!g) return '';
+  const s = GOV[g.gov], o = opt || {};
+  return `<div class="getdoc" data-getdoc-help="${esc(k)}">${o.title === false ? '' : `<b>${esc(getDocName(k))}</b>`}<span>${esc(g.how)}</span>${s ? `<span class="getdoc-row">${getDocBtn(k)}<span class="xs mute">Opens ${esc(s.site)} in a new tab. Come back here when you have it; what you\u2019ve entered stays saved.</span></span>` : ''}</div>`;
+}
+// A fold-out list for everything missing on one truck, driver or account.
+function getDocList(keys, label) {
+  const ks = [...new Set(keys)].filter((k) => GETDOC[k]);
+  if (!ks.length) return '';
+  return `<details class="getdocs"><summary>${esc(label || 'Get the missing papers')} (${ks.length})</summary>${ks.map((k) => getDocHelp(k)).join('')}</details>`;
+}
+// Papers a truck is blocked on: missing or expired documents, plus the owner's KRA PIN if not added.
+function truckMissingKeys(t) {
+  const c = compliance(t);
+  const keys = c.docs.filter((d) => d.state === 'missing' || d.state === 'expired').map((d) => d.key);
+  if (ownership(t).parts.some((p) => p.state === 'nopin')) keys.unshift('kra');
+  return keys;
+}
+// Papers a driver is missing.
+function driverMissingKeys(d) {
+  const out = [];
+  if (!d) return out;
+  if (!d.licExp || daysUntil(d.licExp) < 0) out.push('drvlic');
+  if (!d.gcExp || daysUntil(d.gcExp) < 0) out.push('drvgc');
+  const dt = d.truck && S.trucks.find((x) => x.id === d.truck);
+  if (dt && dt.kpa && (!d.kpaExp || daysUntil(d.kpaExp) < 0)) out.push('drvkpa');
+  return out;
+}
 const WA_SAMPLES = [
   ['good', 'Correct document'], ['wrong', 'Wrong document'], ['expired', 'Expired copy'], ['other', 'Another truck’s'], ['blurry', 'Blurry photo']
 ];
@@ -1736,6 +1812,7 @@ function truckCard(t, extra) {
       <span class="small mute">${esc(truckOwnerName(t))} · at ${esc(pname(t.loc))} · ${t.owner === 'IND' ? 'Owner drives' : drv ? 'Driver: ' + esc(drv.name) : 'No driver assigned'}</span>
       ${c.note ? `<span class="small" style="color:var(--warn)">${esc(c.note)}</span>` : ''}
       ${c.blocked && c.reasons.length ? `<span class="small" style="color:var(--bad)">Can't be booked: ${esc(c.reasons.join(', '))}</span>` : ''}
+      ${me().role !== 'SHIPPER' ? getDocList(truckMissingKeys(t).concat(driverMissingKeys(drv)), 'Get the missing papers') : ''}
       ${(() => { const rq = reqsForTruck(t.id); return rq.length && me().role !== 'SHIPPER' ? `<span class="small">\uD83D\uDCF2 Asked on WhatsApp: ${rq.map((r) => `<button type="button" class="linkbtn" data-act="wachat" data-id="${r.id}">${esc(reqName(r.key))}</button>`).join(', ')}</span>` : ''; })()}
       ${me().role !== 'SHIPPER' ? ownLine(t) : ''}
       ${docPills(t)}
@@ -2153,7 +2230,7 @@ VIEWS.fleet = function () {
   const expiring = trucks.filter((t) => compliance(t).expiring.length).length;
   const pd = ui.phoneDriver && drivers.find((d) => d.id === ui.phoneDriver) ? ui.phoneDriver : (drivers[0] || {}).id;
   return `<div class="stack-l">
-    <div class="row between"><div><h1 style="font-size:30px">${esc(co.name)}</h1><p class="mute">Manager: ${esc(co.manager)} · ${esc(co.phone)} · KRA PIN ${esc(co.kra || 'not added')}${co.brs ? ' · BRS ' + esc(co.brs) : ''}</p>${idLine(co, 'manager')}</div></div>
+    <div class="row between"><div><h1 style="font-size:30px">${esc(co.name)}</h1><p class="mute">Manager: ${esc(co.manager)} · ${esc(co.phone)} · KRA PIN ${esc(co.kra || 'not added')}${co.brs ? ' · BRS ' + esc(co.brs) : ''}</p>${idLine(co, 'manager')}${getDocList([co.kra ? '' : 'kra', co.brs ? '' : 'brs'], 'Get your company papers')}</div></div>
     ${alerts.map((b) => `<div class="note bad"><b>Breakdown:</b> ${esc((S.trucks.find((t) => t.id === b.truck) || {}).reg)} near ${esc(b.near)}, ${ago(b.at)}. <button class="btn danger sm" data-act="tab" data-tab="alerts">Handle it</button></div>`).join('')}
     <div class="kpis">${kpi(trucks.length, 'Trucks')}${kpi(trucks.filter((t) => t.status === 'AVAILABLE' && !compliance(t).blocked && !avBusy(t)).length, 'Awaiting cargo')}${kpi(trucks.filter((t) => t.status === 'ON_TRIP').length, 'On a trip')}${kpi(blocked, 'Blocked by documents')}</div>
     ${expiring ? `<p class="note warn">${expiring} truck(s) have documents expiring within 30 days. Renew early so they are not blocked.</p>` : ''}
@@ -2162,7 +2239,7 @@ VIEWS.fleet = function () {
     ${reqSection(myReqs(), 'When a paper is missing or expired, MizigoHub asks you on WhatsApp and by email. Your drivers are your employees, so their ID, licence, Good Conduct and port pass requests come to you too, not to the driver. They reply with a photo or PDF and we check it is the right, valid document.')}
     <section class="stack-m"><div class="row between"><h2>Drivers</h2><button class="btn dk sm" type="button" data-act="adddriver">+ Add a driver</button></div>
       <p class="small mute">Pair each driver with a truck. Once paired, the driver signs in on that truck's own device with a sign-in code. We never use the driver's personal phone.</p>
-      <div class="list">${drivers.map((d) => { const n = daysUntil(d.licExp); return `<div class="item"><div class="main"><b>${esc(d.name)}</b><span class="small mute">${esc(d.phone)} · licence class ${esc(d.licence)} · ${(() => { const g = d.gcExp ? daysUntil(d.gcExp) : null; return g === null ? '<b style="color:var(--bad)">Good Conduct missing</b> · ' : g < 0 ? '<b style="color:var(--bad)">Good Conduct expired</b> · ' : g <= 30 ? '<b style="color:var(--warn)">Good Conduct expires in ' + g + ' d</b> · ' : 'Good Conduct ✓ · '; })()}${n < 0 ? '<b style="color:var(--bad)">licence expired</b>' : n <= 30 ? '<b style="color:var(--warn)">licence expires in ' + n + ' d</b>' : 'licence valid to ' + niceDate(d.licExp)}${d.kpaExp ? (daysUntil(d.kpaExp) < 0 ? ' · <b style="color:var(--bad)">KPA port pass expired</b>' : ' · KPA port pass to ' + niceDate(d.kpaExp)) : ''}</span>${idLine(d, 'driver')}</div>
+      <div class="list">${drivers.map((d) => { const n = daysUntil(d.licExp); return `<div class="item"><div class="main"><b>${esc(d.name)}</b><span class="small mute">${esc(d.phone)} · licence class ${esc(d.licence)} · ${(() => { const g = d.gcExp ? daysUntil(d.gcExp) : null; return g === null ? '<b style="color:var(--bad)">Good Conduct missing</b> · ' : g < 0 ? '<b style="color:var(--bad)">Good Conduct expired</b> · ' : g <= 30 ? '<b style="color:var(--warn)">Good Conduct expires in ' + g + ' d</b> · ' : 'Good Conduct ✓ · '; })()}${n < 0 ? '<b style="color:var(--bad)">licence expired</b>' : n <= 30 ? '<b style="color:var(--warn)">licence expires in ' + n + ' d</b>' : 'licence valid to ' + niceDate(d.licExp)}${d.kpaExp ? (daysUntil(d.kpaExp) < 0 ? ' · <b style="color:var(--bad)">KPA port pass expired</b>' : ' · KPA port pass to ' + niceDate(d.kpaExp)) : ''}</span>${idLine(d, 'driver')}${getDocList(driverMissingKeys(d), 'Get ' + d.name.split(' ')[0] + '\u2019s missing papers')}</div>
         <div class="side"><label for="pair-${d.id}" class="small" style="margin:0">Truck</label><select id="pair-${d.id}" data-ch="pair" data-id="${d.id}" style="width:auto;min-width:200px"><option value="">— not paired —</option>${trucks.map((t) => `<option value="${t.id}" ${d.truck === t.id ? 'selected' : ''}>${esc(t.reg)} · ${esc(typeById(t.type).name)}</option>`).join('')}</select></div></div>`; }).join('') || '<p class="empty">No drivers yet.</p>'}</div></section>
     <section class="stack-m"><div class="row between"><h2>Truck device (preview)</h2>${drivers.length ? `<select data-ch="phonedrv" style="width:auto">${drivers.map((d) => `<option value="${d.id}" ${d.id === pd ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select>` : ''}</div>
       ${pd ? phone(pd) : ''}</section></div>`;
@@ -2202,7 +2279,7 @@ VIEWS.mytruck = function () {
   const trucks = myTrucks();
   const hired = S.dispatchers.filter((dp) => trucks.some((t) => dp.clients.includes(t.id)));
   return `<div class="stack-l"><div><h1 style="font-size:30px">My truck</h1><p class="mute">You own and drive your truck. Keep your papers valid so shippers can book you.</p></div>
-    ${(() => { const o = S.operators.find((x) => x.id === me().id); return o ? `<section class="card stack-s"><h3>Your details</h3><span class="small mute">ID ${esc(o.idNo || 'not added')} · KRA PIN ${esc(o.kra || 'not added')} · ${esc(o.phone)}</span>${idLine(o, 'owner')}<span class="xs mute">Your name must match on your national ID, KRA PIN, M-Pesa line and each truck's logbook.</span></section>` : ''; })()}
+    ${(() => { const o = S.operators.find((x) => x.id === me().id); return o ? `<section class="card stack-s"><h3>Your details</h3><span class="small mute">ID ${esc(o.idNo || 'not added')} · KRA PIN ${esc(o.kra || 'not added')} · ${esc(o.phone)}</span>${idLine(o, 'owner')}${getDocList([o.kra ? '' : 'kra'], 'Get your KRA PIN')}<span class="xs mute">Your name must match on your national ID, KRA PIN, M-Pesa line and each truck's logbook.</span></section>` : ''; })()}
     ${(() => { const o = S.operators.find((x) => x.id === me().id); return o ? `<section class="card row between"><div><b>Paid to:</b> ${esc(opPay(o))}<br><span class="small mute">${Math.round(TAX.wht * 100)}% withholding tax is held from each payment and sent to KRA. You get a certificate.</span></div><button class="btn ghost sm" data-act="oopay">Change payout account</button></section>` : ''; })()}
     ${trucks.map((t) => `<div class="layout"><div class="list">${truckCard(t, `<button class="btn ghost sm" data-act="docs" data-id="${t.id}">Update documents</button>`)}</div><div>${phone(null, t.id)}</div></div>`).join('') || '<p class="empty">No truck yet.</p>'}
     <div><button class="btn dk" data-act="addtruck">+ Add a truck</button></div>
@@ -2653,7 +2730,7 @@ function docsModal(id) {
     ${hasTrailer(t) ? `<div class="field"><label for="dAxle">Prime mover</label><select id="dAxle">${Object.entries(AXLES).map(([k, l]) => `<option value="${k}" ${t.axle === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>` : ''}
     <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="dKpa" data-ch="dkpa" style="width:20px;min-height:20px" ${t.kpa ? 'checked' : ''}> Uses KPA (port or ICD): needs a KPA truck port pass${t.owner === 'IND' ? ' and your KPA driver port pass' : ', and the driver a KPA driver port pass'}</label>
     <div class="field"><label for="dLic">Licence type</label><select id="dLic">${Object.entries(LIC).map(([k, l]) => `<option value="${k}" ${t.licence === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
-    <div class="grid2">${Object.keys(DOCS).map((k) => `<div class="field ${keys.includes(k) ? '' : 'hidden'}" data-doc="${k}"><label for="d-${k}">${esc(DOCS[k].name)}</label><input id="d-${k}" ${k === 'tlogbook' && (t.docs || {}).tlogbook ? 'readonly title="To move this trailer, use Change prime mover on the truck card"' : ''} type="${k === 'logbook' || k === 'tlogbook' ? 'text' : 'date'}" ${k === 'logbook' ? 'placeholder="Logbook number"' : k === 'tlogbook' ? 'placeholder="Trailer plate, e.g. ZF 1234"' : ''} value="${esc((t.docs || {})[k] || '')}"></div>`).join('')}</div>
+    <div class="grid2">${Object.keys(DOCS).map((k) => `<div class="field ${keys.includes(k) ? '' : 'hidden'}" data-doc="${k}"><label for="d-${k}">${esc(DOCS[k].name)}</label><input id="d-${k}" ${k === 'tlogbook' && (t.docs || {}).tlogbook ? 'readonly title="To move this trailer, use Change prime mover on the truck card"' : ''} type="${k === 'logbook' || k === 'tlogbook' ? 'text' : 'date'}" ${k === 'logbook' ? 'placeholder="Logbook number"' : k === 'tlogbook' ? 'placeholder="Trailer plate, e.g. ZF 1234"' : ''} value="${esc((t.docs || {})[k] || '')}">${(() => { const st = docState(t, k).state; return st === 'missing' || st === 'expired' ? getDocHelp(k, { title: false }) : ''; })()}</div>`).join('')}</div>
     <button class="btn pri" type="submit">Save & check automatically</button></form>`);
 }
 function addTruckModal() {
