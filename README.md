@@ -1,12 +1,12 @@
 # MIZIGO HUB
 
-A commercial-only heavy freight marketplace for Kenya and the East African Community (EAC), covering everything from 1-ton pickups to 30-ton trailers.
+A commercial-only freight marketplace for Kenya and the East African Community (EAC), covering everything from 1-ton pickups to 30-ton trailers. It serves big shippers and everyday business people alike: traders with a few bags to send, and owners of a pickup, van or lorry looking for cargo to carry.
 
 MIZIGO HUB connects shippers (manufacturers, distributors, clearing agents, SMEs) with verified fleet owners and drivers, and competes on load security, payments, return-load matching and cross-border compliance.
 
 ## Core mechanics
 
-- **Pricing and matching:** fixed rate cards for 1–3 ton local pickups; competitive bidding (RFQ) for 7–30 ton long-haul and cross-border loads.
+- **Pricing and matching:** fixed rate cards for 1–3 ton local pickups; competitive bidding (RFQ) for 7–30 ton long-haul and cross-border loads. Every fare includes the diesel for the truck's empty drive back; a return load is a separate booking.
 - **Backhaul engine:** match trucks with return loads along their route before they leave the destination yard.
 - **Escrow and working capital:** shipper funds held in escrow with milestone releases (e.g. 50% on loading and waybill verification, 50% on digital proof of delivery).
 - **Trust and compliance:** embedded goods-in-transit insurance (coming soon; cover from a licensed insurer, not from MizigoHub), NTSA and driver vetting, KRA eTIMS invoicing, C2/T1 transit documents, ECTS seal and weighbridge checkpoints.
