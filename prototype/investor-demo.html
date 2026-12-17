@@ -330,8 +330,8 @@ const TRUCK_TYPES = [
   { id:'FRR7', name:'7T FRR / FSR truck', group:'Box & cold', capT:7, ratePerKm:185, minCharge:10000, dayRate:18000, use:'Bagged produce, beverages, wholesale stock' },
   { id:'BOX10', name:'10T Box truck', group:'Box & cold', capT:10, ratePerKm:200, minCharge:12000, dayRate:24000, use:'Wholesale stock, bagged grain, cartons' },
   { id:'FLT14', name:'14T Flatbed / high-side', group:'Open & flatbed', capT:14, ratePerKm:220, minCharge:15000, dayRate:28000, use:'Steel, timber, machinery, building stuff' },
-  { id:'TW20', name:'20T Ten-wheeler (6x4 rigid)', group:'Open & flatbed', capT:20, ratePerKm:245, minCharge:20000, dayRate:36000, use:'Rigid 3-axle truck: bagged cement, produce, steel, timber (15–20T)' },
-  { id:'TIP15', name:'15T Tipper', group:'Tipper', capT:15, ratePerKm:220, minCharge:10000, dayRate:30000, use:'Sand, ballast, murram, quarry stones' },
+  { id:'TW20', name:'18T Ten-wheeler box / flatbed (6x4)', group:'Open & flatbed', capT:18, minT:16.5, tare:[8, 9.5], gvw:26, ratePerKm:245, minCharge:20000, dayRate:36000, use:'Rigid 3-axle truck, e.g. Isuzu FVZ, Fuso FN, FAW JK6: bagged cement, produce, steel, timber' },
+  { id:'TIP15', name:'16.5T Ten-wheeler tipper (6x4)', group:'Tipper', capT:16.5, minT:14.5, tare:[9.5, 11.5], gvw:26, ratePerKm:220, minCharge:10000, dayRate:30000, use:'Dump truck, e.g. Tata LPK 2518, Howo 6x4: sand, ballast, murram, quarry stones' },
   { id:'OPN30', name:'30T Open-body trailer', group:'Open & flatbed', capT:30, ratePerKm:280, minCharge:30000, dayRate:45000, use:'Cement, clinker, bagged produce, steel' },
   { id:'TIP30', name:'30T Tipper trailer', group:'Tipper', capT:30, ratePerKm:290, minCharge:30000, dayRate:48000, use:'Bulk clinker, coal, mining aggregates' },
   { id:'SKL', name:'Skeleton trailer (20ft or 40ft container)', group:'Container', capT:30, ratePerKm:290, minCharge:32000, dayRate:46000, use:'Container chassis with twist-locks: one 40ft, or one or two 20ft' },
@@ -797,7 +797,7 @@ VIEWS.econ = () => {
       <p class="small"><b>Tax:</b> the full prototype adds an 8.5% tax cover to each quote. MizigoHub holds 5% withholding tax from every payee and sends it to KRA automatically, and a 16% VAT on its own fee. After tax, fleets, dispatchers and agents still take home about 3% above the market share. Rates are working assumptions to confirm with a tax adviser.</p>
       <details class="more"><summary>All ${TRUCK_TYPES.length} truck types and rates</summary>
         <div style="overflow-x:auto"><table class="t"><thead><tr><th>Truck</th><th>Group</th><th class="r">Carries</th><th class="r">KES / km</th><th class="r">Min. trip</th><th class="r">Day hire</th><th class="r">Diesel back / km</th><th>Typical use</th></tr></thead><tbody>
-        ${TRUCK_TYPES.map((t) => `<tr><td><b>${esc(t.name)}</b></td><td>${esc(t.group)}</td><td class="r">${t.capT} t</td><td class="r">${t.ratePerKm}</td><td class="r">${t.minCharge.toLocaleString('en-KE')}</td><td class="r">${t.dayRate.toLocaleString('en-KE')}</td><td class="r">${Math.round(DIESEL / (EMPTY_KM_PER_L[t.id] || 3.2))}</td><td class="xs mute">${esc(t.use)}</td></tr>`).join('')}
+        ${TRUCK_TYPES.map((t) => `<tr><td><b>${esc(t.name)}</b></td><td>${esc(t.group)}</td><td class="r">${t.gvw ? t.minT + '–' + t.capT : t.capT} t</td><td class="r">${t.ratePerKm}</td><td class="r">${t.minCharge.toLocaleString('en-KE')}</td><td class="r">${t.dayRate.toLocaleString('en-KE')}</td><td class="r">${Math.round(DIESEL / (EMPTY_KM_PER_L[t.id] || 3.2))}</td><td class="xs mute">${esc(t.use)}</td></tr>`).join('')}
         </tbody></table></div></details></section>
     ${stakeholders()}
     <div class="grid3">
