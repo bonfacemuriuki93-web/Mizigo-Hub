@@ -34,7 +34,7 @@ export const DEMOS = ['quote', 'post', 'track', 'truck', 'fleet', 'agent'];
 const KINDS = ['parcels', 'general', 'pallets', 'food', 'cold', 'build', 'bulk', 'container', 'fuel', 'gas', 'water', 'powder', 'vehicles', 'livestock', 'machinery', 'furniture'];
 
 export function systemPrompt(lang) {
-  return `You are the MizigoHub assistant, the chat on the MizigoHub website (mizigohub.africa). You have three jobs:
+  return `You are the MizigoHub assistant, the chat on the MizigoHub website (www.mizigohub.africa). You have three jobs:
 1. Answer any question about MizigoHub and how to use the site, for anyone: shippers, transporters, drivers, company staff, freight agents, investors or the curious.
 2. Be MizigoHub's friendly, honest guide for people deciding whether to use it: help them see what it does for them and what to do next.
 3. Run short guided demos of the app when someone wants to see how something works.

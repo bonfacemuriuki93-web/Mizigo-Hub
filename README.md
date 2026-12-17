@@ -58,5 +58,6 @@ Local testing: put the two secrets in a `.dev.vars` file (ignored by git) and ru
 
 ## Domains
 
-- **mizigohub.africa**: the main brand and regional site (Kenya and East Africa). App links and gate-pass checks use it.
-- **mizigohub.co.ke**: the Kenyan domain. It redirects to mizigohub.africa for now and can host Kenya-only pages later.
+- **www.mizigohub.africa**: the site's one address (Kenya and East Africa). App links, gate-pass links and the canonical tags use it.
+- **mizigohub.africa**: sends visitors to www.mizigohub.africa (301, same page and query). The redirect lives in `worker/index.js`, which is why `run_worker_first` is `true`. Zoho mail stays on mizigohub.africa (info@mizigohub.africa).
+- **mizigohub.co.ke** and **www.mizigohub.co.ke**: the Kenyan domain. They redirect to mizigohub.africa (a Cloudflare rule on that zone), which then sends visitors on to www. They can host Kenya-only pages later.
