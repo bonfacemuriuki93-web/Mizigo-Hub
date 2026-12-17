@@ -49,10 +49,16 @@
   var W = {
     en: { banner: 'Demo \u00b7 sample data \u00b7 nothing is booked or charged', next: 'Next', back: 'Back', end: 'End demo', keep: 'Keep exploring', of: ' of ', price: 'Get a real price on WhatsApp',
       real: 'You\u2019re logged in to your own account, so I can\u2019t open the demo here: it would swap your view for sample data. Log out first if you\u2019d like a tour, or ask me how something works.',
-      done: 'That\u2019s the demo. Ask me anything about it, or try another one.' },
+      done: 'That\u2019s the demo. Ask me anything about it, or try another one.',
+      ask: 'Do you have cargo, or trucks?', askSub: 'Pick one for a short guided tour on sample data. Nothing is booked or charged.',
+      who: [['quote', 'I have cargo to move'], ['truck', 'I have a truck'], ['fleet', 'I run a logistics company'], ['agent', 'I\u2019m a freight agent']],
+      roles: 'Pick a role instead', shut: 'Close' },
     sw: { banner: 'Demo \u00b7 data ya mfano \u00b7 hakuna kinachokodiwa wala kutozwa', next: 'Endelea', back: 'Rudi', end: 'Maliza demo', keep: 'Endelea kuchunguza', of: ' kati ya ', price: 'Pata bei halisi kwa WhatsApp',
       real: 'Umeingia kwenye akaunti yako, kwa hivyo siwezi kufungua demo hapa: ingebadilisha skrini yako kuwa data ya mfano. Toka kwanza ukitaka ziara, au niulize jinsi kitu kinavyofanya kazi.',
-      done: 'Hiyo ndiyo demo. Niulize chochote kuihusu, au jaribu nyingine.' }
+      done: 'Hiyo ndiyo demo. Niulize chochote kuihusu, au jaribu nyingine.',
+      ask: 'Una mzigo, au malori?', askSub: 'Chagua moja upate ziara fupi kwa data ya mfano. Hakuna kinachokodiwa wala kutozwa.',
+      who: [['quote', 'Nina mzigo wa kusafirisha'], ['truck', 'Nina lori'], ['fleet', 'Naendesha kampuni ya usafiri'], ['agent', 'Mimi ni wakala wa mizigo']],
+      roles: 'Chagua jukumu badala yake', shut: 'Funga' }
   };
   var t = function () { return W[sw() ? 'sw' : 'en']; };
 
@@ -62,6 +68,7 @@
     '.mztour h3{margin:0 0 4px;font-size:16px;color:#fff}.mztour p{margin:0 0 10px;color:#E2E8F0}.mztour .n{font-size:12px;color:#94A3B8}' +
     '.mztour .bt{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.mztour button,.mztour a{border:0;border-radius:999px;padding:7px 14px;font-weight:700;font-size:13px;cursor:pointer;text-decoration:none}' +
     '.mztour .go{background:#F59E0B;color:#0F172A}.mztour .gh{background:transparent;color:#CBD5E1;border:1px solid #475569}.mztour .wa{background:#25D366;color:#fff}' +
+    '.mztour .who{display:flex;flex-direction:column;align-items:stretch;gap:6px;margin-bottom:10px}.mztour .who button{text-align:left;border-radius:12px;padding:10px 14px;font-size:14px}' +
     '.mztour-hl{outline:3px solid #F59E0B !important;outline-offset:4px;border-radius:12px;transition:outline-color .2s}' +
     '@media (max-width:640px){.mztour{left:12px;right:12px;width:auto;bottom:80px}}';
   document.head.appendChild(css);
@@ -141,6 +148,25 @@
     show();
     return true;
   }
+  // The home page's "See a demo" button: asks what the visitor has, then starts the matching tour.
+  function choose() {
+    var w = t();
+    if (window.mzApp && window.mzApp.real()) { say(w.real); return; }
+    close();
+    box = el('div', 'mztour'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', w.ask); document.body.appendChild(box);
+    box.appendChild(el('span', 'bn', w.banner));
+    box.appendChild(el('h3', '', w.ask));
+    box.appendChild(el('p', '', w.askSub));
+    var who = el('div', 'who');
+    w.who.forEach(function (p) { var b = el('button', 'go', p[1]); b.type = 'button'; b.setAttribute('data-tour', p[0]); b.onclick = function () { start({ name: p[0] }); }; who.appendChild(b); });
+    box.appendChild(who);
+    var bt = el('div', 'bt');
+    var rl = el('button', 'gh', w.roles); rl.type = 'button'; rl.onclick = function () { close(); var r = $('#demoRow'); if (r) { r.hidden = false; try { r.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { r.scrollIntoView(); } } };
+    var sh = el('button', 'gh', w.shut); sh.type = 'button'; sh.onclick = close;
+    bt.appendChild(rl); bt.appendChild(sh); box.appendChild(bt);
+    var f = who.querySelector('button'); if (f) f.focus();
+  }
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#seeDemo')) { e.preventDefault(); choose(); } });
   function menu() { var l = sw() ? 'sw' : 'en'; return Object.keys(TOURS).map(function (k) { return { name: k, label: TOURS[k][l] }; }); }
-  window.mzTour = { start: start, menu: menu, end: end, running: function () { return !!cur; } };
+  window.mzTour = { start: start, menu: menu, choose: choose, end: end, running: function () { return !!cur; } };
 })();
