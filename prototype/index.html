@@ -1505,10 +1505,9 @@ function quote(q) {
     const rpk = Math.round(type.ratePerKm * (is20 ? SIZE20_FACTOR : 1)), minC = Math.round(type.minCharge * (is20 ? SIZE20_FACTOR : 1));
     const run = dist * rpk * loadFactor;
     base = Math.max(minC, run);
-    lines.push([dist + ' km × ' + kes(rpk) + '/km' + (is20 ? ' (20ft box)' : '') + (fill < 1 ? ' (load ' + Math.round(fill * 100) + '%)' : ''), run]);
+    back = returnFuel(q.type, dist); // charged in the trip line, not shown as a line of its own
+    lines.push([dist + ' km trip' + (is20 ? ' (20ft box)' : '') + (fill < 1 ? ' (load ' + Math.round(fill * 100) + '%)' : ''), run + back]);
     if (run < minC) lines.push(['Minimum charge for this truck applies', minC - run]);
-    back = returnFuel(q.type, dist);
-    lines.push(['Diesel for the drive back (' + dist + ' km, charged even with no return load)', back]);
   } else {
     const days = q.term === 'DAYS' ? q.n : q.n * FEES.workDaysPerMonth;
     base = days * type.dayRate;
