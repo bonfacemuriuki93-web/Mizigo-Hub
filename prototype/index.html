@@ -314,7 +314,7 @@ label.req::after{content:" *";color:var(--bad);font-weight:700}
 .rt-add{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.rt-add select,.rt-add input{flex:1 1 150px;min-height:40px}.rt-free summary{cursor:pointer;font-weight:600}.rt-free{display:grid;gap:8px}.rt-freeline{padding:4px 0}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .pr-tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.pr-tier{display:grid;gap:4px;align-content:start;text-align:left;background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.18);border-radius:12px;padding:10px;color:#E2E8F0;font:inherit;font-size:12.5px;line-height:1.35;cursor:pointer}
-.pr-tier b{font-size:15px;color:#fff}.pr-tier .pr-fee{font-weight:700;color:color-mix(in srgb,var(--or) 45%,#fff)}.pr-tier.on{border-color:var(--or);background:color-mix(in srgb,var(--or) 18%,transparent);box-shadow:0 0 0 2px color-mix(in srgb,var(--or) 35%,transparent)}
+.pr-tier b{font-size:15px;color:#fff}.pr-tier .pr-soon{justify-self:start;padding:1px 8px;border-radius:999px;background:#FEF3C7;color:#92400E;font-size:11px;font-weight:700}.pr-tier .pr-fee{font-weight:700;color:color-mix(in srgb,var(--or) 45%,#fff)}.pr-tier.on{border-color:var(--or);background:color-mix(in srgb,var(--or) 18%,transparent);box-shadow:0 0 0 2px color-mix(in srgb,var(--or) 35%,transparent)}
 @media (max-width:560px){.pr-tiers{grid-template-columns:1fr}.bf-count{margin-left:0}}
 .nm{background:linear-gradient(135deg,var(--orbg),var(--card) 60%);border-left:4px solid var(--or)}
 .nm-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.nm-title{display:flex;align-items:center;gap:10px}.nm-title h3{margin:0}
@@ -363,7 +363,7 @@ label.req::after{content:" *";color:var(--bad);font-weight:700}
       <button class="btn pri lg" type="button" data-act="openauth" data-mode="SIGNUP" data-role="SHIPPER"><span aria-hidden="true">📦</span> <span data-sw="Nina mzigo">I have cargo</span></button>
       <button class="btn lp-out lg" type="button" data-act="openauth" data-mode="SIGNUP" data-role="FLEET"><span aria-hidden="true">🚚</span> <span data-sw="Nina malori">I have trucks</span></button>
     </div>
-    <ul class="lp-trust"><li data-sw="Malori yaliyothibitishwa">Verified trucks</li><li data-sw="Malipo yanayolindwa (escrow, inakuja hivi karibuni)">Escrow payments (coming soon)</li><li data-sw="Pickup ya tani 1 hadi trela ya tani 30">1 t pickups to 30 t trailers</li></ul>
+    <ul class="lp-trust"><li data-sw="Malori yaliyothibitishwa">Verified trucks</li><li data-sw="Malipo yanayolindwa (escrow, inakuja hivi karibuni)">Escrow payments (coming soon)</li><li data-sw="Bima ya mizigo (inakuja hivi karibuni)">Goods insurance (coming soon)</li><li data-sw="Pickup ya tani 1 hadi trela ya tani 30">1 t pickups to 30 t trailers</li></ul>
     <p class="lp-pilot" data-sw="<b>Majaribio:</b> Nairobi ⇄ Mombasa kwanza, kisha Nakuru, Eldoret na Kisumu. Nafasi za malori waanzilishi ziko wazi sasa."><b>Pilot:</b> Nairobi ⇄ Mombasa first, then Nakuru, Eldoret and Kisumu. Founding truck places are open now.</p>
   </section>
 
@@ -414,6 +414,7 @@ label.req::after{content:" *";color:var(--bad);font-weight:700}
       <div><span class="ic" aria-hidden="true">⚖️</span><b data-sw="Kitu kikienda vibaya">If something goes wrong</b><p data-sw="Lori au dereva akikosea, mwenye mzigo atarudishiwa pesa au atapewa lori jingine kwa bei ile ile, pamoja na 5% kwa muda uliopotea. Mwenye mzigo akikataa lori lililolingana na oda, mmiliki wa lori atalipwa ada ya kughairi ya 20%.">If the truck or driver is at fault, the shipper will get a refund or a new truck at the same price, plus 5% for lost time. If the shipper turns away a truck that matched the booking, the truck owner will get a 20% cancellation fee.</p></div>
     </div>
     <p class="lp-fine" data-sw="Escrow bado haijaanza. Ikianza, malipo ya wenye mizigo yatashikiliwa na benki au kampuni ya malipo nchini Kenya inayosimamiwa na Benki Kuu ya Kenya, si MizigoHub. Tutamtaja mshirika huyo hapa makubaliano yakisainiwa.">Escrow is not live yet. When it is, shipper payments will be held by a Kenyan bank or payment provider regulated by the Central Bank of Kenya, not by MizigoHub. We'll name the partner here once the agreement is signed.</p>
+    <p class="lp-fine" id="lpInsure" data-sw="<b>Bima ya mizigo inakuja hivi karibuni.</b> Ikianza, mzigo wako utakatiwa bima na kampuni ya bima yenye leseni ya Mamlaka ya Kudhibiti Bima (IRA), si MizigoHub. Kampuni ya bima ndiyo itakayoweka bei ya bima, kutoa sera ya bima, na kuamua na kulipa madai. MizigoHub haitoi bima yenyewe. Kwa sasa, kila lori lazima liwe na bima yake ya kibiashara na bima ya mizigo inayosafirishwa (goods-in-transit), tunazokagua kabla ya mzigo wake wa kwanza."><b>Goods insurance is coming soon.</b> When it starts, your cargo will be insured by an insurance company licensed by the Insurance Regulatory Authority (IRA), not by MizigoHub. The insurer will set the price of cover, issue the policy, and decide and pay claims. MizigoHub does not insure goods itself. For now, every truck must have its own commercial insurance and goods-in-transit cover, which we check before its first load.</p>
   </div></section>
 
   <section id="lpContact" class="lp-sec lp-contact"><div class="wrap" style="text-align:center">
@@ -3809,8 +3810,8 @@ updateQuoteCard = function () {
   const av = availableNear(b.type, b.from, b.mode, usesKpa(b.from, b.to), bSize())[0]; if (!av) return;
   const base = prQuote0({ ...b, positionKm: av.dist }).total, sel = b.protect || 'BASIC';
   pay.insertAdjacentHTML('beforebegin', `<div class="stack-s"><div class="kicker">Protection for this trip</div>
-    <div class="pr-tiers" role="radiogroup" aria-label="Protection for this trip">${PROTECT.map((t) => { const fee = t.fee ? Math.round(base * t.fee / 100) * 100 : 0; return `<button type="button" role="radio" aria-checked="${sel === t.id}" class="pr-tier ${sel === t.id ? 'on' : ''}" data-pr="${t.id}"><b>${t.name}</b><span class="pr-fee">${fee ? '+' + kes(fee) : 'Included'}</span><span>${t.late_txt}</span><span>${t.cover}</span></button>`; }).join('')}</div>
-    <p class="xs" style="color:#94A3B8;margin:0">Every trip keeps your money in escrow until delivery. Protected and Premium add cover through our insurance partner; the truck's pay is the same.</p></div>`);
+    <div class="pr-tiers" role="radiogroup" aria-label="Protection for this trip">${PROTECT.map((t) => { const fee = t.fee ? Math.round(base * t.fee / 100) * 100 : 0; return `<button type="button" role="radio" aria-checked="${sel === t.id}" class="pr-tier ${sel === t.id ? 'on' : ''}" data-pr="${t.id}"><b>${t.name}</b>${t.fee ? '<span class="pr-soon">Coming soon</span>' : ''}<span class="pr-fee">${fee ? '+' + kes(fee) : 'Included'}</span><span>${t.late_txt}</span><span>${t.cover}</span></button>`; }).join('')}</div>
+    <p class="xs" style="color:#94A3B8;margin:0">Protected and Premium cargo cover is coming soon, so the amounts here are samples. When it starts, the cover will come from an insurance company licensed by the Insurance Regulatory Authority (IRA), not from MizigoHub: the insurer issues the policy and decides and pays claims. Basic relies on the transporter's own insurance. Once escrow is live, your money waits in escrow until delivery. The truck's pay is the same with every choice.</p></div>`);
 };
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-pr]'); if (!el) return;
@@ -3828,7 +3829,7 @@ const prShip0 = shipmentCard;
 shipmentCard = function (sp, shipperView) {
   const html = prShip0(sp, shipperView), t = PROTECT.find((x) => x.id === sp.protect);
   if (!t || !t.fee) return html;
-  return html.replace('</h3>', `</h3><p class="xs" style="opacity:.85;margin:2px 0 0">🛡 ${t.name} protection: ${t.late_txt.charAt(0).toLowerCase() + t.late_txt.slice(1)}. ${t.cover}.</p>`);
+  return html.replace('</h3>', `</h3><p class="xs" style="opacity:.85;margin:2px 0 0">🛡 ${t.name} protection (cover coming soon): ${t.late_txt.charAt(0).toLowerCase() + t.late_txt.slice(1)}. ${t.cover}.</p>`);
 };
 
 // ================= TRUCK AVAILABILITY (review build) =================
