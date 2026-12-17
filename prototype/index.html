@@ -67,7 +67,12 @@ button,input,select,textarea{font:inherit;color:inherit}
 .kicker{font-size:13px;font-weight:700;color:var(--or2)}
 .card.dark .kicker{color:#F3C77A}
 label{display:block;font-size:14px;font-weight:600;color:var(--ink2);margin-bottom:6px}
-input,select,textarea{width:100%;min-height:48px;padding:10px 14px;border:1.5px solid #CBD5E1;border-radius:12px;background:#fff;font-size:16px}
+input,select,textarea{width:100%;min-height:48px;padding:10px 14px;border:1.5px solid #CBD5E1;border-radius:12px;background:#fff;font-size:16px;color:var(--ink);color-scheme:light}
+/* Fields are always white, so their text and dropdown lists are always dark, even inside dark sections */
+select option,select optgroup{color:var(--ink);background:#fff}
+input::placeholder,textarea::placeholder{color:#64748B;opacity:1}
+select:required:invalid{color:#64748B}
+input:disabled,select:disabled,textarea:disabled{color:#475569;-webkit-text-fill-color:#475569;background:#F1F5F9;opacity:1}
 input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid #F3C77A;outline-offset:1px;border-color:var(--or)}
 input[type=range]{min-height:auto;padding:0;border:0;accent-color:var(--or)}
 .field{margin-bottom:14px}
@@ -393,7 +398,7 @@ label.req::after{content:" *";color:var(--bad);font-weight:700}
     <form id="lpQForm" class="lp-qform" novalidate>
       <div class="field"><label for="qFrom" data-sw="Kutoka">From</label><input id="qFrom" placeholder="Mombasa" autocomplete="off"></div>
       <div class="field"><label for="qTo" data-sw="Kwenda">To</label><input id="qTo" placeholder="Nairobi" autocomplete="off"></div>
-      <div class="field"><label for="qSize" data-sw="Ukubwa wa lori">Truck size</label><select id="qSize"><option>1 to 3 t pickup</option><option>5 to 10 t truck</option><option>14 to 20 t truck</option><option>28 to 30 t trailer</option><option>40 ft container</option><option>20 ft container</option></select></div>
+      <div class="field"><label for="qSize" data-sw="Ukubwa wa lori">Truck size</label><select id="qSize" required><option value="" disabled selected data-sw="Chagua lori">Choose a truck</option><option>1 to 3 t pickup</option><option>5 to 10 t truck</option><option>14 to 20 t truck</option><option>28 to 30 t trailer</option><option>40 ft container</option><option>20 ft container</option></select></div>
       <div class="field wide"><label for="qWhat" data-sw="Unasafirisha nini?">What are you moving?</label><input id="qWhat" placeholder="e.g. 600 bags of cement" autocomplete="off"></div>
       <div class="field"><label for="qWhen" data-sw="Lini?">When?</label><input id="qWhen" type="date"></div>
       <div class="full"><p id="qErr" class="note bad hidden" style="margin:0"></p><button class="btn pri lg" type="submit" data-sw="Pata bei kwa WhatsApp">Get my price on WhatsApp</button><p class="lp-fine" data-sw="Hii inafungua WhatsApp ikiwa na maelezo yako. Hakuna kinachowekwa hadi ukubali bei.">This opens WhatsApp with your details filled in. Nothing is booked until you agree a price.</p></div>
@@ -462,7 +467,7 @@ label.req::after{content:" *";color:var(--bad);font-weight:700}
   f.addEventListener('submit',function(e){e.preventDefault();var g=function(id){return document.getElementById(id).value.trim();},sw=document.documentElement.lang==='sw';
     if(!g('qFrom')||!g('qTo')){err.textContent=sw?'Tafadhali jaza Kutoka na Kwenda.':'Please fill in From and To.';err.classList.remove('hidden');return;}
     err.classList.add('hidden');
-    var m=(sw?'Habari MizigoHub, naomba bei ya mzigo:':'Hello MizigoHub, I would like a price for a load:')+'\n'+(sw?'Kutoka: ':'From: ')+g('qFrom')+'\n'+(sw?'Kwenda: ':'To: ')+g('qTo')+'\n'+(sw?'Ukubwa wa lori: ':'Truck size: ')+g('qSize')+(g('qWhat')?'\n'+(sw?'Mzigo: ':'Cargo: ')+g('qWhat'):'')+(g('qWhen')?'\n'+(sw?'Tarehe: ':'Date: ')+g('qWhen'):'');
+    var m=(sw?'Habari MizigoHub, naomba bei ya mzigo:':'Hello MizigoHub, I would like a price for a load:')+'\n'+(sw?'Kutoka: ':'From: ')+g('qFrom')+'\n'+(sw?'Kwenda: ':'To: ')+g('qTo')+'\n'+(sw?'Ukubwa wa lori: ':'Truck size: ')+(g('qSize')||(sw?'Sijui bado':'Not sure yet'))+(g('qWhat')?'\n'+(sw?'Mzigo: ':'Cargo: ')+g('qWhat'):'')+(g('qWhen')?'\n'+(sw?'Tarehe: ':'Date: ')+g('qWhen'):'');
     window.open('https://wa.me/254732300366?text='+encodeURIComponent(m),'_blank','noopener');});
 })();</script>
 
