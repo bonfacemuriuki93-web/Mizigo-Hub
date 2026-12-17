@@ -295,11 +295,8 @@ const RETURNS = [
 // Market prices checked 8 Dec 2026 (sources listed in MARKET below). Fixed rates for small trucks, RFQ bidding from 7 t up.
 const DIESEL = 227.76; // KES per litre, Nairobi, EPRA 14 Nov – 15 Dec 2026
 const USD = 130; // KES per USD, approx., Nov 2026
-// Diesel for the drive back: every truck drives home after the drop-off, return load or not, so each fare adds the
-// diesel for the empty run (same working estimates as the app's quote: distance per litre when empty, by truck type).
-const EMPTY_KM_PER_L = { VAN1:11, PU15:10, PUC:10, CAN3:7, REF3:6, NQR5:6.5, FRR7:5.2, BOX10:4.5, FLT14:4, TW20:3.6, TIP15:4, OPN30:3.2, TIP30:3.1,
-  SKL:3.2, SKL20:3.3, FLB:3.2, TNK36:3.1, BOX40:3.2, CUR28:3.3, REF30:2.9, LOW60:2.5, BLK30:3.1, WAT20:3.4, LPG20:3.2, CAR8:3.3, LIV10:4.5 };
-const returnFuel = (typeId, km) => Math.round(km / (EMPTY_KM_PER_L[typeId] || 3.2) * DIESEL / 100) * 100;
+// Distance charged: a trip is priced on the km there and back (from → to × 2), because the truck has to come back.
+// A return load (the truck's trip home) is priced on the one-way km. Same rule as the app's quote.
 // haul = market price for the trip there; km = distance driven back empty (Nairobi zone 1 rows use the 25 km zone limit).
 const RATECARD = [
   { cls: '1.5 t pickup', type: 'PU15', km: 25, mode: 'Fixed rate', lane: 'Within Nairobi (0–25 km)', haul: 2000, basis: 'Market flat rate (Afib, Nairobi zone 1)' },
@@ -308,8 +305,9 @@ const RATECARD = [
   { cls: '10 t box truck', type: 'BOX10', km: 160, mode: 'RFQ bidding', lane: 'Nakuru → Nairobi (160 km)', haul: 32000, basis: 'Estimate at KES 200/km' },
   { cls: '14 t flatbed', type: 'FLT14', km: 310, mode: 'RFQ bidding', lane: 'Nairobi → Eldoret (310 km)', haul: 68000, basis: 'Estimate at KES 220/km' },
   { cls: '40ft container', type: 'SKL', km: 485, mode: 'RFQ bidding', lane: 'Mombasa → Nairobi (485 km)', haul: 138000, basis: 'World Bank: USD 850–1,250 (≈KES 110k–162k), Nov 2026' },
-  { cls: '40ft container', type: 'SKL', km: 1150, mode: 'RFQ, cross-border', lane: 'Mombasa → Kampala (1,150 km)', haul: 161000, basis: 'KTA proposed minimum (market now ≈KES 116k)' }
-].map((r) => { const back = returnFuel(r.type, r.km); return { ...r, back, fare: r.haul + back }; });
+  { cls: '40ft container', type: 'SKL', km: 1150, mode: 'RFQ, cross-border', lane: 'Mombasa → Kampala (1,150 km)', haul: 161000, basis: 'KTA proposed minimum (market now ≈KES 116k)' },
+  { cls: '40ft container', type: 'SKL', km: 485, mode: 'Return load', lane: 'Nairobi → Mombasa (485 km)', haul: 138000, ret: true, basis: 'Same market rate per km as Mombasa → Nairobi' }
+].map((r) => { const perKm = r.haul / r.km, kmC = r.ret ? r.km : r.km * 2; return { ...r, perKm, kmC, fare: Math.round(perKm * kmC / 100) * 100 }; });
 const MARKET = [
   ['Diesel KES 227.76/L Nairobi, 224.61/L Mombasa (EPRA, 14 Nov – 15 Dec 2026)', 'https://standardmedia.co.ke/business/article/2001562270/no-relief-for-motorists-as-fuel-prices-remain-unchanged'],
   ['Mombasa–Nairobi container trucking USD 850–1,250, about USD 2.20/km (World Bank via Ecofin, 10 Nov 2026)', 'https://www.ecofinagency.com/news-infrastructures/1011-60684-high-logistics-costs-on-mombasa-malaba-corridor-weaken-kenya-s-trade-competitiveness'],
@@ -735,7 +733,7 @@ VIEWS.fleet = () => {
       <div><span>Mombasa → Nairobi (after 8% fee)</span><span>${kes(m.truck)}</span></div>
       <div><span>Nairobi → Mombasa return load (after 8% fee)</span><span>${kes(retNet)}</span></div>
       <div class="tot"><span>Round trip income</span><span>${kes(m.truck + retNet)}</span></div></div>
-      <p class="note ok small">Without the return load this truck would have driven ${LOAD.km} km home empty on about ${kes(returnFuel('SKL', LOAD.km))} of diesel (${LOAD.km} km at about 3.2 km/L and KES ${DIESEL}/L). The rate card already charges the first shipper for that diesel, but an empty truck earns nothing on the way back. With the return load, income for the round trip is up <b>${Math.round(retNet / m.truck * 100)}%</b>.</p></section>
+      <p class="note ok small">Without the return load this truck would have driven ${LOAD.km} km home empty and earned nothing on the way back. On the rate card a trip is charged on the km there and back, and a return load on the ${LOAD.km} km one way. With the return load, income for the round trip is up <b>${Math.round(retNet / m.truck * 100)}%</b>.</p></section>
       <section class="card stack-s"><h3>Payout ledger</h3><table class="t"><thead><tr><th>Date</th><th>Trip</th><th class="r">KES</th></tr></thead><tbody>
       <tr><td>Today 06:04</td><td>MZH-7314 · 70% at loading</td><td class="r">${m.advance.toLocaleString('en-KE')}</td></tr>
       <tr><td>Today 16:58</td><td>MZH-7314 · 30% on ePOD</td><td class="r">${m.balance.toLocaleString('en-KE')}</td></tr>
@@ -789,15 +787,15 @@ VIEWS.econ = () => {
       <div><label for="cF">Average fare: <b class="num" id="oF">${kes(c.fare)}</b></label><input id="cF" type="range" min="10000" max="250000" step="5000" value="${c.fare}" data-act="calc" data-k="fare"></div>
       <div class="grid2"><div class="kpi"><b id="oG">${M(gmv)}</b><span>Freight per month (GMV)</span></div><div class="kpi"><b id="oV">${M(rev)}</b><span>MizigoHub revenue per month</span></div></div>
       <p class="small"><b id="oY">${M(rev * 12)}</b> revenue a year at this size. Illustrative only, using an 8% fee plus insurance commission on long-haul loads.</p></section></div>
-    <section class="card stack-s"><div class="row between"><h3>Rate card at today's market prices</h3><span class="xs mute">Checked 8 Dec 2026</span></div>
-      <div style="overflow-x:auto"><table class="t"><thead><tr><th>Truck</th><th>Pricing</th><th>Example lane</th><th class="r">Trip there</th><th class="r">Diesel back</th><th class="r">Fare</th><th class="r">Fee 8%</th><th>Basis</th></tr></thead><tbody>
-      ${RATECARD.map((r) => `<tr><td><b>${esc(r.cls)}</b></td><td><span class="pill ${r.mode.startsWith('Fixed') ? 'info' : 'or'}">${esc(r.mode)}</span></td><td>${esc(r.lane)}</td><td class="r">${r.haul.toLocaleString('en-KE')}</td><td class="r">${r.back.toLocaleString('en-KE')}</td><td class="r"><b>${r.fare.toLocaleString('en-KE')}</b></td><td class="r">${Math.round(r.fare * FEES.platform).toLocaleString('en-KE')}</td><td class="xs mute">${esc(r.basis)}</td></tr>`).join('')}
+    <section class="card stack-s"><div class="row between"><h3>Rate card: today's market rate per km, charged there and back</h3><span class="xs mute">Checked 8 Dec 2026</span></div>
+      <div style="overflow-x:auto"><table class="t"><thead><tr><th>Truck</th><th>Pricing</th><th>Example lane</th><th class="r">KES / km</th><th class="r">Km charged</th><th class="r">Fare</th><th class="r">Fee 8%</th><th>Basis</th></tr></thead><tbody>
+      ${RATECARD.map((r) => `<tr><td><b>${esc(r.cls)}</b></td><td><span class="pill ${r.mode.startsWith('Fixed') ? 'info' : r.ret ? 'ok' : 'or'}">${esc(r.mode)}</span></td><td>${esc(r.lane)}</td><td class="r">${Math.round(r.perKm)}</td><td class="r">${r.ret ? r.km.toLocaleString('en-KE') + ' one way' : r.km.toLocaleString('en-KE') + ' × 2 = ' + r.kmC.toLocaleString('en-KE')}</td><td class="r"><b>${r.fare.toLocaleString('en-KE')}</b></td><td class="r">${Math.round(r.fare * FEES.platform).toLocaleString('en-KE')}</td><td class="xs mute">${esc(r.basis)}</td></tr>`).join('')}
       </tbody></table></div>
-      <p class="small"><b>Diesel back:</b> a truck drives home after every drop-off, with or without a return load, so every fare adds the diesel for the empty drive back: distance ÷ km per litre when empty × KES ${DIESEL}/L. Within Nairobi it is priced on the 25 km zone limit. A return load is a second booking with its own price, so the first shipper's fare never depends on one being found. The km-per-litre figures are working estimates.</p>
+      <p class="small"><b>Km charged:</b> a truck that goes out has to come back, so each trip is priced on the road km there and back (distance × 2), at the market rate per km for that truck. Within Nairobi the 25 km zone limit counts as the distance. A return load, the truck's trip home found through MizigoHub, is a separate booking priced on the one-way km only.</p>
       <p class="small"><b>Tax:</b> the full prototype adds an 8.5% tax cover to each quote. MizigoHub holds 5% withholding tax from every payee and sends it to KRA automatically, and a 16% VAT on its own fee. After tax, fleets, dispatchers and agents still take home about 3% above the market share. Rates are working assumptions to confirm with a tax adviser.</p>
       <details class="more"><summary>All ${TRUCK_TYPES.length} truck types and rates</summary>
-        <div style="overflow-x:auto"><table class="t"><thead><tr><th>Truck</th><th>Group</th><th class="r">Carries</th><th class="r">KES / km</th><th class="r">Min. trip</th><th class="r">Day hire</th><th class="r">Diesel back / km</th><th>Typical use</th></tr></thead><tbody>
-        ${TRUCK_TYPES.map((t) => `<tr><td><b>${esc(t.name)}</b></td><td>${esc(t.group)}</td><td class="r">${t.capT} t</td><td class="r">${t.ratePerKm}</td><td class="r">${t.minCharge.toLocaleString('en-KE')}</td><td class="r">${t.dayRate.toLocaleString('en-KE')}</td><td class="r">${Math.round(DIESEL / (EMPTY_KM_PER_L[t.id] || 3.2))}</td><td class="xs mute">${esc(t.use)}</td></tr>`).join('')}
+        <div style="overflow-x:auto"><table class="t"><thead><tr><th>Truck</th><th>Group</th><th class="r">Carries</th><th class="r">KES / km</th><th class="r">Min. trip</th><th class="r">Day hire</th><th>Typical use</th></tr></thead><tbody>
+        ${TRUCK_TYPES.map((t) => `<tr><td><b>${esc(t.name)}</b></td><td>${esc(t.group)}</td><td class="r">${t.capT} t</td><td class="r">${t.ratePerKm}</td><td class="r">${t.minCharge.toLocaleString('en-KE')}</td><td class="r">${t.dayRate.toLocaleString('en-KE')}</td><td class="xs mute">${esc(t.use)}</td></tr>`).join('')}
         </tbody></table></div></details></section>
     ${stakeholders()}
     <div class="grid3">

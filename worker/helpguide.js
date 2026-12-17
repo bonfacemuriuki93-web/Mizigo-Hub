@@ -10,7 +10,7 @@ ABOUT MIZIGOHUB
 - MizigoHub is in its pilot. The pilot starts on Nairobi to Mombasa, then Nakuru, Eldoret and Kisumu.
 - What is real today: accounts and logins, companies and their teams. Inside the app, loads, trucks, bids and payments are still a demo with sample data while the pilot gets going. To move real cargo now, use "Get a price" on the home page or message MizigoHub on WhatsApp, and the team replies with a price.
 - Escrow is not live yet. It is coming soon: shipper payments will then be held by a Kenyan bank or payment provider regulated by the Central Bank of Kenya, not by MizigoHub. The partner will be named on the site once the agreement is signed.
-- Signing up is free ("Get started" on the home page). There is also an "Investor demo" page for investors, linked at the top of the home page. Its rate card shows each sample fare as the trip there plus the diesel for the drive back.
+- Signing up is free ("Get started" on the home page). There is also an "Investor demo" page for investors, linked at the top of the home page. Its rate card shows each sample fare charged on the km there and back, and a return load on the one-way km.
 - Contact: phone and WhatsApp 0732 300 366 (+254 732 300 366), email info@mizigohub.africa.
 - Social media: MizigoHub Facebook, YouTube, TikTok and X pages are coming soon and are not open yet. There are no handles or links to give. Until they open, point people to phone, WhatsApp or email.
 - The home page can be read in English or Kiswahili with the language button at the top.
@@ -21,8 +21,8 @@ HOW IT WORKS (three steps)
 3. Deliver and get paid: once escrow is live, the shipper's money waits in escrow and the transporter is paid in two parts, most at loading and the rest after signed delivery.
 
 GETTING A PRICE
-- On the home page, "Get a price for your load": fill in From, To, truck size, what you are moving and the date. It opens WhatsApp with the details filled in, and MizigoHub replies with a price. The price includes the diesel for the truck's drive back. Nothing is booked until you agree a price.
-- In the app, prices are worked out from road distance, truck type and how full the truck is, with a minimum charge per truck. Every price also covers the diesel for the truck's drive back, because the truck returns whether or not it finds a return load; a return load is a separate booking with its own price. Cross-border (transit) jobs add 10% for border time and paperwork. Container jobs include taking the empty container back to the depot. Hiring a truck for 7 or more days, or by the month, gets a discount of up to 6%.
+- On the home page, "Get a price for your load": fill in From, To, truck size, what you are moving and the date. It opens WhatsApp with the details filled in, and MizigoHub replies with a price. Trips are priced on the km there and back (the distance × 2). Nothing is booked until you agree a price.
+- In the app, prices are worked out from road distance, truck type and how full the truck is, with a minimum charge per truck. A trip is charged on the km there and back (the distance from pickup to drop-off × 2), because the truck has to come back. A return load (a truck going back loaded after a MizigoHub trip) is charged on the one-way km from pickup to drop-off only. Cross-border (transit) jobs add 10% for border time and paperwork. Container jobs include taking the empty container back to the depot. Hiring a truck for 7 or more days, or by the month, gets a discount of up to 6%.
 
 ACCOUNT TYPES (who can sign up)
 - Shipper or cargo owner: books trucks, posts cargo and follows shipments. A shipper can sign up alone (an individual shipper) or with a business name; with a business name they become the business's admin.
