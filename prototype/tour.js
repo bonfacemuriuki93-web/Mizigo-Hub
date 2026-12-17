@@ -37,12 +37,12 @@
     ] },
     fleet: { role: 'FLEET', en: 'Logistics company: trucks, drivers and payouts', sw: 'Kampuni ya usafiri: malori, madereva na malipo', steps: [
       { tab: 'fleet', at: first('#view h1'), en: ['Trucks & drivers', 'The company admin sees every truck and driver, their papers and where each truck is.'], sw: ['Malori na madereva', 'Msimamizi wa kampuni anaona kila lori na dereva, vibali vyao na kila lori lilipo.'] },
-      { tab: 'payouts', at: first('#view h1'), en: ['Payouts', 'Trucks are paid 70% at loading and 30% after signed delivery. The company\u2019s accountant checks the trip evidence and approves each payout.'], sw: ['Malipo', 'Malori yanalipwa 70% wakati wa kupakia na 30% baada ya kusainiwa kwa kufika. Mhasibu wa kampuni anakagua ushahidi wa safari na kuidhinisha kila malipo.'] },
+      { tab: 'payouts', at: first('#view h1'), en: ['Payouts', 'Sample data. Once payouts are live (coming soon), trucks are paid 70% at loading and 30% after signed delivery. The company\u2019s accountant checks the trip evidence and approves each payout.'], sw: ['Malipo', 'Data ya mfano. Malipo yakianza (yanakuja hivi karibuni), malori yatalipwa 70% wakati wa kupakia na 30% baada ya kusainiwa kwa kufika. Mhasibu wa kampuni anakagua ushahidi wa safari na kuidhinisha kila malipo.'] },
       { tab: 'board', at: first('#view .nm, #view .nm-head, #view h1'), en: ['Cargo board and loads near me', 'Find cargo for free trucks, and paying loads for trucks on their way home. Staff get their own logins from My team, so each person sees only their part.'], sw: ['Ubao wa mizigo na mizigo karibu', 'Pata mizigo kwa malori yaliyo wazi, na mizigo inayolipa kwa malori yanayorudi. Wafanyakazi wanapata akaunti zao kupitia Timu yangu, kila mmoja akiona sehemu yake tu.'] }
     ] },
     agent: { role: 'DISPATCHER', en: 'Freight agent: matching desk', sw: 'Wakala wa mizigo: dawati la kuoanisha', steps: [
       { tab: 'desk', at: first('#view h1'), en: ['Matching desk', 'A freight agent finds cargo for the trucks that hire them, and can post cargo for a cargo owner they act for.'], sw: ['Dawati la kuoanisha', 'Wakala wa mizigo anatafuta mizigo kwa malori yanayomwajiri, na anaweza kuweka mzigo kwa niaba ya mwenye mzigo.'] },
-      { tab: 'earnings', at: first('#view h1'), en: ['My earnings', 'Agents earn 3.5% of the job for trucks they find cargo for, paid once the truck is loaded.'], sw: ['Mapato yangu', 'Mawakala wanapata 3.5% ya kazi kwa malori wanayoyatafutia mizigo, wanalipwa lori likishapakiwa.'] }
+      { tab: 'earnings', at: first('#view h1'), en: ['My earnings', 'Agents earn 3.5% of the job for trucks they find cargo for. Once payouts are live (coming soon), they are paid when the truck is loaded.'], sw: ['Mapato yangu', 'Mawakala wanapata 3.5% ya kazi kwa malori wanayoyatafutia mizigo, Malipo yakianza (yanakuja hivi karibuni), watalipwa lori likishapakiwa.'] }
     ] }
   };
 

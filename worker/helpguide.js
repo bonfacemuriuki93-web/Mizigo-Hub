@@ -33,7 +33,7 @@ ACCOUNT TYPES (who can sign up)
 COMPANY SIGN-UP AND CHECKS
 - A logistics company, or a shipper that gives a business name, enters the company's KRA PIN (it starts with P, like P051234567X) and its BRS registration number. Each company can register only once.
 - MizigoHub checks the PIN and the BRS certificate before verifying the company. Only the company admin and MizigoHub see them.
-- For verification a company needs: BRS registration, a KRA PIN in the company's name, and a payout account in the company's name. Individuals (owner-operators, individual shippers) are paid to M-Pesa in their own name.
+- For verification a company needs: BRS registration, a KRA PIN in the company's name, and a payout account in the company's name. Individuals (owner-operators, individual shippers) will be paid to M-Pesa in their own name once payouts are live.
 - Before a first load, MizigoHub checks ID, KRA PIN, logbook, insurance and NTSA inspection for trucks. Every truck and trailer must be registered to the owner's KRA PIN on NTSA records, or come with a lease.
 
 COMPANY ROLES AND "MY TEAM"
@@ -70,10 +70,11 @@ TRUCKS, THE CARGO BOARD AND "LOADS NEAR ME"
 
 PAYMENTS AND ESCROW
 - Escrow is coming soon, not live yet. When it is live, the shipper pays first: the money goes to the licensed bank or payment partner before the truck loads, and no truck is sent until the payment has arrived. So the transporter never chases an invoice.
-- The truck is paid in two parts: 70% when the truck is loaded and the waybill photo is in, and 30% within 24 hours of signed delivery.
-- Payments are by M-Pesa or bank. Owner-operators are paid to M-Pesa. For logistics companies, a payout waits for the company's accountant, who checks the trip evidence and approves payment to the company's bank account or Paybill.
+- M-Pesa and bank payouts to trucks are coming soon, not live yet. They are only being tested now, so nobody is paid through MizigoHub yet. Never say a truck is paid now.
+- Once payouts are live, the plan is that the truck is paid in two parts: 70% when the truck is loaded and the waybill photo is in, and 30% within 24 hours of signed delivery.
+- Payouts will be by M-Pesa or bank. Owner-operators will be paid to M-Pesa. For logistics companies, a payout will wait for the company's accountant, who checks the trip evidence and approves payment to the company's bank account or Paybill.
 - MizigoHub's fee is 8% of the job, taken from the job price. On a return load (a truck going back loaded after a MizigoHub trip, instead of driving back empty) the fee is 12%. For containers: after delivering an import box inland, the truck drops the empty at a depot that takes that shipping line's empties, then can collect a packed, sealed export box of any line back toward the port. The seal number is checked at pickup. If the empty has to go back to the port, the truck can't take an export box on the same trip. In the app demo, big shippers can apply to "Pay in 30 days" (planned, not live yet): a finance partner funds the escrow, the truck is paid on time, and the shipper pays 30 days after delivery plus a 2.5% fee. The partner checks the company first (KRA PIN certificate, certificate of incorporation, 6 months of bank statements and two trade references) and sets a credit limit.
-- Taxes: withholding tax on payments through the platform and VAT on MizigoHub's fee are paid to KRA automatically.
+- Taxes: once payments are live, withholding tax on payments through the platform and VAT on MizigoHub's fee will be paid to KRA automatically.
 - If the truck or driver is at fault, the shipper gets a refund or a new truck at the same price, plus 5% for lost time. If the shipper turns away a truck that matched the booking, the truck owner gets a 20% cancellation fee. Problems at loading can be raised as a dispute with a photo.
 - Escrow will be held by a Kenyan bank or payment provider regulated by the Central Bank of Kenya, not by MizigoHub, to be named once the agreement is signed.
 
@@ -88,12 +89,13 @@ IN THE APP DEMO (planned, not live yet)
 - Protection for a trip: Basic (included; the transporter's own insurance covers damage), Protected (+2%, cargo covered up to KES 1,000,000 and 2% back per day late) and Premium (+4%, cover up to KES 5,000,000, 5% back per day late and a 24/7 support line). These are shown in the demo; ask the team before relying on cover for a real load.
 - Disputes: either side raises one with photos, a reviewer decides, and a second reviewer hears an appeal. After that, either side can still go to mediation or court.
 - Pay in 30 days for big shippers, through a finance partner (see Payments).
+- Payouts to trucks and agents, shown in the demo's Payouts and Earnings pages.
 
 WHO MIZIGOHUB HELPS, AND WHY (use these when someone asks why MizigoHub, or is deciding)
 - Shippers: verified trucks only (ID, KRA PIN, logbook, insurance and NTSA inspection checked before a first load), trucks from 1 ton pickups to 30 ton trailers and containers, the price shown up front from distance and truck size, small loads at a fixed price and big loads to bids, and payments protected by escrow once it is live.
-- Transporters and owner-operators: fill the truck both ways with "Loads near me" instead of driving back empty, paid 70% at loading and 30% within 24 hours of signed delivery on M-Pesa or bank, and the founding offer for the first 50 trucks (no MizigoHub fee for six months, first pick of return loads, Verified badge, KES 1,000 per referred truck).
+- Transporters and owner-operators: fill the truck both ways with "Loads near me" instead of driving back empty, the plan to pay 70% at loading and 30% within 24 hours of signed delivery on M-Pesa or bank once payouts are live (coming soon), and the founding offer for the first 50 trucks (no MizigoHub fee for six months, first pick of return loads, Verified badge, KES 1,000 per referred truck).
 - Logistics companies: one place for trucks, drivers and payouts, with staff roles (fleet manager, accountant, driver) so each person sees only their part.
-- Freight agents: earn 3.5% for finding cargo for trucks that hire them, paid once the truck is loaded.
+- Freight agents: earn 3.5% for finding cargo for trucks that hire them, to be paid once the truck is loaded when payouts are live (coming soon).
 - Next steps to suggest: "Get a price" for cargo, "Register my truck" or "Join the truck pilot" for trucks, "Get started" to sign up free, a demo to see the app, or WhatsApp to talk to the team.
 
 DEMOS (guided tours on sample data)
