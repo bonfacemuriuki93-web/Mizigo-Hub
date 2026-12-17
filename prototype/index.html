@@ -312,6 +312,29 @@ main.app{padding:24px 0 60px}
 @media (max-width:860px){.lp-qform{grid-template-columns:minmax(0,1fr)}.lp-qform .wide{grid-column:auto}}
 @media (min-width:861px){.lp-cards{grid-template-columns:repeat(3,minmax(0,1fr));max-width:920px}}
 @media (max-width:480px){.lp-lang{padding:6px 9px;font-size:13px}}
+/* ---------- Hero (Dec 2026 rework): two road-sign doors, today's facts first ---------- */
+.lp-hero{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);grid-template-areas:"head signs" "foot signs";column-gap:clamp(32px,5vw,72px);row-gap:28px;align-items:start;text-align:left;padding-block:clamp(44px,8vh,96px) clamp(28px,5vh,56px)}
+.hx-head{grid-area:head}.hx-signs{grid-area:signs}.hx-foot{grid-area:foot}
+.lp-hero .kick{text-transform:none;letter-spacing:0;font-size:14px;background:rgba(34,197,94,.1);border-color:rgba(34,197,94,.38);color:#D1FAE5}
+.lp-hero h1{font-size:clamp(38px,5.4vw,74px);line-height:1.02;letter-spacing:-.03em;margin-top:20px;max-width:10.5em;text-wrap:balance}
+.lp-hero .lead{margin-top:18px;max-width:30em;color:#CBD5E1;font-size:clamp(17px,1.5vw,20px)}
+.lp-hero .lp-cta.hx-signs{display:flex;flex-direction:column;gap:16px;margin:0;justify-content:flex-start;align-self:center}
+.hx-sign{--sg:#0B6B43;position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:6px;width:100%;padding:20px 22px 18px;border:0;border-radius:12px;background:var(--sg);color:#fff;font:inherit;text-align:left;cursor:pointer;box-shadow:inset 0 0 0 3px var(--sg),inset 0 0 0 5.5px #fff,0 14px 34px rgba(0,0,0,.35);transition:transform .15s ease,background .15s ease}
+.hx-sign:hover{--sg:#0E7C4E;transform:translateY(-2px)}
+.hx-sign:focus-visible{outline:3px solid #F3C77A;outline-offset:4px}
+.hx-sign:active{transform:translateY(0)}
+.hx-t{font:800 clamp(21px,2vw,26px)/1.15 Archivo,Inter,sans-serif;letter-spacing:-.01em}
+.hx-d{color:#D1FAE5;font-size:15px;line-height:1.45;max-width:34em}
+.hx-go{display:inline-flex;align-items:center;gap:10px;margin-top:8px;padding:8px 14px;border-radius:8px;background:#fff;color:#0B4F33;font-weight:800;font-size:16px}
+.hx-arr{width:30px;height:18px;flex:none}
+.hx-pair{display:flex;flex-direction:column;gap:10px}
+.hx-fleet{align-self:flex-start;color:#F3C77A;font-weight:600;font-size:15px;min-height:40px;margin-left:4px}
+.hx-price{display:inline-flex;align-items:center;min-height:44px;color:#fff;font-weight:700;font-size:16px;text-decoration:underline;text-decoration-color:#25D366;text-decoration-thickness:2px;text-underline-offset:5px}
+.hx-price:hover{color:#D1FAE5}
+.lp-hero .lp-trust{display:grid;grid-template-columns:repeat(2,minmax(0,max-content));gap:10px 28px;justify-content:start;margin:16px 0 0;color:#E2E8F0;font-size:15px;font-weight:600}
+.lp-hero .lp-pilot{margin:18px 0 0;max-width:36em;padding:0;background:none;border:0;border-radius:0;color:#94A3B8;font-size:14px}
+@media (max-width:900px){.lp-hero{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "signs" "foot";padding-block:32px 28px;row-gap:24px}.lp-hero .lp-cta.hx-signs{align-self:stretch}}
+@media (max-width:560px){.lp-hero h1{font-size:clamp(34px,10.5vw,44px)}.hx-sign{padding:16px 16px 15px}.hx-d{font-size:14.5px}.hx-go{align-self:stretch;justify-content:space-between}.lp-hero .lp-trust{grid-template-columns:minmax(0,1fr);gap:8px}}
 /* Taxi-style matching (review build) */
 .tx-map{height:260px;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#E8EEF3;z-index:0}
 .tx-pin{background:none;border:0;font-size:22px;line-height:30px;text-align:center;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}.tx-pin.best{font-size:28px}
@@ -375,15 +398,23 @@ label.req::after{content:" *";color:var(--bad);font-weight:700}
   </div></header>
 
   <section class="lp-hero wrap">
-    <span class="kick"><i></i><span data-sw="Kenya na Afrika Mashariki">Kenya &amp; East Africa</span></span>
-    <h1 data-sw="Wenye mizigo na wenye malori <em>hukutana hapa.</em>">Where shippers and transporters <em>meet.</em></h1>
-    <p class="lead" data-sw="Una mzigo? Uweke au upate lori kwa dakika chache. Una lori? Lijaze kwenda na kurudi, <em>usirudi tupu tena.</em><strong>Kila lori limethibitishwa. Escrow na benki au kampuni ya malipo yenye leseni nchini Kenya inakuja hivi karibuni.</strong>">Got cargo? Post it or find a truck in minutes. Got a truck? Fill it both ways and <em>never drive back empty.</em><strong>Every truck verified. Escrow with a licensed Kenyan bank or payment partner is coming soon.</strong></p>
-    <div class="lp-cta">
-      <button class="btn pri lg" type="button" data-act="openauth" data-mode="SIGNUP" data-role="SHIPPER"><span aria-hidden="true">📦</span> <span data-sw="Nina mzigo">I have cargo</span></button>
-      <button class="btn lp-out lg" type="button" data-act="openauth" data-mode="SIGNUP" data-role="FLEET"><span aria-hidden="true">🚚</span> <span data-sw="Nina malori">I have trucks</span></button>
+    <div class="hx-head">
+      <span class="kick"><i></i><span data-sw="Majaribio sasa: Nairobi ⇄ Mombasa">Pilot now: Nairobi ⇄ Mombasa</span></span>
+      <h1 data-sw="Tuma mifuko michache au trela nzima.">Send a few bags or a full trailer.</h1>
+      <p class="lead" data-sw="Pata pickup, van au lori lililokaguliwa kwa mzigo wako. Una gari lako? Pata mzigo wa kubeba kwenda na kurudi.">Get a checked pickup, van or lorry for your goods. Got a vehicle yourself? Find cargo to carry there and back.</p>
     </div>
-    <ul class="lp-trust"><li data-sw="Malori yaliyothibitishwa">Verified trucks</li><li data-sw="Malipo yanayolindwa (escrow, inakuja hivi karibuni)">Escrow payments (coming soon)</li><li data-sw="Bima ya mizigo (inakuja hivi karibuni)">Goods insurance (coming soon)</li><li data-sw="Pickup ya tani 1 hadi trela ya tani 30">1 t pickups to 30 t trailers</li></ul>
-    <p class="lp-pilot" data-sw="<b>Majaribio:</b> Nairobi ⇄ Mombasa kwanza, kisha Nakuru, Eldoret na Kisumu. Nafasi za malori waanzilishi ziko wazi sasa."><b>Pilot:</b> Nairobi ⇄ Mombasa first, then Nakuru, Eldoret and Kisumu. Founding truck places are open now.</p>
+    <div class="lp-cta hx-signs">
+      <button class="hx-sign" type="button" data-act="openauth" data-mode="SIGNUP" data-role="SHIPPER"><span class="hx-t" data-sw="Nina mzigo wa kutuma">I have goods to send</span><span class="hx-d" data-sw="Bidhaa za duka, mazao ya shamba, vifaa vya ujenzi au kontena zima. Mizigo midogo ina bei maalum.">Shop stock, farm produce, building materials or a full container. Small loads get a fixed price.</span><span class="hx-go"><span data-sw="Tuma mzigo">Send goods</span><svg class="hx-arr" viewBox="0 0 40 24" aria-hidden="true"><path d="M2 12H34M24 3l10 9-10 9" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
+      <div class="hx-pair">
+        <button class="hx-sign" type="button" data-act="openauth" data-mode="SIGNUP" data-role="OWNER_OPERATOR"><span class="hx-t" data-sw="Nina pickup, van au lori">I have a pickup, van or lorry</span><span class="hx-d" data-sw="Pata mizigo karibu nawe, na mzigo wa kulipa wa kurudi nyumbani. Malori 50 ya kwanza hayalipi kamisheni kwa miezi 6.">Find loads near you, and a paying load for the drive home. The first 50 trucks pay no commission for 6 months.</span><span class="hx-go"><span data-sw="Tafuta mzigo">Find cargo</span><svg class="hx-arr" viewBox="0 0 40 24" aria-hidden="true"><path d="M8 7H36M28 1l8 6-8 6M32 17H4M12 11l-8 6 8 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
+        <button class="linkbtn hx-fleet" type="button" data-act="openauth" data-mode="SIGNUP" data-role="FLEET" data-sw="Una kampuni ya malori? Sajili kampuni yako">Run a fleet? Sign up your company</button>
+      </div>
+    </div>
+    <div class="hx-foot">
+      <a class="hx-price" href="#lpQuote" data-sw="Unataka bei tu? Uliza kwa WhatsApp">Just need a price? Ask us on WhatsApp</a>
+      <ul class="lp-trust"><li data-sw="Karatasi za kila lori zimekaguliwa">Every truck's papers checked</li><li data-sw="Hakuna lori linalopakiwa zaidi ya uzito halali">No truck loaded over its legal weight</li><li data-sw="Pickup ya tani 1 hadi trela ya tani 30">1 t pickups to 30 t trailers</li><li data-sw="Msaada kwa WhatsApp: 0732 300 366">Help on WhatsApp: 0732 300 366</li></ul>
+      <p class="lp-pilot" data-sw="Inakuja hivi karibuni: malipo ya escrow kupitia benki au kampuni ya malipo yenye leseni nchini Kenya, na bima ya mizigo. Njia zinazofuata: Nakuru, Eldoret na Kisumu.">Coming soon: escrow payments through a licensed Kenyan bank or payment partner, and goods insurance. Next routes: Nakuru, Eldoret and Kisumu.</p>
+    </div>
   </section>
 
   <section id="lpNums" class="lp-sec"><div class="wrap" id="lpStats"></div></section>
