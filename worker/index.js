@@ -109,6 +109,8 @@ export default {
       const code = request.method === 'GET' || request.method === 'HEAD' ? 301 : 308;
       return Response.redirect(url.toString(), code);
     }
+    // A gate pass QR opens /pass/MZH-1234: serve the app page, which shows the public pass check.
+    if (/^\/pass\/[A-Za-z0-9-]{3,20}\/?$/.test(url.pathname)) return env.ASSETS.fetch(new Request(new URL('/', url), request));
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     try {
       return await api(request, env, url);
