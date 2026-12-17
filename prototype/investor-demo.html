@@ -54,7 +54,7 @@ p{margin:0}button,input,select{font:inherit;color:inherit}
 .pill.info{background:var(--infobg);color:var(--info)}.pill.or{background:var(--orbg);color:var(--or2)}.pill.dk{background:var(--navy);color:#fff}
 .note{padding:11px 14px;border-radius:12px;font-size:14px}
 .note.ok{background:var(--okbg);color:#065F46}.note.warn{background:var(--warnbg);color:#78350F}.note.bad{background:var(--badbg);color:#7F1D1D}.note.info{background:#EEF2F8;color:#1E293B}.note.or{background:var(--orbg);color:#7C2D12}
-.plate{display:inline-block;padding:1px 7px;border:2px solid var(--ink);border-radius:6px;background:#FFE14D;font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:800;font-size:13px;letter-spacing:.04em;white-space:nowrap;color:var(--ink)}
+.plate{display:inline-block;padding:1px 7px;border:2px solid var(--ink);border-radius:6px;background:#FFE14D;font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:800;font-size:13px;letter-spacing:.04em;white-space:nowrap;color:var(--ink)} .plates{display:inline-flex;align-items:center;flex-wrap:wrap;gap:3px 5px;vertical-align:middle} .plk{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;opacity:.75}
 label{display:block;font-weight:600;font-size:14px;margin-bottom:5px;color:var(--ink2)}
 input,select{width:100%;min-height:44px;padding:9px 12px;border-radius:11px;border:1.5px solid #CBD5E1;background:#fff}
 input:focus,select:focus{outline:2px solid var(--or);outline-offset:1px}
@@ -265,14 +265,16 @@ const LOAD = {
   km: 485, pickup: 'Tomorrow, 06:00', guideLo: 125000, guideHi: 165000
 };
 
+// Container trucks pull a trailer: show the truck's plate and the trailer's Z plate, labelled.
+const plates = (b) => b.trl ? '<span class="plates"><span class="plk">Truck</span><span class="plate" title="Truck (prime mover) plate">' + esc(b.plate) + '</span><span class="plk">Trailer</span><span class="plate" title="Trailer plate">' + esc(b.trl) + '</span></span>' : '<span class="plate">' + esc(b.plate) + '</span>';
 const BIDS = [
-  { id: 'B1', co: 'Pwani Freight Movers', plate: 'KDK 260T', rating: 4.7, ontime: 96, trips: 148, price: 152000, eta: '2 km away · ready 05:30', delay: 900, driver: 'Juma Mwinyi', manager: 'Said Mwakio', base: 'Mombasa', fleet: 11 },
-  { id: 'B2', co: 'Tsavo Express Haulage', plate: 'KCY 518Q', rating: 4.2, ontime: 88, trips: 61, price: 129500, eta: '14 km away · ready 06:30', delay: 1900, driver: 'Peter Kilonzo', manager: 'John Mutua', base: 'Voi', fleet: 4,
+  { id: 'B1', co: 'Pwani Freight Movers', plate: 'KDK 260T', trl: 'ZF 4182', rating: 4.7, ontime: 96, trips: 148, price: 152000, eta: '2 km away · ready 05:30', delay: 900, driver: 'Juma Mwinyi', manager: 'Said Mwakio', base: 'Mombasa', fleet: 11 },
+  { id: 'B2', co: 'Tsavo Express Haulage', plate: 'KCY 518Q', trl: 'ZE 9063', rating: 4.2, ontime: 88, trips: 61, price: 129500, eta: '14 km away · ready 06:30', delay: 1900, driver: 'Peter Kilonzo', manager: 'John Mutua', base: 'Voi', fleet: 4,
     blocked: 'Goods-in-transit cover expires in 3 days. This truck cannot be booked until it is renewed.' },
-  { id: 'B3', co: 'Mombasa Coastline Logistics', plate: 'KDN 305X', rating: 4.8, ontime: 97, trips: 212, price: 138000, eta: 'At Kilindini · ready 05:45', delay: 3000, best: true,
+  { id: 'B3', co: 'Mombasa Coastline Logistics', plate: 'KDN 305X', trl: 'ZF 2231', rating: 4.8, ontime: 97, trips: 212, price: 138000, eta: 'At Kilindini · ready 05:45', delay: 3000, best: true,
     driver: 'David Kamau', manager: 'Amina Hassan', base: 'Mombasa', fleet: 8 },
-  { id: 'B4', co: 'Simba Bulk Transporters', plate: 'KDH 772L', rating: 4.6, ontime: 94, trips: 97, price: 146500, eta: '9 km away · ready 06:00', delay: 4100, driver: 'Brian Mutua', manager: 'Peter Mwangi', base: 'Machakos', fleet: 14 },
-  { id: 'B5', co: 'Rift Valley Hauliers', plate: 'KDG 044R', rating: 4.5, ontime: 91, trips: 133, price: 158000, eta: 'Miritini yard · ready 06:15', delay: 5100, driver: 'Samuel Kiprono', manager: 'James Kariuki', base: 'Nakuru', fleet: 22 }
+  { id: 'B4', co: 'Simba Bulk Transporters', plate: 'KDH 772L', trl: 'ZG 1675', rating: 4.6, ontime: 94, trips: 97, price: 146500, eta: '9 km away · ready 06:00', delay: 4100, driver: 'Brian Mutua', manager: 'Peter Mwangi', base: 'Machakos', fleet: 14 },
+  { id: 'B5', co: 'Rift Valley Hauliers', plate: 'KDG 044R', trl: 'ZH 3390', rating: 4.5, ontime: 91, trips: 133, price: 158000, eta: 'Miritini yard · ready 06:15', delay: 5100, driver: 'Samuel Kiprono', manager: 'James Kariuki', base: 'Nakuru', fleet: 22 }
 ];
 
 // Route points used to draw the live map, Mombasa to Nairobi (towns, not checkpoints). Times assume a 06:10 gate-out.
@@ -593,7 +595,7 @@ function bidCard(b) {
   const isWon = D.accepted === b.id;
   return `<div class="bid ${b.blocked ? 'blocked' : ''} ${b.best && !D.accepted ? 'best' : ''} ${isWon ? 'won' : ''}">
     <div class="stack-s"><div class="row" style="gap:8px"><b>${esc(b.co)}</b>${b.best ? '<span class="pill ok">Best value</span>' : ''}${b.price === lowest ? '<span class="pill info">Lowest</span>' : ''}</div>
-      <div class="row small" style="gap:8px"><span class="plate">${esc(b.plate)}</span><span class="stars">★ ${b.rating}</span><span class="mute">${b.ontime}% on time · ${b.trips} trips</span></div>
+      <div class="row small" style="gap:8px">${plates(b)}<span class="stars">★ ${b.rating}</span><span class="mute">${b.ontime}% on time · ${b.trips} trips</span></div>
       ${b.blocked ? `<p class="xs" style="color:var(--bad)"><span class="pill bad">Blocked</span> ${esc(b.blocked)}</p>` : `<div class="row" style="gap:5px"><span class="pill ok">NTSA ✓</span><span class="pill ok">Insurance ✓</span><span class="pill ok">GIT cover ✓</span><span class="pill ok">Driver CE ✓</span><span class="xs mute" style="margin-left:4px">${esc(b.eta)}</span></div>`}</div>
     <div class="right stack-s"><div class="price">${kes(b.price)}</div>${isWon ? '<span class="pill dk">Accepted ✓</span>' : D.accepted ? '' : `<button class="btn ${b.blocked ? 'ghost' : 'dk'} sm" type="button" data-act="accept" data-id="${b.id}" ${b.blocked ? 'disabled' : ''}>Accept bid</button>`}</div></div>`;
 }
@@ -619,7 +621,7 @@ VIEWS.bids = () => {
 VIEWS.pay = () => {
   const m = money(), b = won();
   return `<div class="split"><section class="card stack-m"><h2>Checkout · ${LOAD.ref}</h2>
-    <div class="row small" style="gap:10px"><b>${esc(b.co)}</b><span class="plate">${esc(b.plate)}</span><span class="mute">Driver: ${esc(b.driver)} (Class CE)</span></div>
+    <div class="row small" style="gap:10px"><b>${esc(b.co)}</b>${plates(b)}<span class="mute">Driver: ${esc(b.driver)} (Class CE)</span></div>
     <div class="lines">
       <div><span>Freight, Kilindini → Industrial Area (accepted bid)</span><span>${kes(m.fare)}</span></div>
       <div><span>Goods-in-transit cover (Britam, 0.15% of KES 6.8M) — <i>sample underwriter</i></span><span>${kes(m.git)}</span></div>
@@ -660,7 +662,7 @@ const CONTAINER_PHOTO = `<svg viewBox="0 0 320 110" width="100%" height="110" ar
 VIEWS.load = () => {
   const m = money(), c = D.loadChecks, all = c.container && c.count && c.waybill && D.photo;
   return `<div class="split"><div>${phone(`
-    <div class="card stack-s" style="padding:12px"><div class="row between"><span class="xs mute">Gate pass</span><b class="mono" style="color:var(--or2)">MZH-7314</b></div><div class="small"><b>Kilindini Berth 19 → Industrial Area</b><br>${LOAD.tons} t · 40ft · <span class="plate">${esc(won().plate)}</span></div></div>
+    <div class="card stack-s" style="padding:12px"><div class="row between"><span class="xs mute">Gate pass</span><b class="mono" style="color:var(--or2)">MZH-7314</b></div><div class="small"><b>Kilindini Berth 19 → Industrial Area</b><br>${LOAD.tons} t · 40ft · ${plates(won())}</div></div>
     <p class="small strong">Loading checklist</p>
     <label class="check"><input type="checkbox" data-act="lc" data-k="container" ${c.container ? 'checked' : ''} ${D.loaded ? 'disabled' : ''}> Container MSKU 718204-3 matches</label>
     <label class="check"><input type="checkbox" data-act="lc" data-k="count" ${c.count ? 'checked' : ''} ${D.loaded ? 'disabled' : ''}> Cargo count matches the delivery order</label>
@@ -704,7 +706,7 @@ const wbDone = () => CPS.filter((c) => c.kind === 'wb' && D.km >= c.km).length;
 function cpState(c, i) { const next = CPS.findIndex((x) => x.km > D.km); return D.km >= c.km ? 'done' : i === next ? 'now' : ''; }
 function etaText() { const left = LOAD.km - D.km; if (left <= 0) return 'Arrived 16:45'; const h = left / 72; return `${Math.round(left)} km to go · ETA 16:45`; }
 VIEWS.track = () => `<div class="split"><section class="stack-m">
-    <div class="row between"><div><h2>Shipment MZH-7314 <span class="plate">${esc(won().plate)}</span></h2><p class="small mute">Driver ${esc(won().driver)} · ${esc(won().co)} · ${esc(LOAD.title)}</p></div><span class="pill ${D.arrived ? 'ok' : 'or'}" id="tStatus">${D.arrived ? 'Arrived' : 'In transit'}</span></div>
+    <div class="row between"><div><h2>Shipment MZH-7314 ${plates(won())}</h2><p class="small mute">Driver ${esc(won().driver)} · ${esc(won().co)} · ${esc(LOAD.title)}</p></div><span class="pill ${D.arrived ? 'ok' : 'or'}" id="tStatus">${D.arrived ? 'Arrived' : 'In transit'}</span></div>
     <div class="mapwrap" id="mapBox">${mapSvg()}</div>
     <div class="kpis"><div class="kpi"><b id="tKm">${Math.round(D.km)} km</b><span>of ${LOAD.km} km</span></div><div class="kpi"><b id="tEta">${D.arrived ? '16:45' : '16:45'}</b><span id="tEtaL">${etaText()}</span></div><div class="kpi"><b>Live</b><span>GPS until the ePOD</span></div><div class="kpi"><b id="tWb">${Math.round(D.km / LOAD.km * 100)}%</b><span>Of the trip done</span></div></div>
     <div class="row">${D.arrived ? '<button class="btn pri" type="button" data-act="next">Deliver with ePOD →</button>' : `<button class="btn ghost" type="button" data-act="${D.tracking ? 'skiptrack' : 'track'}" id="trackBtn">${D.tracking ? '⏭ Skip to arrival' : '▶ Start tracking'}</button>`}</div>
@@ -774,7 +776,7 @@ VIEWS.fleet = () => {
   return `<div class="stack-l">
     <div class="row between"><div><h2>${esc(b.co)}</h2><p class="small mute">Manager: ${esc(b.manager)} · ${b.fleet} trucks · ${esc(b.base)}</p></div><span class="pill ok">All papers valid</span></div>
     <div class="kpis"><div class="kpi"><b>${kes(1240000 + m.truck)}</b><span>Paid out this month</span></div><div class="kpi"><b>3 days</b><span>Average wait for payment (was 45+)</span></div><div class="kpi"><b>${r ? b.fleet - 1 : b.fleet - 2} of ${b.fleet}</b><span>Trucks loaded or booked</span></div><div class="kpi"><b>${r ? '2,910' : '2,425'} km</b><span>Empty km avoided this month</span></div></div>
-    <section class="alert stack-m"><div class="row between"><div><span class="pill or">Return load alert</span><h3 style="margin-top:6px"><span class="plate">${esc(b.plate)}</span> is unloading in Nairobi. ${r ? 'Return load booked.' : '3 loads go back to the Coast.'}</h3><p class="small" style="color:var(--ink2)">Matched within 25 km of the drop-off, for a 40ft trailer, before the truck is empty.</p></div></div>
+    <section class="alert stack-m"><div class="row between"><div><span class="pill or">Return load alert</span><h3 style="margin-top:6px">${plates(b)} is unloading in Nairobi. ${r ? 'Return load booked.' : '3 loads go back to the Coast.'}</h3><p class="small" style="color:var(--ink2)">Matched within 25 km of the drop-off, for a 40ft trailer, before the truck is empty.</p></div></div>
       <div class="list" style="display:grid;gap:10px">${RETURNS.map((x) => `<div class="ret ${D.backhaul === x.id ? 'taken' : ''}"><div class="stack-s"><div class="row" style="gap:8px"><b>${esc(x.title)}</b>${x.id === 'R1' ? '<span class="pill ok">Best match</span>' : ''}</div><span class="small">${esc(x.from)} → ${esc(x.to)} · ${x.tons} t</span><span class="xs mute">${x.near} km from drop-off · ${esc(x.when)} · ${esc(x.who)}</span></div>
         <div class="right stack-s"><b style="font-family:Archivo;font-size:20px" class="num">${kes(x.price)}</b>${D.backhaul === x.id ? '<span class="pill dk">Booked ✓</span>' : D.backhaul ? '' : `<button class="btn dk sm" type="button" data-act="backhaul" data-id="${x.id}">Take this load</button>`}</div></div>`).join('')}</div></section>
     ${r ? `<div class="grid2"><section class="card stack-s"><h3>Round trip for ${esc(b.plate)}</h3><div class="lines">
