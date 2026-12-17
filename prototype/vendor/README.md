@@ -12,3 +12,10 @@
   npm integrity `sha512-RrYCD1E2Nzyy5dk70yxDCz7DMTLvAixy/dk4XA4XNJD4rHrDzmNVM5xsMydDVUJb78dDCnKHOyX5fPBYZkMLMw==`.
   Licence: MIT, which allows commercial use. To update: `npm pack lenis@<version>`, check the
   integrity, copy `package/dist/lenis.min.js` and `package/dist/lenis.css` here.
+
+- `qrcode.js`: qrcode-generator 1.4.4 by Kazuhiko Arase, copied unchanged from the official npm package
+  `qrcode-generator@1.4.4` (repository github.com/kazuhikoarase/qrcode-generator). npm integrity
+  `sha512-HM7yY8O2ilqhmULxGMpcHSF1EhJJ9yBj8gvDEuZ6M+KGJ0YY2hKpnXvRD+hZPLrDVck3ExIGhmPtSdcjC+guuw==`.
+  Licence: MIT, which allows commercial use. Draws the QR code on the gate pass in the browser, so no
+  pass number is sent to any outside service. To update: `npm pack qrcode-generator@<version>`, check
+  the integrity, copy `package/qrcode.js` here.

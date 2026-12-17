@@ -19,7 +19,16 @@ ABOUT MIZIGOHUB
 HOW IT WORKS (three steps)
 1. Post: the shipper posts a load. Small loads get a fixed price; bigger loads get bids.
 2. Match: a verified transporter takes it. The truck and driver are checked at loading.
-3. Deliver and get paid: once escrow is live, the shipper's money waits in escrow and the transporter is paid in two parts, most at loading and the rest after signed delivery.
+3. Deliver and get paid: once escrow is live, the shipper's money waits in escrow and the transporter is paid in two parts, most at loading and the rest after the receiver confirms delivery.
+
+CHECKS AT LOADING AND DELIVERY (no MizigoHub staff at the gates)
+- MizigoHub has no staff at the loading point or the drop-off. The people there check the handover themselves.
+- Every booking has a gate pass with a QR code. A guard scans it with any phone camera, or types www.mizigohub.africa/pass/ and the pass number, to see the plates, the driver's short name, the last 3 digits of the driver's ID, the route and whether the pass is still valid. That page never shows prices or phone numbers.
+- Pickup code: the person handing over the cargo (the shipper or their guard or storekeeper) gives the driver a 4-digit code only after both plates, the driver's ID card and the seal match the pass. The driver can't mark the truck loaded without it. A shipper using the app can do the full check there instead.
+- Delivery code: the receiver gives the driver a 4-digit code only after counting the goods. The driver can't mark the cargo delivered without it. If the receiver has no code, the driver photographs the signed, stamped delivery note and the shipper confirms.
+- The driver takes photos at loading and delivery, and the truck's GPS position is saved, so any complaint has evidence. After 5 wrong codes the truck device locks and the shipper is told.
+- After delivery the shipper or receiver has 24 hours to report a problem (short, damaged, wet goods or a broken seal). A report holds the last 30% while MizigoHub compares the photos from both ends. Nobody has to come to the site.
+- Sending the codes by SMS, and checking a pass by SMS from a basic phone, are coming soon. In the demo the codes show in the shipper's app.
 
 GETTING A PRICE
 - On the home page, "Get a price for your load": fill in From, To, truck size, what you are moving and the date. It opens WhatsApp with the details filled in, and MizigoHub replies with a price. The price includes the diesel for the truck's drive back. Nothing is booked until you agree a price.
@@ -77,7 +86,7 @@ TRUCKS, THE CARGO BOARD AND "LOADS NEAR ME"
 PAYMENTS AND ESCROW
 - Escrow is coming soon, not live yet. When it is live, the shipper pays first: the money goes to the licensed bank or payment partner before the truck loads, and no truck is sent until the payment has arrived. So the transporter never chases an invoice.
 - M-Pesa and bank payouts to trucks are coming soon, not live yet. They are only being tested now, so nobody is paid through MizigoHub yet. Never say a truck is paid now.
-- Once payouts are live, the plan is that the truck is paid in two parts: 70% when the truck is loaded and the waybill photo is in, and 30% within 24 hours of signed delivery.
+- Once payouts are live, the plan is that the truck is paid in two parts: 70% when the truck is loaded and the waybill photo is in, and 30% 24 hours after the receiver confirms delivery with their code, if no problem is reported.
 - Payouts will be by M-Pesa or bank. Owner-operators will be paid to M-Pesa. For logistics companies, a payout will wait for the company's accountant, who checks the trip evidence and approves payment to the company's bank account or Paybill.
 - MizigoHub's fee is 8% of the job, taken from the job price. On a return load (a truck going back loaded after a MizigoHub trip, instead of driving back empty) the fee is 12%. For containers: after delivering an import box inland, the truck drops the empty at a depot that takes that shipping line's empties, then can collect a packed, sealed export box of any line back toward the port. The seal number is checked at pickup. If the empty has to go back to the port, the truck can't take an export box on the same trip. In the app demo, big shippers can apply to "Pay in 30 days" (planned, not live yet): a finance partner funds the escrow, the truck is paid on time, and the shipper pays 30 days after delivery plus a 2.5% fee. The partner checks the company first (KRA PIN certificate, certificate of incorporation, 6 months of bank statements and two trade references) and sets a credit limit.
 - Taxes: once payments are live, withholding tax on payments through the platform and VAT on MizigoHub's fee will be paid to KRA automatically.
@@ -100,7 +109,7 @@ IN THE APP DEMO (planned, not live yet)
 
 WHO MIZIGOHUB HELPS, AND WHY (use these when someone asks why MizigoHub, or is deciding)
 - Shippers: verified trucks only (ID, KRA PIN, logbook, insurance and NTSA inspection checked before a first load), trucks from 1 ton pickups to 30 ton trailers and containers, the price shown up front from distance and truck size, small loads at a fixed price and big loads to bids, and payments protected by escrow once it is live.
-- Transporters and owner-operators: fill the truck both ways with "Loads near me" instead of driving back empty, the plan to pay 70% at loading and 30% within 24 hours of signed delivery on M-Pesa or bank once payouts are live (coming soon), and the founding offer for the first 50 trucks (no MizigoHub fee for six months, first pick of return loads, Verified badge, KES 1,000 per referred truck).
+- Transporters and owner-operators: fill the truck both ways with "Loads near me" instead of driving back empty, the plan to pay 70% at loading and 30% 24 hours after the receiver confirms delivery on M-Pesa or bank once payouts are live (coming soon), and the founding offer for the first 50 trucks (no MizigoHub fee for six months, first pick of return loads, Verified badge, KES 1,000 per referred truck).
 - Logistics companies: one place for trucks, drivers and payouts, with staff roles (fleet manager, accountant, driver) so each person sees only their part.
 - Freight agents: earn 3.5% for finding cargo for trucks that hire them, to be paid once the truck is loaded when payouts are live (coming soon).
 - Next steps to suggest: "Get a price" for cargo, "Register my truck" or "Join the truck pilot" for trucks, "Get started" to sign up free, a demo to see the app, or WhatsApp to talk to the team.
