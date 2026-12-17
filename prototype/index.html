@@ -727,33 +727,80 @@ const placeById = (id) => ALL_PLACES.find((p) => p.id === (DEPOT_MOVED[id] || id
 // day hire (pickup ~9,300, canter/FRR ~17,400) and Nairobi–Nakuru FRR from KES 30,000. Other types are estimates scaled from these.
 const TRUCK_TYPES = [
   { id:'VAN1', name:'1T Cargo van', group:'Pickup & van', capT:1, ratePerKm:55, minCharge:2500, dayRate:7000, use:'Parcels, e-commerce, documents, small stock' },
-  { id:'PU15', name:'1.5T Pickup (open)', group:'Pickup & van', capT:1.5, ratePerKm:70, minCharge:2000, dayRate:9300, use:'Hardware, cement bags, crates' },
-  { id:'PUC', name:'1.5T Canopy pickup', group:'Pickup & van', capT:1.5, ratePerKm:75, minCharge:2500, dayRate:9500, use:'Cartons, electronics, weather-sensitive goods' },
-  { id:'CAN3', name:'3T Canter (box)', group:'Box & cold', capT:3, ratePerKm:110, minCharge:5000, dayRate:16000, use:'Shop deliveries, furniture, FMCG' },
-  { id:'REF3', name:'3T Refrigerated truck', group:'Box & cold', capT:3, ratePerKm:140, minCharge:8000, dayRate:18000, use:'Dairy, meat, flowers, medicine' },
-  { id:'NQR5', name:'5T Isuzu NQR (box)', group:'Box & cold', capT:5, ratePerKm:125, minCharge:6000, dayRate:17400, use:'Distributor runs, FMCG, furniture' },
-  { id:'FRR7', name:'7T FRR / FSR truck', group:'Box & cold', capT:7, ratePerKm:185, minCharge:10000, dayRate:18000, use:'Bagged produce, beverages, wholesale stock' },
+  { id:'PU15', name:'1.5T Pickup (open)', group:'Pickup & van', body:'PU', open:true, capT:1.5, ratePerKm:70, minCharge:2000, dayRate:9300, use:'Hardware, cement bags, crates' },
+  { id:'PUC', name:'1.5T Canopy pickup', group:'Pickup & van', body:'PU', capT:1.5, ratePerKm:75, minCharge:2500, dayRate:9500, use:'Cartons, electronics, weather-sensitive goods' },
+  { id:'CAN3', name:'3T Canter (box)', group:'Box & cold', body:'NQR', capT:3, ratePerKm:110, minCharge:5000, dayRate:16000, use:'Shop deliveries, furniture, FMCG' },
+  { id:'REF3', name:'3T Refrigerated truck', group:'Box & cold', body:'NQR', capT:3, ratePerKm:140, minCharge:8000, dayRate:18000, use:'Dairy, meat, flowers, medicine' },
+  { id:'NQR5', name:'5T Isuzu NQR (box)', group:'Box & cold', body:'NQR', capT:5, ratePerKm:125, minCharge:6000, dayRate:17400, use:'Distributor runs, FMCG, furniture' },
+  { id:'FRR7', name:'7T FRR / FSR truck', group:'Box & cold', body:'FRR', capT:7, ratePerKm:185, minCharge:10000, dayRate:18000, use:'Bagged produce, beverages, wholesale stock' },
   { id:'BOX10', name:'10T Box truck', group:'Box & cold', capT:10, ratePerKm:200, minCharge:12000, dayRate:24000, use:'Wholesale stock, bagged grain, cartons' },
   { id:'FLT14', name:'14T Flatbed / high-side', group:'Open & flatbed', capT:14, ratePerKm:220, minCharge:15000, dayRate:28000, use:'Steel, timber, machinery, building stuff' },
-  { id:'TW20', name:'18T Ten-wheeler box / flatbed (6x4)', group:'Open & flatbed', capT:18, minT:16.5, tare:[8, 9.5], gvw:26, ratePerKm:245, minCharge:20000, dayRate:36000, use:'Rigid 3-axle truck, e.g. Isuzu FVZ, Fuso FN, FAW JK6: bagged cement, produce, steel, timber' },
-  { id:'TIP15', name:'16.5T Ten-wheeler tipper (6x4)', group:'Tipper', capT:16.5, minT:14.5, tare:[9.5, 11.5], gvw:26, ratePerKm:220, minCharge:10000, dayRate:30000, use:'Dump truck, e.g. Tata LPK 2518, Howo 6x4: sand, ballast, murram, quarry stones' },
-  { id:'OPN30', name:'30T Open-body trailer', group:'Open & flatbed', capT:30, ratePerKm:280, minCharge:30000, dayRate:45000, use:'Cement, clinker, bagged produce, steel' },
+  { id:'TW20', name:'18T Ten-wheeler box / flatbed (6x4)', group:'Open & flatbed', body:'TW', open:'mixed', capT:18, minT:16.5, tare:[8, 9.5], gvw:26, ratePerKm:245, minCharge:20000, dayRate:36000, use:'Rigid 3-axle truck, e.g. Isuzu FVZ, Fuso FN, FAW JK6: bagged cement, produce, steel, timber' },
+  { id:'TIP15', name:'16.5T Ten-wheeler tipper (6x4)', group:'Tipper', body:'TIP10', capT:16.5, minT:14.5, tare:[9.5, 11.5], gvw:26, ratePerKm:220, minCharge:10000, dayRate:30000, use:'Dump truck, e.g. Tata LPK 2518, Howo 6x4: sand, ballast, murram, quarry stones' },
+  { id:'OPN30', name:'30T Open-body trailer', group:'Open & flatbed', body:'SEMI', open:true, capT:30, ratePerKm:280, minCharge:30000, dayRate:45000, use:'Cement, clinker, bagged produce, steel' },
   { id:'TIP30', name:'30T Tipper trailer', group:'Tipper', capT:30, ratePerKm:290, minCharge:30000, dayRate:48000, use:'Bulk clinker, coal, mining aggregates' },
-  { id:'SKL', name:'Skeleton trailer (20ft or 40ft container)', group:'Container', capT:30, ratePerKm:290, minCharge:32000, dayRate:46000, use:'Container chassis with twist-locks: one 40ft, or one or two 20ft' },
-  { id:'SKL20', name:'Skeleton trailer (20ft container only)', group:'Container', capT:28, ratePerKm:255, minCharge:28000, dayRate:41000, use:'Short skeleton chassis for one 20ft box. Cannot carry a 40ft' },
-  { id:'FLB', name:'Flatbed trailer (20ft or 40ft container)', group:'Container', capT:30, ratePerKm:295, minCharge:32000, dayRate:47000, use:'Flat deck with twist-locks: containers, or loose cargo like steel and machinery' },
-  { id:'TNK36', name:'36,000L Fuel tanker', group:'Tanker', capT:30, ratePerKm:320, minCharge:35000, dayRate:55000, use:'Diesel, petrol, jet fuel, edible oil' },
-  { id:'BOX40', name:'40ft Box body trailer (dry van)', group:'Box & cold', capT:30, ratePerKm:285, minCharge:31000, dayRate:46000, use:'Closed, lockable 40ft box: cartons, electronics, FMCG, furniture over long hauls' },
-  { id:'CUR28', name:'28T Curtain-sider (tautliner)', group:'Box & cold', capT:28, ratePerKm:280, minCharge:30000, dayRate:45000, use:'Palletised FMCG, beverages, paper' },
-  { id:'REF30', name:'30T Refrigerated trailer', group:'Box & cold', capT:30, ratePerKm:350, minCharge:38000, dayRate:60000, use:'Export produce, frozen goods, supermarket stock' },
+  { id:'SKL', name:'Skeleton trailer (20ft or 40ft container)', group:'Container', body:'C40', capT:30, ratePerKm:290, minCharge:32000, dayRate:46000, use:'Container chassis with twist-locks: one 40ft, or one or two 20ft' },
+  { id:'SKL20', name:'Skeleton trailer (20ft container only)', group:'Container', body:'C20', capT:28, ratePerKm:255, minCharge:28000, dayRate:41000, use:'Short skeleton chassis for one 20ft box. Cannot carry a 40ft' },
+  { id:'FLB', name:'Flatbed trailer (20ft or 40ft container)', group:'Container', body:'SEMI', open:true, capT:30, ratePerKm:295, minCharge:32000, dayRate:47000, use:'Flat deck with twist-locks: containers, or loose cargo like steel and machinery' },
+  { id:'TNK36', name:'36,000L Fuel tanker', group:'Tanker', body:'TSEMI', capT:30, ratePerKm:320, minCharge:35000, dayRate:55000, use:'Diesel, petrol, jet fuel, edible oil' },
+  { id:'BOX40', name:'40ft Box body trailer (dry van)', group:'Box & cold', body:'SEMI', capT:30, ratePerKm:285, minCharge:31000, dayRate:46000, use:'Closed, lockable 40ft box: cartons, electronics, FMCG, furniture over long hauls' },
+  { id:'CUR28', name:'28T Curtain-sider (tautliner)', group:'Box & cold', body:'SEMI', capT:28, ratePerKm:280, minCharge:30000, dayRate:45000, use:'Palletised FMCG, beverages, paper' },
+  { id:'REF30', name:'30T Refrigerated trailer', group:'Box & cold', body:'SEMI', capT:30, ratePerKm:350, minCharge:38000, dayRate:60000, use:'Export produce, frozen goods, supermarket stock' },
   { id:'LOW60', name:'60T Lowbed / lowloader', group:'Specialised', capT:60, ratePerKm:480, minCharge:60000, dayRate:90000, use:'Excavators, transformers, abnormal loads' },
   { id:'BLK30', name:'30T Cement / bulk powder tanker', group:'Tanker', capT:30, ratePerKm:300, minCharge:32000, dayRate:50000, use:'Bulk cement, fly ash, lime, flour' },
-  { id:'WAT20', name:'20,000L Water bowser', group:'Tanker', capT:20, ratePerKm:190, minCharge:9000, dayRate:30000, use:'Water supply, construction sites, events' },
+  { id:'WAT20', name:'20,000L Water bowser', group:'Tanker', body:'T10', capT:20, ratePerKm:190, minCharge:9000, dayRate:30000, use:'Water supply, construction sites, events' },
   { id:'LPG20', name:'20T LPG tanker', group:'Tanker', capT:20, ratePerKm:340, minCharge:38000, dayRate:58000, use:'Bulk LPG to filling plants' },
   { id:'CAR8', name:'Car carrier (6–8 cars)', group:'Specialised', capT:15, ratePerKm:300, minCharge:30000, dayRate:48000, use:'New and used vehicles from the port or yards' },
   { id:'LIV10', name:'10T Livestock truck', group:'Specialised', capT:10, ratePerKm:190, minCharge:12000, dayRate:25000, use:'Cattle, goats, sheep to markets and abattoirs' }
 ];
 const typeById = (id) => TRUCK_TYPES.find((t) => t.id === id);
+
+// Cargo body sizes that Kenyan bodybuilders (Industrial Area, Baba Dogo, Mombasa) work to, in feet with metres, from the
+// owner's figures (17 Dec 2026). l, w, h = internal length, width and enclosed-box height; cbm = closed-box volume.
+// Highway limits (EAC Vehicle Load Control Act), all classes: 2.6 m (about 8.5 ft) wide, 4.3 m (about 14 ft) high from the ground.
+// Body heights vary with style: low dropsides 1.5-2 ft, high-sided cages 5-7 ft, closed dry boxes 6-8 ft.
+const BODY_LIMITS = { widthM: 2.6, heightM: 4.3 };
+const BODIES = {
+  PU:   { cls:'1-1.5 t pickup (Hilux, D-Max)', l:[7.5, 8], lm:[2.3, 2.4], w:[5, 5.5], wm:[1.5, 1.7], h:[4, 5], hm:[1.2, 1.5], cbm:[5, 6] },
+  NLR:  { cls:'1-1.5 t cab-over (Isuzu NLR, Dyna 150)', l:[10, 12], lm:[3.0, 3.7], w:[6, 6.5], wm:[1.8, 2.0], h:[5.5, 6.5], hm:[1.7, 2.0], cbm:[10, 13] },
+  NQR:  { cls:'3-4 t (Isuzu NQR, Canter FE)', l:[14, 16], lm:[4.3, 4.9], w:[6.8, 7.2], wm:[2.1, 2.2], h:[6.5, 7], hm:[2.0, 2.1], cbm:[18, 23] },
+  FRR:  { cls:'5-8 t (Isuzu FRR / FSR, Fighter)', l:[18, 22], lm:[5.5, 6.7], w:[7.5, 8], wm:[2.3, 2.45], h:[7, 8], hm:[2.1, 2.4], cbm:[28, 40] },
+  TW:   { cls:'15-18 t 10-wheeler (Isuzu FVZ, Fuso FN, Howo 6x4)', l:[24, 26], lm:[7.3, 7.9], w:[8, 8.2], wm:[2.45, 2.5], h:[7.5, 8.5], hm:[2.3, 2.6], cbm:[42, 52] },
+  W12:  { cls:'20-23 t 12-wheeler (Howo 8x4, Shacman 8x4)', l:[26, 28], lm:[7.9, 8.5], w:[8, 8.2], wm:[2.45, 2.5], h:[7.5, 8.5], hm:[2.3, 2.6], cbm:[46, 56] },
+  SEMI: { cls:'28-32 t semi-trailer (40 ft flatbed / high-cube)', l:[40, 45], lm:[12.2, 13.7], w:[8, 8.2], wm:[2.45, 2.5], h:[8.5, 9.5], hm:[2.6, 2.9], cbm:[67, 85] },
+  TIP7: { cls:'7 t tipper', l:[14, 14], w:[7.5, 7.5], h:[3.5, 3.5], cbm:[8, 10] },
+  TIP10:{ cls:'10-wheeler tipper', l:[18, 20], w:[8, 8], h:[4.5, 5], cbm:[16, 20], dense:[11, 12] },
+  TIP12:{ cls:'12-wheeler tipper', l:[22, 24], w:[8, 8], h:[5, 5], cbm:[22, 26] },
+  C20:  { cls:'20 ft container', l:[20, 20], w:[8, 8], h:[8.5, 8.5], cbm:[33, 33], box:true },
+  C40:  { cls:'20 ft or 40 ft container', l:[20, 40], w:[8, 8], h:[8.5, 9.5], cbm:[33, 76], box:true, note:'20 ft box (about 33 CBM), a 40 ft (about 67 CBM) or a 40 ft high-cube, 9.5 ft high (about 76 CBM)' },
+  T3:   { cls:'3 t tanker', tank:[11, 12], litres:[3000, 4000] },
+  T7:   { cls:'7 t tanker', tank:[15, 17], litres:[8000, 10000] },
+  T10:  { cls:'10-wheeler tanker', tank:[21, 23], litres:[16000, 20000] },
+  TSEMI:{ cls:'semi-trailer tanker', tank:[38, 42], litres:[32000, 40000] }
+};
+const rng = (a, u) => (a[0] === a[1] ? a[0] : a[0] + '\u2013' + a[1]) + (u || '');
+// Short body-size line for a truck type, or '' when we hold no size for it.
+function bodyText(ty) {
+  const b = BODIES[ty.body]; if (!b) return '';
+  if (b.tank) return `Tank ${rng(b.tank, ' ft')} long, ${rng(b.litres.map((x) => x.toLocaleString('en-KE')), ' litres')}`;
+  if (b.box) return b.note ? 'Carries a ' + b.note : `Carries one ${b.cls}, about ${b.cbm[0]} CBM`;
+  const m = b.lm ? ` (${rng(b.lm)} \u00d7 ${rng(b.wm)} m)` : '';
+  const vol = ty.open === true ? '' : ` \u00b7 about ${rng(b.cbm, ' CBM')}${ty.open === 'mixed' ? ' as a closed box' : ''}`;
+  return `Body ${rng(b.l)} \u00d7 ${rng(b.w)} ft${m}${vol}${b.dense ? ` (dense sand or stone: about ${rng(b.dense)} CBM within the weight limit)` : ''}`;
+}
+// Most cubic metres a truck type holds; null for open bodies, tankers and types without a size.
+const maxCbm = (ty) => { const b = BODIES[ty.body]; return !b || b.tank || ty.open === true ? null : b.cbm[1]; };
+const DENSE_KINDS = ['bulk'];
+// Note on the volume the shipper gave: bad when it can't fit or would break the 26 t limit, warn when only the bigger bodies fit.
+function volumeNote(ty, cbm, kind) {
+  cbm = Number(cbm) || 0; const b = BODIES[ty.body], mx = maxCbm(ty);
+  if (!(cbm > 0) || !b) return '';
+  if (b.dense && DENSE_KINDS.includes(kind) && cbm > b.dense[1]) return `<p class="note bad small"><b>Too much for the weight limit.</b> A ${esc(ty.name)} body holds ${rng(b.cbm)} CBM, but more than about ${b.dense[1]} CBM of sand, ballast or stone takes it over the 26 t legal limit. Choose a bigger truck or split the load.</p>`;
+  if (mx && cbm > mx) return `<p class="note bad small"><b>Too big for this truck.</b> Your goods take about ${cbm} CBM, and a ${esc(ty.name)} holds about ${rng(b.cbm, ' CBM')}. Choose a bigger truck or split the load.</p>`;
+  if (mx && cbm > b.cbm[0]) return `<p class="note warn small">About ${cbm} CBM fits only the bigger bodies of this class (${rng(b.cbm, ' CBM')}). Check with the truck owner that there is room, or pick a bigger truck.</p>`;
+  return '';
+}
+const tooBig = (ty, cbm, kind) => volumeNote(ty, cbm, kind).includes('note bad');
 
 // Kenyan legal weights for 10-wheelers (3 axles: a front steering axle with 2 tyres and a rear tandem pair with 8 tyres),
 // set by the EAC Vehicle Load Control Act and enforced at KeNHA weighbridges: front axle 8 t, rear tandem 18 t,
@@ -770,7 +817,7 @@ function weightNote(ty, tons) {
   tons = Number(tons) || 0;
   if (!ty || !ty.gvw) return tons > (ty ? ty.capT : 0) && ty ? `<p class="note bad small">${esc(ty.name)} carries up to ${ty.capT} t. Choose a bigger truck or reduce the weight.</p>` : '';
   if (tons > ty.capT) return `<p class="note bad small"><b>Over the legal load.</b> A ${esc(ty.name)} can legally carry at most ${ty.capT} t of cargo. Truck and cargo together may weigh no more than 26 t (8 t on the front axle, 18 t on the rear pair), checked at KeNHA weighbridges, and loading more brings overload fines. Choose a bigger truck, split the load or reduce the weight.</p>`;
-  if (tons > ty.minT) return `<p class="note warn small">${tons} t is legal only on a lighter truck of this type, one that weighs ${Math.round((26 - tons) * 10) / 10} t or less empty, so truck and cargo stay within the 26 t limit. The heaviest of these trucks (${ty.tare[1]} t empty) can carry ${ty.minT} t. We only send a truck whose empty weight allows it.</p>`;
+  if (tons > ty.minT) return `<p class="note warn small">${tons} t is legal only on a lighter truck of this type, one that weighs ${Math.round((26 - tons) * 10) / 10} t or less empty, so truck and cargo stay within the 26 t limit. The heaviest of these trucks (${ty.tare[1]} t empty) can carry ${ty.minT} t. Trucks whose recorded empty weight is too heavy are not offered.</p>`;
   return '';
 }
 
@@ -2097,7 +2144,9 @@ VIEWS.book = function () {
       <div class="grid2">
         <div><label for="bKind">Type of goods</label><select id="bKind" data-ch="bkind">${CARGO_KINDS.map((k) => `<option value="${k.id}" ${k.id === b.kind ? 'selected' : ''}>${esc(k.name)}</option>`).join('')}</select></div>
         <div><label for="bTons">Weight (tons)</label><input id="bTons" type="number" min="0.1" max="40" step="0.5" value="${esc(b.tons)}" data-ch="btons" inputmode="decimal"></div>
+        <div id="bCbmBox" class="${['container', 'vehicles', 'fuel', 'gas', 'water', 'powder', 'livestock'].includes(b.kind) ? 'hidden' : ''}"><label for="bCbm">Space needed in CBM (optional)</label><input id="bCbm" type="number" min="0" max="120" step="0.5" value="${esc(b.cbm || '')}" data-ch="bcbm" inputmode="decimal" placeholder="e.g. 20"><p class="xs mute" style="margin-top:4px">Length × width × height of the goods in metres. For sand or ballast, the CBM you are buying.</p></div>
       </div>
+      ${b.kind === 'machinery' || b.kind === 'build' ? `<p class="xs mute">Loads must stay within ${BODY_LIMITS.widthM} m wide and ${BODY_LIMITS.heightM} m high from the ground (EAC limits). Anything bigger needs a lowbed and a KeNHA abnormal load permit.</p>` : ''}
     </section>
     <section class="card stack-m">
       <div class="row between"><h2>3. Choose your truck</h2><span class="small mute">Recommended trucks are marked — you can pick any.</span></div>
@@ -2134,11 +2183,11 @@ function updateBook() {
     const av = availableNear(ty.id, b.from, b.mode, false, bSize());
     const near = av.filter((a) => a.dist <= 80).length;
     const avTxt = !av.length ? '<span class="a" style="color:var(--bad)">None free right now</span>' : near ? `<span class="a" style="color:var(--ok)">${near} ready near pickup</span>` : `<span class="a" style="color:var(--warn)">Nearest is ${av[0].dist} km away</span>`;
-    const over = Number(b.tons) > ty.capT;
+    const over = Number(b.tons) > ty.capT, big = !over && tooBig(ty, b.cbm, b.kind);
     return `<button type="button" class="truck ${b.type === ty.id ? 'on' : ''}" data-act="btype" data-v="${ty.id}">
       ${rec.includes(ty.id) ? `<span class="rec">${pill('or', 'Recommended')}</span>` : ''}
-      <span class="t">${esc(ty.name)}</span><span class="u">${capText(ty)} · ${esc(ty.use)}</span>
-      ${over ? `<span class="a" style="color:var(--bad)">${ty.gvw ? 'Over its legal load' : 'Too small for your weight'}</span>` : avTxt}</button>`;
+      <span class="t">${esc(ty.name)}</span><span class="u">${capText(ty)} · ${esc(ty.use)}</span>${bodyText(ty) ? `<span class="u">${esc(bodyText(ty))}</span>` : ''}
+      ${over ? `<span class="a" style="color:var(--bad)">${ty.gvw ? 'Over its legal load' : 'Too small for your weight'}</span>` : big ? '<span class="a" style="color:var(--bad)">Too small for your volume</span>' : avTxt}</button>`;
   };
   const top = TRUCK_TYPES.filter((ty) => rec.includes(ty.id) || ty.id === b.type).sort((x, y) => x.capT - y.capT);
   const rest = TRUCK_TYPES.filter((ty) => !top.includes(ty));
@@ -2157,7 +2206,7 @@ function updateQuoteCard() {
   const av = availableNear(b.type, b.from, b.mode, usesKpa(b.from, b.to), bSize())[0];
   const q = quote({ ...b, positionKm: av ? av.dist : 0 });
   const s = me();
-  const ok = av && !q.over && b.from !== b.to && legalCap(av.t) >= Number(b.tons);
+  const ok = av && !q.over && !tooBig(q.type, b.cbm, b.kind) && b.from !== b.to && legalCap(av.t) >= Number(b.tons);
   const retC = isContainer(b.kind, b.type) && b.term === 'TRIP' && b.cont && b.cont.mode !== 'DROP';
   document.getElementById('bQuote').innerHTML = `
     <div class="kicker">Your price</div>
@@ -2166,7 +2215,7 @@ function updateQuoteCard() {
     <div class="lines">${q.lines.map(([l, v]) => `<div><span>${esc(l)}</span><span>${v < 0 ? '−' : ''}${kes(Math.abs(v))}</span></div>`).join('')}<div class="tot"><span>Total into escrow</span><span>${kes(q.total)}</span></div></div>
     <div class="lines small" style="color:#CBD5E1"><div><span>Truck gets at loading (70%)</span><span>${kes(q.advance)}</span></div><div><span>${retC ? 'Truck gets after empty is returned (30%)' : 'Truck gets on delivery (30%)'}</span><span>${kes(q.balance)}</span></div><div><span>MizigoHub fee (8%)</span><span>${kes(q.platform)}</span></div></div>
     ${av && !q.over ? (() => { const t = av.t, d = driverOf(t), o = operatorOf(t), trl = hasTrailer(t) && (t.docs || {}).tlogbook, who = d || o; return `<div class="note info small" style="display:grid;gap:4px;color:var(--ink)"><b>Truck that will come</b><span><span class="plate">${esc(t.reg)}</span>${trl ? ' + <span class="plate">' + esc(trl) + '</span>' : ''} \u00b7 ${esc(truckOwnerName(t))}</span><span>${d ? 'Driver ' + esc(d.name) : 'Owner drives: ' + esc(o ? o.name : truckOwnerName(t))} \u00b7 ID ${esc(maskId(who && who.idNo))} ${who && idOk(who, d ? 'driver' : 'owner') ? '\u2713 ID checked' : ''}</span>${trl ? `<span class="xs">Trailer ${esc(trl)} is registered to ${esc(t.reg)} in MizigoHub by ${t.owner === 'IND' ? 'the owner' : 'the fleet manager'}. You check both plates and the driver again at loading.</span>` : ''}</div>`; })() : ''}
-    ${weightNote(q.type, b.tons)}
+    ${weightNote(q.type, b.tons)}${q.over ? '' : volumeNote(q.type, b.cbm, b.kind)}
     ${!av ? (usesKpa(b.from, b.to) && availableNear(b.type, b.from, b.mode, false, bSize())[0] ? '<p class="note warn small">This trip enters a KPA port or ICD, and no free truck of this type has a valid KPA truck and driver port pass right now. Post your cargo so pass-holding trucks can offer.</p>' : '<p class="note warn small">No verified truck of this type is free for this route. Try another truck type, or post your cargo so truck owners can offer.</p>') : av.dist > 80 ? `<p class="note warn small">Nearest free truck is ${av.dist} km from pickup; positioning is included above.</p>` : `<p class="small" style="color:#6EE7B7">Verified truck ready ${av.dist} km from pickup.</p>`}
     <div class="paydk">${payHtml('bPay', b.pay || 'MPESA', s.role === 'SHIPPER' ? s.id : null)}${b.pay === 'CREDIT' ? `<p class="xs" style="color:#CBD5E1;margin-top:-6px">Pay later: nothing leaves your account today. Our finance partner funds the escrow, the truck is paid as normal, and you pay ${kes(q.total + creditFee(q.total))} (the job plus a ${(FEES.credit30 * 100).toFixed(1)}% fee of ${kes(creditFee(q.total))}) ${CREDIT_DAYS} days after the ePOD.${q.total > creditAvail(s.id) ? ' <b style="color:#FCA5A5">This is above your available credit.</b>' : ''}</p>` : ''}</div>
     <button class="btn pri block" type="button" data-act="bbook" ${ok ? '' : 'disabled'}>${s.role === 'SHIPPER' ? 'Book & pay into escrow' : 'Book'}</button>
@@ -3340,6 +3389,7 @@ document.addEventListener('change', (e) => {
 document.addEventListener('input', (e) => {
   const k = e.target.dataset.ch, b = ui.book;
   if (k === 'btons') { b.tons = e.target.value; return updateBook(); }
+  if (k === 'bcbm') { b.cbm = e.target.value; return updateBook(); }
   if (k === 'bn') { b.n = Number(e.target.value); document.getElementById('bNv').textContent = b.n; return updateQuoteCard(); }
   if (e.target.id === 'pOffer') e.target.dataset.touched = '1';
   if (k === 'phint') return updatePostHint();
