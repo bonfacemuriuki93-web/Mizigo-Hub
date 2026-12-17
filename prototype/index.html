@@ -682,16 +682,34 @@ const lineName = (id) => (lineById(id) || {}).name || '';
 const lineFromNo = (no) => { const c = String(no || '').toUpperCase().slice(0, 4); const l = SHIPPING_LINES.find((x) => x.codes.includes(c)); return l ? l.id : ''; };
 const ALL_LINES = SHIPPING_LINES.map((l) => l.id);
 // Empty container depots. The shipping line's delivery order names where the empty must go back and by when.
-// Which lines each yard takes is demo data: the real list comes from the lines' depot nominations.
+// Real yards (checked 17 Dec 2026 against shipping lines' pages, the BIC facility register and operators' listings).
+// Lines in East Africa publish no fixed yard list: each delivery order names the yard, so every yard takes every
+// line and the shipper picks the one on their delivery order. Map pins are placed in the yard's area, not at its gate.
+// Old sample yard ids are kept in DEPOT_MOVED so a saved demo still finds a real yard.
 const DEPOTS = [
-  ['Mombasa — Kilindini port empty yard',-4.064,39.655,ALL_LINES],['Mombasa — Changamwe empty depot',-4.030,39.630,['MAERSK','MSC','HAPAG','ONE']],['Mombasa — Miritini empty depot',-4.010,39.600,['CMA','COSCO','EVERGREEN','PIL']],
-  ['Nairobi — ICD Embakasi empty yard',-1.322,36.892,ALL_LINES],['Athi River / Mlolongo empty depot',-1.390,36.940,['MAERSK','MSC','CMA']],['Naivasha ICD empty yard',-0.733,36.433,ALL_LINES],
-  ['Kisumu empty depot',-0.103,34.750,['MSC','CMA','MAERSK']],['Kampala — Namanve empty depot',0.354,32.700,['MSC','CMA','COSCO','PIL']],
-  ['Kampala — Mukono ICD empty yard',0.353,32.755,['MAERSK','HAPAG','ONE','EVERGREEN']]
-].map(([n,lat,lng,lines]) => ({ id: 'D-' + n, name: n, lat, lng, kind: 'depot', country: n.startsWith('Kampala') ? 'UG' : 'KE', lines }));
-const depotTakes = (depotId, line) => { const d = DEPOTS.find((x) => x.id === depotId); return !line || !d || d.lines.includes(line); };
+  ['Mombasa — Kilindini port empty yard',-4.064,39.655,'KE'],['Mombasa — LPC Global Logistics (inside Kilindini port)',-4.060,39.650,'KE'],
+  ['Mombasa — Mombasa Container Terminal (Changamwe Rd)',-4.025,39.625,'KE'],['Mombasa — AGL Changamwe',-4.020,39.620,'KE'],
+  ['Mombasa — Gargo Haven Depot (Refinery Rd, Changamwe)',-4.040,39.620,'KE'],['Mombasa — Nethcon Container Solutions (Miritini)',-4.010,39.600,'KE'],
+  ['Mombasa — Contech Technology (Mazeras)',-3.968,39.548,'KE'],['Mombasa — MCT CFS (Port Reitz)',-4.040,39.610,'KE'],
+  ['Mombasa — Dodwell Kenya (Port Reitz)',-4.042,39.612,'KE'],['Mombasa — Suhara Transport (Port Reitz Rd)',-4.038,39.615,'KE'],
+  ['Mombasa — Mitchell Cotts Kibarani ICD',-4.045,39.650,'KE'],
+  ['Nairobi — ICD Embakasi empty yard',-1.322,36.892,'KE'],['Nairobi — Chai Logistics Centre CFS (Imara Daima)',-1.330,36.875,'KE'],
+  ['Nairobi — Autoport NFT (Old Mombasa Rd)',-1.340,36.900,'KE'],['Naivasha ICD empty yard',-0.733,36.433,'KE'],
+  ['Kampala — APMT Kampala Main Depot',0.318,32.605,'UG'],['Kampala — Multiple ICD',0.330,32.630,'UG'],
+  ['Kampala — Spedag ICD Nakawa',0.330,32.615,'UG'],['Kampala — Spedag ICD Luzira',0.300,32.640,'UG'],
+  ['Kampala — Good Brothers ICD',0.335,32.650,'UG'],['Kampala — Maina Freight ICD (Nakawa)',0.332,32.618,'UG'],
+  ['Kampala — Kenfreight Empty Depot (Kakajjo, Wakiso)',0.300,32.520,'UG'],['Kampala — Liberty ICD (Kyaggwe)',0.360,32.730,'UG'],
+  ['Kampala — Mukono ICD (Uganda Railways)',0.340,32.770,'UG'],
+  ['Kigali — AGL Rwanda CFS (Special Economic Zone)',-1.955,30.130,'RW'],['Bujumbura — AGL Depot Bujumbura',-3.330,29.330,'BI']
+].map(([n,lat,lng,country]) => ({ id: 'D-' + n, name: n, lat, lng, kind: 'depot', country, lines: ALL_LINES }));
+const DEPOT_MOVED = {
+  'D-Mombasa — Changamwe empty depot': 'D-Mombasa — AGL Changamwe', 'D-Mombasa — Miritini empty depot': 'D-Mombasa — Nethcon Container Solutions (Miritini)',
+  'D-Athi River / Mlolongo empty depot': 'D-Nairobi — ICD Embakasi empty yard', 'D-Kisumu empty depot': 'D-Naivasha ICD empty yard',
+  'D-Kampala — Namanve empty depot': 'D-Kampala — Liberty ICD (Kyaggwe)', 'D-Kampala — Mukono ICD empty yard': 'D-Kampala — Mukono ICD (Uganda Railways)'
+};
+const depotTakes = (depotId, line) => { const d = DEPOTS.find((x) => x.id === (DEPOT_MOVED[depotId] || depotId)); return !line || !d || d.lines.includes(line); };
 const ALL_PLACES = [...COUNTIES, ...TRANSIT, ...DEPOTS];
-const placeById = (id) => ALL_PLACES.find((p) => p.id === id);
+const placeById = (id) => ALL_PLACES.find((p) => p.id === (DEPOT_MOVED[id] || id));
 
 // Truck types. Rates (KES) calibrated to market prices checked 8 Dec 2026: diesel KES 227.76/L Nairobi (EPRA, 14 Nov–15 Dec 2026),
 // World Bank Mombasa–Nairobi container haulage USD 850–1,250 (~KES 110k–162k), Nairobi zone-1 flat rates (pickup 2,000, 5T canter 5,000),
@@ -794,11 +812,11 @@ function seedBids(S0) {
   const setCont = (title, c) => { const p = S0.posts.find((x) => x.title === title); if (p) p.cont = c; };
   setCont('20ft bonded electronics container', { mode: 'RETURN', size: 20, depot: 'D-Nairobi — ICD Embakasi empty yard', no: 'MSKU4471209', line: 'MAERSK', by: dd(13) });
   setCont('Tea for export (40ft)', { mode: 'DROP', size: 40, line: 'MSC' });
-  setCont('Import container for Kampala (40ft)', { mode: 'RETURN', size: 40, line: 'MSC', depot: 'D-Kampala — Namanve empty depot', no: 'MSCU7302215', by: dd(18) });
+  setCont('Import container for Kampala (40ft)', { mode: 'RETURN', size: 40, line: 'MSC', depot: 'D-Kampala — Liberty ICD (Kyaggwe)', no: 'MSCU7302215', by: dd(18) });
   setCont('Packed export container to Mombasa (40ft)', { mode: 'DROP', size: 40, line: 'MAERSK', no: 'MSKU9015526', seal: 'ML-UG4418207', ready: dd(1) });
   { const mp = S0.posts.find((x) => x.title === 'Machinery spares (transit)'); if (mp) mp.axle = 'DD'; }
-  setCont('Machinery spares (transit)', { mode: 'RETURN', size: 40, depot: 'D-Kampala — Namanve empty depot', no: 'CMAU8810342', line: 'CMA', by: dd(16) });
-  const s0 = S0.shipments.find((x) => x.id === 'SP-4021'); if (s0) { S0.payouts.unshift({ id:'PO-SEED1', sp:'SP-4021', pass:'MZH-4021', route:'Mombasa Port (Kilindini) → Malaba One-Stop Border', reg:'KDJ 330H', company:'CO-MCL', owner:null, part:'ADV', amount:170660, evidence:'Loading and gate-out confirmed on the truck device', status:'AWAITING', at: Date.now() - 20 * 36e5, paidAt:null, ref:null, by:null }); s0.cont = { mode: 'RETURN', size: 40, depot: 'D-Mombasa — Changamwe empty depot', no: 'MSCU7302215', by: dd(12) }; s0.log.unshift('Empty to be returned to Mombasa — Changamwe empty depot. Last 30% held until the depot EIR.'); }
+  setCont('Machinery spares (transit)', { mode: 'RETURN', size: 40, depot: 'D-Kampala — Liberty ICD (Kyaggwe)', no: 'CMAU8810342', line: 'CMA', by: dd(16) });
+  const s0 = S0.shipments.find((x) => x.id === 'SP-4021'); if (s0) { S0.payouts.unshift({ id:'PO-SEED1', sp:'SP-4021', pass:'MZH-4021', route:'Mombasa Port (Kilindini) → Malaba One-Stop Border', reg:'KDJ 330H', company:'CO-MCL', owner:null, part:'ADV', amount:170660, evidence:'Loading and gate-out confirmed on the truck device', status:'AWAITING', at: Date.now() - 20 * 36e5, paidAt:null, ref:null, by:null }); s0.cont = { mode: 'RETURN', size: 40, depot: 'D-Mombasa — AGL Changamwe', no: 'MSCU7302215', by: dd(12) }; s0.log.unshift('Empty to be returned to Mombasa — AGL Changamwe. Last 30% held until the depot EIR.'); }
   const mk = (post, truck, amt, by, byName, h) => { const p = S0.posts.find((x) => x.id === post); if (p) p.bids.push({ id: 'BD-' + post + truck, truck, amount: amt, by, byName, at: Date.now() - h * 36e5 }); };
   mk('CG-202', 'TK6', 118000, 'CO-SBT', 'Simba Bulk Transporters', 3);
   mk('CG-202', 'TK1', 112500, 'CO-MCL', 'Mombasa Coastline Logistics', 2);
@@ -1015,7 +1033,7 @@ const hasTrailer = (t) => TRAILER_TYPES.includes(t.type);
 const AXLES = { DD: 'Double diff (6x4)', SD: 'Single diff (6x2 / 4x2)', SS: 'Super single (wide single tyres)' };
 const axleOk = (t, need) => !need || need === 'ANY' || t.axle === need;
 // KPA facilities: entering needs a valid KPA truck port pass and a KPA driver port pass.
-const KPA_PLACES = ['T-Mombasa Port (Kilindini)', 'T-Lamu Port', 'T-Kisumu Lake Port', 'T-Nairobi ICD (Embakasi)', 'T-Naivasha ICD', 'D-Mombasa — Kilindini port empty yard', 'D-Nairobi — ICD Embakasi empty yard', 'D-Naivasha ICD empty yard'];
+const KPA_PLACES = ['T-Mombasa Port (Kilindini)', 'T-Lamu Port', 'T-Kisumu Lake Port', 'T-Nairobi ICD (Embakasi)', 'T-Naivasha ICD', 'D-Mombasa — Kilindini port empty yard', 'D-Mombasa — LPC Global Logistics (inside Kilindini port)', 'D-Nairobi — ICD Embakasi empty yard', 'D-Naivasha ICD empty yard'];
 const usesKpa = (...ids) => ids.some((x) => KPA_PLACES.includes(x));
 function kpaOk(t) {
   const ok = (v) => v && daysUntil(v) >= 0, docs = t.docs || {};
@@ -1461,7 +1479,8 @@ const DETENTION_USD = { 20: 20.16, 40: 35.02 };
 const contFeet = (c) => (c && Number(c.size) === 20 ? 20 : 40);
 // A 20ft box is lighter work than a 40ft on the same trailer: about 12% less per km (old 20ft vs 40ft trailer rates).
 const SIZE20_FACTOR = 0.88;
-function nearestDepot(placeId, line) { const p = place(placeId); let best = DEPOTS[0], bd = 1e9; for (const d of DEPOTS) { if (line && !d.lines.includes(line)) continue; const x = rawKm(p.lat, p.lng, d.lat, d.lng); if (x < bd) { bd = x; best = d; } } return best.id; }
+// South Sudan has no empty yard yet: its importers are asked to send empties back to Mombasa (reported 18 Jul 2025).
+function nearestDepot(placeId, line) { const p = place(placeId); if (p.country === 'SS') return 'D-Mombasa — Kilindini port empty yard'; let best = DEPOTS[0], bd = 1e9; for (const d of DEPOTS) { if (line && !d.lines.includes(line)) continue; const x = rawKm(p.lat, p.lng, d.lat, d.lng); if (x < bd) { bd = x; best = d; } } return best.id; }
 // Cost of driving the empty from the drop-off to the depot: about 45% of the loaded per-km rate, at least KES 4,000.
 function emptyLeg(typeId, to, depot) { const ty = typeById(typeId), d = km(to, depot); return { km: d, cost: Math.round(Math.max(4000, d * ty.ratePerKm * 0.45) / 100) * 100 }; }
 function contHtml(pre, c, to, type) {
