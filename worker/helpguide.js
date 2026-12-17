@@ -11,6 +11,7 @@ ABOUT MIZIGOHUB
 - Escrow is not live yet. It is coming soon: shipper payments will then be held by a Kenyan bank or payment provider regulated by the Central Bank of Kenya, not by MizigoHub. The partner will be named on the site once the agreement is signed.
 - Signing up is free ("Get started" on the home page). There is also an "Investor demo" page for investors, linked at the top of the home page.
 - Contact: phone and WhatsApp 0732 300 366 (+254 732 300 366), email info@mizigohub.africa.
+- Social media: MizigoHub Facebook, YouTube, TikTok and X pages are coming soon and are not open yet. There are no handles or links to give. Until they open, point people to phone, WhatsApp or email.
 - The home page can be read in English or Kiswahili with the language button at the top.
 
 HOW IT WORKS (three steps)
