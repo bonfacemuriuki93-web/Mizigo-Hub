@@ -9,7 +9,7 @@ MIZIGO HUB connects shippers (manufacturers, distributors, clearing agents, SMEs
 - **Pricing and matching:** fixed rate cards for 1–3 ton local pickups; competitive bidding (RFQ) for 7–30 ton long-haul and cross-border loads. Every fare includes the diesel for the truck's empty drive back; a return load is a separate booking.
 - **Backhaul engine:** match trucks with return loads along their route before they leave the destination yard.
 - **Escrow and working capital:** shipper funds held in escrow with milestone releases (e.g. 50% on loading and waybill verification, 50% on digital proof of delivery).
-- **Trust and compliance:** embedded goods-in-transit insurance, NTSA and driver vetting, KRA eTIMS invoicing, C2/T1 transit documents, ECTS seal and weighbridge checkpoints.
+- **Trust and compliance:** embedded goods-in-transit insurance (coming soon; cover from a licensed insurer, not from MizigoHub), NTSA and driver vetting, KRA eTIMS invoicing, C2/T1 transit documents, ECTS seal and weighbridge checkpoints.
 
 ## Planned architecture
 

@@ -463,7 +463,7 @@ const NARR = {
   intro: ['Why MizigoHub', 'East African trucks often drive home empty, shippers can\'t see their cargo, and truckers wait weeks to be paid. Follow one container from Mombasa to Nairobi to see how MizigoHub fixes all three.'],
   post: ['Kilindini Bonded Importers needs a 40ft container moved to Nairobi', 'Loads from 7 t up go out for bids (RFQ). Small 1 to 3 t jobs use a fixed rate card instead. <b>The shipper sees a guide price before posting</b>, so bids stay honest.'],
   bids: ['Only verified trucks can bid', 'Every truck is checked for NTSA inspection, insurance, goods-in-transit cover and a licensed driver. <b>The cheapest bid here is blocked</b> because its cover is about to expire. That is the trust a KES 6.8M cargo needs.'],
-  pay: ['The shipper accepts and pays into escrow by M-Pesa or bank', 'Money sits in escrow, not with the trucker. <b>Insurance is built into the price</b>, and MizigoHub earns 8% plus a commission on the cover.'],
+  pay: ['The shipper accepts and pays into escrow by M-Pesa or bank', 'Money sits in escrow, not with the trucker. <b>Goods insurance will be built into the price (coming soon).</b> The cover comes from a licensed insurer, not from MizigoHub, and MizigoHub earns 8% plus a commission on the cover.'],
   load: ['The driver confirms loading on the phone', 'Container number, cargo count and a waybill photo are captured at the port gate. <b>That releases 70% of the truck\'s share at once</b>, which pays for fuel. No more fuel loans.'],
   track: ['The shipper follows the truck live', 'Live GPS position and ETA from loading until the receiver signs the ePOD. <b>The shipper gets WhatsApp updates without calling the driver.</b>'],
   epod: ['A signed ePOD releases the rest of the money', 'The receiver signs on the driver\'s phone and confirms with a one-time code. <b>The last 30% is paid the same minute</b>, and the KRA eTIMS invoice goes out automatically.'],
@@ -533,7 +533,7 @@ VIEWS.post = () => {
       <div><label for="fWhen">Pickup time</label><input id="fWhen" value="${esc(LOAD.pickup)}" readonly></div>
       <div><label for="fClose">Bidding closes</label><select id="fClose" disabled><option>In 2 hours</option><option>In 30 minutes</option><option>Tonight 20:00</option></select></div>
     </div>
-    <div class="row small" style="gap:16px"><span>✓ Customs: T810 / C2 entry passed</span><span>✓ KRA handles the electronic seal</span><span>✓ Goods-in-transit cover added</span></div>
+    <div class="row small" style="gap:16px"><span>✓ Customs: T810 / C2 entry passed</span><span>✓ KRA handles the electronic seal</span><span>✓ Goods-in-transit cover added (coming soon)</span></div>
     ${D.posted ? `<p class="note ok">Load <b class="mono">${LOAD.ref}</b> is live. 23 verified fleets with 40ft trailers near Kilindini were notified by app and WhatsApp.</p><button class="btn dk" type="button" data-act="next">See the bids →</button>` : `<button class="btn pri block" type="button" data-act="post" style="min-height:52px">Post load for bids</button>`}
   </form>
   <aside class="card dark stack-m"><h3>Guide price</h3><p class="small mute">Based on recent 40ft moves, Mombasa → Nairobi (${LOAD.km} km)</p>

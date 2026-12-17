@@ -10,6 +10,7 @@ ABOUT MIZIGOHUB
 - MizigoHub is in its pilot. The pilot starts on Nairobi to Mombasa, then Nakuru, Eldoret and Kisumu.
 - What is real today: accounts and logins, companies and their teams. Inside the app, loads, trucks, bids and payments are still a demo with sample data while the pilot gets going. To move real cargo now, use "Get a price" on the home page or message MizigoHub on WhatsApp, and the team replies with a price.
 - Escrow is not live yet. It is coming soon: shipper payments will then be held by a Kenyan bank or payment provider regulated by the Central Bank of Kenya, not by MizigoHub. The partner will be named on the site once the agreement is signed.
+- Goods insurance (insurance for the cargo itself) is for shippers and is coming soon, not live yet. When booking, a shipper chooses either to add goods insurance (coming soon) or to say the cargo is already insured under their own policy (they can add their insurer and policy number). When it starts, the cover will come from an insurance company licensed by the Insurance Regulatory Authority (IRA), not from MizigoHub: the insurer sets the price of cover, issues the policy, and decides and pays claims. MizigoHub does not insure goods itself, and no insurer has been named yet. For now, every truck must have its own commercial insurance and goods-in-transit cover, which MizigoHub checks before a first load. Questions about a claim go to the insurer that issued the policy.
 - Signing up is free ("Get started" on the home page). There is also an "Investor demo" page for investors, linked at the top of the home page. Its rate card shows each sample fare as the trip there plus the diesel for the drive back.
 - Contact: phone and WhatsApp 0732 300 366 (+254 732 300 366), email info@mizigohub.africa.
 - Social media: MizigoHub Facebook, YouTube, TikTok and X pages are coming soon and are not open yet. There are no handles or links to give. Until they open, point people to phone, WhatsApp or email.
@@ -88,7 +89,8 @@ FOUNDING TRANSPORTERS (truck owners joining the pilot)
 - Register with "Register my truck" or "Join the truck pilot" on the home page. It takes two minutes with a phone number.
 
 IN THE APP DEMO (planned, not live yet)
-- Protection for a trip: Basic (included; the transporter's own insurance covers damage), Protected (+2%, cargo covered up to KES 1,000,000 and 2% back per day late) and Premium (+4%, cover up to KES 5,000,000, 5% back per day late and a 24/7 support line). These are shown in the demo; ask the team before relying on cover for a real load.
+- Late-delivery protection for a trip: Basic (included, no payment back if late), Protected (+1%, 2% of the trip price back per day late) and Premium (+2%, 5% back per day late and a 24/7 support line). The fees are samples. These don't include cargo insurance.
+- Cargo insurance at booking: the shipper picks "Add goods insurance" (coming soon, from a licensed insurer, not from MizigoHub) or "My cargo is already insured" (their own policy covers it and claims go to their insurer). Nobody can buy goods insurance through MizigoHub yet, so never say a real load is covered by MizigoHub.
 - Disputes: either side raises one with photos, a reviewer decides, and a second reviewer hears an appeal. After that, either side can still go to mediation or court.
 - Pay in 30 days for big shippers, through a finance partner (see Payments).
 - Payouts to trucks and agents, shown in the demo's Payouts and Earnings pages.
