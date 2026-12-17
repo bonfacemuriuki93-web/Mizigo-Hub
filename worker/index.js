@@ -92,9 +92,23 @@ const ACC = `SELECT a.*, m.company_id, m.company_role, c.name AS company_name, c
   LEFT JOIN paused p ON p.account_id = a.id`;
 let schemaReady = false;
 
+// The site's one address. Visitors who type any of the other addresses are sent here,
+// keeping the page and anything after "?" (so shared links still work).
+const MAIN_HOST = 'www.mizigohub.africa';
+const OTHER_HOSTS = new Set(['mizigohub.africa', 'mizigohub.co.ke', 'www.mizigohub.co.ke']);
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (OTHER_HOSTS.has(url.hostname)) {
+      url.protocol = 'https:';
+      url.hostname = MAIN_HOST;
+      url.port = '';
+      url.hash = ''; // browsers never send it, and they carry it over to the new address themselves
+      // 301 for normal page loads; 308 keeps the method for anything else (an old tab posting to /api).
+      const code = request.method === 'GET' || request.method === 'HEAD' ? 301 : 308;
+      return Response.redirect(url.toString(), code);
+    }
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     try {
       return await api(request, env, url);

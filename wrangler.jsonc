@@ -1,5 +1,6 @@
 // Cloudflare settings for the MizigoHub site (Worker "mizigo-hub").
-// The pages in ./prototype are served as before; only /api/* runs worker/index.js.
+// The pages in ./prototype are served as before; worker/index.js runs /api/* and sends
+// the other addresses (mizigohub.africa, mizigohub.co.ke) to https://www.mizigohub.africa.
 // Secrets (OWNER_EMAIL, ADMIN_SETUP_KEY) are set in the Cloudflare dashboard, never here.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
@@ -9,7 +10,9 @@
   "assets": {
     "directory": "./prototype",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*"]
+    // Every request reaches worker/index.js first, so mizigohub.africa and the .co.ke
+    // addresses can be sent to www.mizigohub.africa. Pages are then served as before.
+    "run_worker_first": true
   },
   "d1_databases": [
     {

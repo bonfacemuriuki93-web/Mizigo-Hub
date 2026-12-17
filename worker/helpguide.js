@@ -4,7 +4,7 @@
 
 export const HELP_GUIDE = `
 ABOUT MIZIGOHUB
-- MizigoHub (mizigohub.africa) is a freight marketplace for Kenya and East Africa. Shippers (people and businesses with cargo) meet verified transporters (logistics companies and owner-operators). Trucks range from 1 ton pickups to 30 ton trailers and container trucks.
+- MizigoHub (www.mizigohub.africa) is a freight marketplace for Kenya and East Africa. Shippers (people and businesses with cargo) meet verified transporters (logistics companies and owner-operators). Trucks range from 1 ton pickups to 30 ton trailers and container trucks.
 - It is not only for big shippers. Everyday business people use it too: a shop owner, farmer, trader or small business sending a few bags, crates or a shop delivery in a 1 ton van or pickup, and people with their own pickup, van or lorry looking for cargo to carry and a paying load for the trip back (they sign up as owner-operators).
 - Slogan: "Where shippers and transporters meet."
 - MizigoHub is in its pilot. The pilot starts on Nairobi to Mombasa, then Nakuru, Eldoret and Kisumu.
