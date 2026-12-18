@@ -1,0 +1,26 @@
+{
+  "appId": "africa.mizigohub.app",
+  "appName": "MizigoHub",
+  "webDir": "www",
+  "server": {
+    "url": "https://www.mizigohub.africa",
+    "errorPath": "offline.html",
+    "allowNavigation": [
+      "mizigohub.africa",
+      "*.mizigohub.africa"
+    ]
+  },
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1500,
+      "launchAutoHide": true,
+      "backgroundColor": "#0B3D2E",
+      "showSpinner": false
+    }
+  },
+  "appendUserAgent": "MizigoHubApp/0.1 (Android)"
+}

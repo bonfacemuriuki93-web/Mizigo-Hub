@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">MizigoHub</string>
+    <string name="title_activity_main">MizigoHub</string>
+    <string name="package_name">africa.mizigohub.app</string>
+    <string name="custom_url_scheme">africa.mizigohub.app</string>
+</resources>
