@@ -61,7 +61,11 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS resets (
     id TEXT PRIMARY KEY, token_hash TEXT NOT NULL UNIQUE, account_id TEXT NOT NULL, made_by TEXT,
     expires_at INTEGER NOT NULL, created_at INTEGER NOT NULL, used_at INTEGER)`,
-  `CREATE INDEX IF NOT EXISTS resets_account ON resets(account_id)`
+  `CREATE INDEX IF NOT EXISTS resets_account ON resets(account_id)`,
+  // Phones that can get push alerts from the iPhone and Android apps. One row per app install.
+  `CREATE TABLE IF NOT EXISTS devices (
+    token TEXT PRIMARY KEY, account_id TEXT NOT NULL, platform TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS devices_account ON devices(account_id)`
 ];
 // Columns added after the first release. Added once, if missing.
 // Columns added after launch. driver_login: how the company's drivers log in, EMAIL (company email, the default) or PHONE.
@@ -156,6 +160,9 @@ async function api(request, env, url) {
   if (path === '/api/reset/check') return resetCheck(body, env, ip);
   if (path === '/api/reset') return resetPassword(body, env, ip);
   if (path === '/api/admin/reset') return adminReset(body, request, env, url);
+  if (path === '/api/account/delete') return deleteAccount(body, request, env, ip);
+  if (path === '/api/device') return saveDevice(body, request, env);
+  if (path === '/api/device/remove') return removeDevice(body, request, env);
   if (path.startsWith('/api/team/')) return teamAction(path.slice(10), body, request, env, url);
   if (path === '/api/admin/company' || path === '/api/admin/account') return adminAction(path.slice(11), body, request, env);
   return json({ error: 'Not found.' }, 404);
@@ -257,6 +264,62 @@ async function logout(request, env) {
   const t = readCookie(request);
   if (t) await env.DB.prepare('DELETE FROM sessions WHERE token_hash = ?1').bind(await sha256(t)).run();
   return json({ ok: true }, 200, { 'Set-Cookie': COOKIE + '=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0' });
+}
+
+// ---------- deleting your own account (App Store and Play Store rule) ----------
+// Anyone with an account can delete it from the app, after typing their password again.
+// A company's last admin must first make someone else admin, or remove the other people; if nobody else is left,
+// the company goes too. Deleting removes the account, its logins, phones, reset links and company membership.
+async function deleteAccount(b, request, env, ip) {
+  const a = await sessionAccount(request, env);
+  if (!a) return json({ error: 'Please log in again.' }, 401);
+  if (a.role === OWNER) return json({ error: 'The platform owner account can’t be deleted from the app.' }, 403);
+  if (!(await allow(env, 'delete:' + ip, 10, 3600))) return json({ error: 'Too many tries. Please wait an hour.' }, 429);
+  const password = typeof b.password === 'string' ? b.password.normalize('NFKC') : '';
+  const hash = await hashPassword(password, a.pw_salt, a.pw_iter);
+  if (!same(hash, a.pw_hash)) return json({ error: 'That password isn’t right.', field: 'password' }, 401);
+  const steps = [];
+  let companyGone = false;
+  if (a.company_id) {
+    const others = (await env.DB.prepare('SELECT COUNT(*) AS n FROM members WHERE company_id = ?1 AND account_id <> ?2').bind(a.company_id, a.id).first()).n;
+    const otherAdmins = (await env.DB.prepare("SELECT COUNT(*) AS n FROM members WHERE company_id = ?1 AND account_id <> ?2 AND company_role = 'ADMIN'").bind(a.company_id, a.id).first()).n;
+    if (a.company_role === 'ADMIN' && others > 0 && otherAdmins === 0) {
+      return json({ error: 'You are the only admin of ' + a.company_name + '. In My team, make someone else an admin, or remove the other people, then delete your account.', code: 'last_admin' }, 409);
+    }
+    companyGone = others === 0;
+    if (companyGone) steps.push(
+      env.DB.prepare('DELETE FROM invites WHERE company_id = ?1').bind(a.company_id),
+      env.DB.prepare('DELETE FROM companies WHERE id = ?1').bind(a.company_id));
+  }
+  steps.push(
+    env.DB.prepare('DELETE FROM sessions WHERE account_id = ?1').bind(a.id),
+    env.DB.prepare('DELETE FROM devices WHERE account_id = ?1').bind(a.id),
+    env.DB.prepare('DELETE FROM resets WHERE account_id = ?1').bind(a.id),
+    env.DB.prepare('DELETE FROM paused WHERE account_id = ?1').bind(a.id),
+    env.DB.prepare('DELETE FROM members WHERE account_id = ?1').bind(a.id),
+    env.DB.prepare('DELETE FROM accounts WHERE id = ?1').bind(a.id));
+  await env.DB.batch(steps); // all or nothing
+  return json({ ok: true, companyDeleted: companyGone }, 200, { 'Set-Cookie': COOKIE + '=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0' });
+}
+
+// ---------- phones for push alerts (iPhone and Android apps) ----------
+// The app sends its push token after the person allows alerts. Sending alerts comes later (needs Apple and Firebase keys).
+async function saveDevice(b, request, env) {
+  const a = await sessionAccount(request, env);
+  if (!a) return json({ error: 'Please log in again.' }, 401);
+  const token = String(b.token || ''), platform = String(b.platform || '');
+  if (!/^[A-Za-z0-9:_.-]{20,300}$/.test(token)) return json({ error: 'That push token isn’t valid.' }, 400);
+  if (platform !== 'ios' && platform !== 'android') return json({ error: 'Unknown phone type.' }, 400);
+  if (!(await allow(env, 'device:' + a.id, 30, 3600))) return json({ error: 'Too many tries. Please try again later.' }, 429);
+  await env.DB.prepare(`INSERT INTO devices (token, account_id, platform, created_at, updated_at) VALUES (?1,?2,?3,?4,?4)
+    ON CONFLICT(token) DO UPDATE SET account_id = ?2, platform = ?3, updated_at = ?4`).bind(token, a.id, platform, now()).run();
+  return json({ ok: true });
+}
+async function removeDevice(b, request, env) {
+  const a = await sessionAccount(request, env);
+  if (!a) return json({ ok: true });
+  await env.DB.prepare('DELETE FROM devices WHERE token = ?1 AND account_id = ?2').bind(String(b.token || ''), a.id).run();
+  return json({ ok: true });
 }
 
 // ---------- the owner's one-time setup ----------
@@ -446,6 +509,7 @@ async function teamAction(what, b, request, env, url) {
       env.DB.prepare('DELETE FROM sessions WHERE account_id = ?1').bind(target.account_id),
       env.DB.prepare('DELETE FROM members WHERE account_id = ?1').bind(target.account_id),
       env.DB.prepare('DELETE FROM paused WHERE account_id = ?1').bind(target.account_id),
+      env.DB.prepare('DELETE FROM devices WHERE account_id = ?1').bind(target.account_id),
       env.DB.prepare('DELETE FROM accounts WHERE id = ?1').bind(target.account_id)]);
     return json({ ok: true });
   }

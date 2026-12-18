@@ -1,0 +1,58 @@
+/* App layout: used only inside the MizigoHub iPhone and Android apps (html.in-app), or with ?app=1 to preview.
+   The website itself is unchanged. app-shell.js adds the native parts. */
+
+.app-only{display:none !important}
+html.mz-native .app-only{display:inline-flex !important}
+
+/* Home screen: keep the welcome and the sign-up and log-in buttons; drop the website menu, long marketing sections,
+   sample-data demos and the website footer. */
+.in-app #landing .lp-nav,
+.in-app #landing .lp-sec,
+.in-app #landing .lp-roadband,
+.in-app #landing > footer,
+.in-app #landing .lp-pilot,
+.in-app #landing .demo-row,
+.in-app #landing a[href="investor-demo.html"]{display:none !important}
+.in-app #landing .lp-top{padding-top:calc(14px + env(safe-area-inset-top))}
+.in-app #landing .lp-hero{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+.in-app #landing .lp-top .logo small{display:none}
+.mz-applinks{display:none}
+.in-app .mz-applinks{display:block;margin:28px 0 0;font-size:14px;color:#CBD5E1}
+.in-app .mz-applinks a{color:#CBD5E1}
+.in-app .authwrap{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+
+/* Logged in: a fixed header that clears the status bar, and the sections as a tab bar at the bottom of the screen. */
+.in-app .topbar{padding-top:env(safe-area-inset-top);background:#FBF7F0;-webkit-backdrop-filter:none;backdrop-filter:none} /* a blur here would trap the fixed tab bar inside the header */
+.in-app .topbar .row{flex-wrap:nowrap;gap:6px}
+.in-app .topbar .wrap{min-height:56px;flex-wrap:nowrap}
+.in-app .topbar .logo small.who{max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.in-app #app .tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;margin:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom));
+  background:rgba(251,247,240,.98);backdrop-filter:blur(8px);border-top:1px solid var(--line,#E6DCCD);
+  justify-content:flex-start;gap:2px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.in-app #app .tabs::-webkit-scrollbar{display:none}
+.in-app #app .tabs button{flex:1 0 auto;min-height:48px;font-size:13px;padding:6px 10px}
+.in-app #app main.app{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+.in-app #app [data-act="textsize"]{display:none}
+.in-app body{overscroll-behavior-y:none}
+.in-app .modal{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+
+/* Push alerts offer and Face ID lock screen (app-shell.js). */
+.mz-sheet{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;background:#10302A;color:#fff;
+  border-radius:16px;padding:16px;box-shadow:0 12px 32px rgba(0,0,0,.25);display:grid;gap:10px;max-width:520px;margin:0 auto}
+.mz-sheet p{margin:0;font-size:15px}
+.mz-sheet .row{display:flex;gap:8px;flex-wrap:wrap}
+.mz-lock{position:fixed;inset:0;z-index:100;background:#0B221D;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+  padding:24px;text-align:center}
+.mz-lock h2{margin:0;font-size:22px;color:#fff}
+.mz-lock p{margin:0;color:#CBD5E1}
+.mz-acct .danger{background:#B91C1C;color:#fff;border-color:#B91C1C}
+.mz-acct dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:15px}
+.mz-acct dt{color:var(--mute,#64748B)}
+.mz-acct dd{margin:0;word-break:break-word}
+
+/* Keep the help chat button, messages and the alerts offer clear of the tab bar and the phone's home bar. */
+.in-app .mzchat{bottom:calc(18px + env(safe-area-inset-bottom))}
+.in-app #app:not(.hidden) ~ .mzchat{bottom:calc(78px + env(safe-area-inset-bottom))}
+.in-app #app:not(.hidden) ~ #toast{bottom:calc(84px + env(safe-area-inset-bottom))}
+.in-app #app:not(.hidden) ~ .mz-sheet{bottom:calc(140px + env(safe-area-inset-bottom))}
+.in-app .topbar .btn{white-space:nowrap}

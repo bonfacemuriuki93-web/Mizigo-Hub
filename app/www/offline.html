@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>No connection · MizigoHub</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:17px/1.5 -apple-system,system-ui,Roboto,sans-serif;background:#0B221D;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:calc(24px + env(safe-area-inset-top)) 28px calc(24px + env(safe-area-inset-bottom));text-align:center;gap:14px}
+h1{font-size:24px;margin:8px 0 0}
+p{margin:0;color:#CBD5E1;max-width:340px}
+button{margin-top:10px;min-width:220px;padding:15px 22px;border:0;border-radius:14px;background:#B5461F;color:#fff;font:600 17px/1 inherit}
+button:active{opacity:.85}
+.sw{font-size:15px;color:#94A3B8}
+</style>
+</head>
+<body>
+<svg width="72" height="72" viewBox="0 0 42 42" aria-hidden="true"><rect width="42" height="42" rx="10" fill="#B5461F"/><path d="M5 33L12 10L21 25" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 25L30 10L37 33" fill="none" stroke="#10302A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="21" cy="25" r="4.2" fill="#E9A23B" stroke="#10302A" stroke-width="2.4"/></svg>
+<h1>No connection</h1>
+<p>MizigoHub needs the internet to show your loads and trips. Check your mobile data or Wi-Fi, then try again.</p>
+<p class="sw" lang="sw">Hakuna mtandao. Angalia data au Wi-Fi yako, kisha ujaribu tena.</p>
+<button type="button" id="retry">Try again</button>
+<p class="sw" id="status" aria-live="polite"></p>
+<script src="server-url.js"></script>
+<script>
+// The app opens this page by itself when www.mizigohub.africa can't be reached.
+// "Try again" goes back to the site; it also tries by itself when the phone comes back online.
+var SITE = window.MZ_SITE || 'https://www.mizigohub.africa/'; // server-url.js is written by capacitor.config.ts
+function retry() {
+  document.getElementById('status').textContent = 'Trying…';
+  location.replace(SITE);
+}
+document.getElementById('retry').addEventListener('click', retry);
+window.addEventListener('online', retry);
+</script>
+</body>
+</html>
