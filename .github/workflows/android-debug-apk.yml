@@ -9,6 +9,7 @@ on:
     branches: [android-app]
     paths:
       - 'mizigohub-app/**'
+      - '!mizigohub-app/**/*.md'
       - '.github/workflows/android-debug-apk.yml'
 permissions:
   contents: read

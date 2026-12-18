@@ -61,6 +61,13 @@ Anything deployed to www.mizigohub.africa: pages, design, text, features, prices
 4. Play Console (owner's steps): app listing, privacy policy URL, Data safety form (location, camera, account data),
    content rating, target audience, and the closed test with testers that new personal accounts need before production.
 
+## Driver features
+
+The planned driver features (live trip location, trip screen, handover photos, push alerts, earnings,
+document reminders, traffic and road reports, fuel stations, truck parking) are planned in
+[DRIVER-FEATURES.md](DRIVER-FEATURES.md): which ones ship through the website and which need a store
+release, what each needs, the order of work and the owner's decisions.
+
 ## Known gaps to work on next
 
 - The site itself has no service worker yet, so the app shows the offline page instead of cached content when there's no data.
