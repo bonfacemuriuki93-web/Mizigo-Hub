@@ -281,6 +281,18 @@ main.app{padding:24px 0 60px}
 .lp-demo{margin-top:34px;display:flex;flex-direction:column;align-items:center;gap:10px}.lp-demo>span{color:#64748B;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
 .lp-demo .demo-row{justify-content:center;align-items:center}.demo-row[hidden]{display:none}.lp-demo-note{margin:0;color:#94A3B8;font-size:13px;text-align:center}
 .demo-grp{display:inline-flex;align-items:center;gap:4px;padding:3px 3px 3px 12px;border-radius:12px;border:1px dashed rgba(251,146,60,.45);background:rgba(251,146,60,.06)}.demo-grp>span{color:#F3C77A;font-size:12.5px;font-weight:700;margin-right:4px}.lp-demo .demo-row button{background:rgba(255,255,255,.06);color:#E2E8F0;border-color:rgba(255,255,255,.16)}.lp-demo .demo-row button:hover{border-color:#E9A23B;color:#fff}
+/* ---------- App store buttons (Dec 2026): Android and iPhone apps, coming soon, not links ---------- */
+.lp-app{max-width:620px;margin:40px auto 0;padding:22px 20px;border-radius:20px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);scroll-margin-top:90px}
+.lp-app h3{color:#fff;font:700 20px Archivo,sans-serif;margin:0}
+.lp-app>p{margin:6px auto 0;max-width:34em;color:#94A3B8;font-size:15px}
+.lp-stores{list-style:none;padding:0;margin:16px 0 0;display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+.lp-stores li{display:flex;align-items:center;gap:12px;min-width:220px;padding:10px 16px 10px 12px;border-radius:12px;background:#0B0F17;border:1.5px dashed rgba(255,255,255,.38);color:#fff;text-align:left;cursor:not-allowed}
+.lp-stores svg{width:30px;height:30px;flex:none;opacity:.85}
+.lp-stores span{display:flex;flex-direction:column;line-height:1.15}
+.lp-stores em{font-style:normal;font-size:12px;color:#CBD5E1}
+.lp-stores b{font:700 19px Inter,sans-serif;letter-spacing:-.01em}
+.lp-stores small{align-self:flex-start;margin-top:5px;padding:2px 9px;border-radius:999px;background:#FEF3C7;color:#92400E;font-size:12px;font-weight:700;white-space:nowrap}
+@media (max-width:480px){.lp-stores li{flex:1 1 100%}}
 .authwrap{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:rgba(11,34,29,.72);backdrop-filter:blur(6px);overflow:auto}
 .authwrap.hidden{display:none}
 .auth{position:relative;width:min(480px,100%);background:var(--paper);color:var(--ink);border-radius:22px;padding:clamp(20px,3vw,30px);box-shadow:0 30px 80px rgba(0,0,0,.5);animation:rise .25s ease-out both;max-height:calc(100vh - 32px);overflow:auto}
@@ -358,7 +370,7 @@ label.req::after{content:" *";color:var(--bad);font-weight:700}
         <span class="mk"><svg width="30" height="30" viewBox="0 0 42 42" aria-hidden="true"><path class="a" d="M5 33 L12 10 L21 25"/><path class="b" d="M21 25 L30 10 L37 33"/><circle class="h" cx="21" cy="25" r="4.2"/></svg></span>
         <span><b class="wm">Mizigo<i>Hub</i></b><small>Where shippers &amp; transporters meet</small></span>
       </button>
-      <nav class="lp-nav" aria-label="Page"><a href="#lpHow" data-sw="Jinsi inavyofanya kazi">How it works</a><a href="#lpAll" data-sw="Ni kwa nani">Who it's for</a><a href="#lpQuote" data-sw="Pata bei">Get a price</a><a href="#lpFleet" data-sw="Kwa wasafirishaji">For transporters</a><a href="#lpContact" data-sw="Wasiliana nasi">Contact us</a><a href="investor-demo.html">Investor demo</a></nav>
+      <nav class="lp-nav" aria-label="Page"><a href="#lpHow" data-sw="Jinsi inavyofanya kazi">How it works</a><a href="#lpAll" data-sw="Ni kwa nani">Who it's for</a><a href="#lpQuote" data-sw="Pata bei">Get a price</a><a href="#lpFleet" data-sw="Kwa wasafirishaji">For transporters</a><a href="#lpContact" data-sw="Wasiliana nasi">Contact us</a><a href="#lpApp" data-sw="Programu">Get the app</a><a href="investor-demo.html">Investor demo</a></nav>
       <div class="row" style="gap:8px"><button class="lp-lang" type="button" id="lpLang" lang="sw" aria-label="Badilisha lugha iwe Kiswahili">Kiswahili</button><button class="btn sm lp-ghost" type="button" data-act="openauth" data-mode="LOGIN" data-sw="Ingia">Log in</button><button class="btn pri sm" type="button" data-act="openauth" data-mode="SIGNUP" data-sw="Anza sasa">Get started</button></div>
   </div></header>
 
@@ -446,6 +458,7 @@ label.req::after{content:" *";color:var(--bad);font-weight:700}
   <section class="lp-sec lp-end"><div class="wrap">
     <h2 class="lp-h2" data-sw="Tayari kusafirisha?">Ready to move?</h2>
     <div class="lp-cta"><button class="btn pri lg" type="button" data-act="openauth" data-mode="SIGNUP" data-sw="Anza bure">Get started free</button><button class="btn lp-out lg" type="button" data-act="joinpilot" data-sw="Jiunge na majaribio ya malori">Join the truck pilot</button></div>
+    <div class="lp-app" id="lpApp"><h3 data-sw="Programu ya MizigoHub kwa simu">The MizigoHub app</h3><p data-sw="Programu zetu za Android na iPhone zinakuja hivi karibuni. Kwa sasa, MizigoHub inafanya kazi kwenye kivinjari cha simu yako.">Our Android and iPhone apps are coming soon. For now, MizigoHub works in your phone's browser.</p><ul class="lp-stores" aria-label="App stores, coming soon"><li aria-disabled="true"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="9" y="3" width="14" height="26" rx="3" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M14 25.5h4" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><path d="M16 9v9m-3.5-3.5L16 18l3.5-3.5" fill="none" stroke="#F3C77A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span><em data-sw="Programu ya Android">Android app</em><b>Google Play</b><small data-sw="Inakuja karibuni">Coming soon</small></span></li><li aria-disabled="true"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="9" y="3" width="14" height="26" rx="3" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M14 25.5h4" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><path d="M16 9v9m-3.5-3.5L16 18l3.5-3.5" fill="none" stroke="#F3C77A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span><em data-sw="Programu ya iPhone">iPhone app</em><b>App Store</b><small data-sw="Inakuja karibuni">Coming soon</small></span></li></ul></div>
     <div class="lp-demo"><button class="btn lp-out lg" type="button" id="seeDemo" data-sw="Ona demo">See a demo</button><p class="lp-demo-note" data-sw="Ziara fupi kwa data ya mfano. Hakuna kinachokodiwa wala kutozwa.">A short guided tour on sample data. Nothing is booked or charged.</p><div class="demo-row" id="demoRow" hidden></div></div>
   </div></section>
 
