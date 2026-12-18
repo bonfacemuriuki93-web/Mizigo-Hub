@@ -65,7 +65,12 @@ const SCHEMA = [
   // Phones that can get push alerts from the iPhone and Android apps. One row per app install.
   `CREATE TABLE IF NOT EXISTS devices (
     token TEXT PRIMARY KEY, account_id TEXT NOT NULL, platform TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)`,
-  `CREATE INDEX IF NOT EXISTS devices_account ON devices(account_id)`
+  `CREATE INDEX IF NOT EXISTS devices_account ON devices(account_id)`,
+  // Where a driver is during an open trip: only the latest point, shared with their company, removed when the trip ends.
+  `CREATE TABLE IF NOT EXISTS positions (
+    account_id TEXT PRIMARY KEY, company_id TEXT, trip TEXT NOT NULL, lat REAL NOT NULL, lng REAL NOT NULL,
+    acc REAL, speed REAL, heading REAL, at INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS positions_company ON positions(company_id)`
 ];
 // Columns added after the first release. Added once, if missing.
 // Columns added after launch. driver_login: how the company's drivers log in, EMAIL (company email, the default) or PHONE.
@@ -135,6 +140,7 @@ async function api(request, env, url) {
     if (path === '/api/admin/accounts') return adminAccounts(request, env);
     if (path === '/api/admin/companies') return adminCompanies(request, env);
     if (path === '/api/team') return team(request, env);
+    if (path === '/api/locations') return companyLocations(request, env);
     return json({ error: 'Not found.' }, 404);
   }
   if (request.method !== 'POST') return json({ error: 'Not allowed.' }, 405);
@@ -163,6 +169,8 @@ async function api(request, env, url) {
   if (path === '/api/account/delete') return deleteAccount(body, request, env, ip);
   if (path === '/api/device') return saveDevice(body, request, env);
   if (path === '/api/device/remove') return removeDevice(body, request, env);
+  if (path === '/api/location') return saveLocation(body, request, env);
+  if (path === '/api/location/stop') return stopLocation(request, env);
   if (path.startsWith('/api/team/')) return teamAction(path.slice(10), body, request, env, url);
   if (path === '/api/admin/company' || path === '/api/admin/account') return adminAction(path.slice(11), body, request, env);
   return json({ error: 'Not found.' }, 404);
@@ -294,6 +302,7 @@ async function deleteAccount(b, request, env, ip) {
   steps.push(
     env.DB.prepare('DELETE FROM sessions WHERE account_id = ?1').bind(a.id),
     env.DB.prepare('DELETE FROM devices WHERE account_id = ?1').bind(a.id),
+    env.DB.prepare('DELETE FROM positions WHERE account_id = ?1').bind(a.id),
     env.DB.prepare('DELETE FROM resets WHERE account_id = ?1').bind(a.id),
     env.DB.prepare('DELETE FROM paused WHERE account_id = ?1').bind(a.id),
     env.DB.prepare('DELETE FROM members WHERE account_id = ?1').bind(a.id),
@@ -320,6 +329,42 @@ async function removeDevice(b, request, env) {
   if (!a) return json({ ok: true });
   await env.DB.prepare('DELETE FROM devices WHERE token = ?1 AND account_id = ?2').bind(String(b.token || ''), a.id).run();
   return json({ ok: true });
+}
+
+// ---------- live location during a trip ----------
+// A company driver's phone sends where the truck is while a trip is open.
+// Only the latest point is kept. The company admin and fleet managers see it; it is deleted when the trip ends.
+const LOCATION_STALE = 15 * 60; // older than this shows as "last seen"
+const LOCATION_KEEP = 24 * 3600; // a point not updated for a day is removed
+function canShareLocation(a) { return !!(a.company_id && a.company_kind === 'FLEET' && a.company_role === 'DRIVER'); } // owner-operators too, once shippers can follow trips
+async function saveLocation(b, request, env) {
+  const a = await sessionAccount(request, env);
+  if (!a) return json({ error: 'Please log in again.' }, 401);
+  if (!canShareLocation(a)) return json({ error: 'Only drivers share their location during a trip.' }, 403);
+  const trip = String(b.trip || ''), lat = Number(b.lat), lng = Number(b.lng);
+  const num = (v, lo, hi) => { const n = Number(v); return Number.isFinite(n) && n >= lo && n <= hi ? n : null; };
+  if (!/^[A-Za-z0-9-]{3,24}$/.test(trip)) return json({ error: 'Unknown trip.' }, 400);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return json({ error: 'That location isn’t valid.' }, 400);
+  if (!(await allow(env, 'loc:' + a.id, 240, 3600))) return json({ error: 'Too many location updates. Please try again later.' }, 429);
+  await env.DB.prepare(`INSERT INTO positions (account_id, company_id, trip, lat, lng, acc, speed, heading, at) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9)
+    ON CONFLICT(account_id) DO UPDATE SET company_id = ?2, trip = ?3, lat = ?4, lng = ?5, acc = ?6, speed = ?7, heading = ?8, at = ?9`)
+    .bind(a.id, a.company_id || null, trip, Math.round(lat * 1e5) / 1e5, Math.round(lng * 1e5) / 1e5, num(b.acc, 0, 100000), num(b.speed, 0, 100), num(b.heading, 0, 360), now()).run();
+  return json({ ok: true });
+}
+async function stopLocation(request, env) {
+  const a = await sessionAccount(request, env);
+  if (a) await env.DB.prepare('DELETE FROM positions WHERE account_id = ?1').bind(a.id).run();
+  return json({ ok: true });
+}
+async function companyLocations(request, env) {
+  const g = await companyStaff(request, env);
+  if (g.error) return g.error;
+  const t = now();
+  await env.DB.prepare('DELETE FROM positions WHERE at < ?1').bind(t - LOCATION_KEEP).run();
+  const r = await env.DB.prepare(`SELECT p.account_id, x.name, p.trip, p.lat, p.lng, p.acc, p.speed, p.at FROM positions p
+    JOIN members m ON m.account_id = p.account_id AND m.company_id = p.company_id JOIN accounts x ON x.id = p.account_id
+    WHERE p.company_id = ?1 ORDER BY p.at DESC`).bind(g.a.company_id).all();
+  return json({ now: t, drivers: (r.results || []).map((x) => ({ id: x.account_id, name: x.name, trip: x.trip, lat: x.lat, lng: x.lng, acc: x.acc, speed: x.speed, at: x.at, stale: t - x.at > LOCATION_STALE })) });
 }
 
 // ---------- the owner's one-time setup ----------
@@ -510,6 +555,7 @@ async function teamAction(what, b, request, env, url) {
       env.DB.prepare('DELETE FROM members WHERE account_id = ?1').bind(target.account_id),
       env.DB.prepare('DELETE FROM paused WHERE account_id = ?1').bind(target.account_id),
       env.DB.prepare('DELETE FROM devices WHERE account_id = ?1').bind(target.account_id),
+      env.DB.prepare('DELETE FROM positions WHERE account_id = ?1').bind(target.account_id),
       env.DB.prepare('DELETE FROM accounts WHERE id = ?1').bind(target.account_id)]);
     return json({ ok: true });
   }

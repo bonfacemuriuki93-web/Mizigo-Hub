@@ -669,6 +669,7 @@ label.req::after{content:" *";color:var(--bad);font-weight:700}
 
 <script>
 {
+const IN_APP = document.documentElement.classList.contains('in-app'); // inside the iPhone or Android app, or ?app=1
 // ================= REFERENCE DATA =================
 // Approximate coordinates (county HQ towns / hubs) used to estimate road distance.
 const COUNTIES = [
@@ -1657,11 +1658,53 @@ const shortName = (n) => { const p = String(n || '').trim().split(/\s+/); return
 const CLAIM_REASONS = { short: 'Goods are short (fewer than were loaded)', damaged: 'Goods are damaged', wet: 'Goods are wet or spoiled', seal: 'The seal was broken or not the one on the pass', other: 'Something else' };
 const atTime = (ts) => new Date(ts).toLocaleString('en-KE', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 function contactOf(sp, key) { const sh = S.shippers.find((x) => x.id === sp.shipper) || {}; const c = sp[key]; return c && c.phone ? c : { name: sh.name || 'the shipper', phone: sh.phone || '', self: true }; }
-const photosOk = (sp) => ((ui.photos || {})[sp.id + ':' + sp.stage] || 0) > 0;
+// Handover photos: one photo for each thing the guard and the shipper check, taken with the phone camera.
+// Kept on this phone with the trip (small copies) until photo upload is switched on.
+const HAND_KEY = 'mzHand';
+function handStore() { try { return JSON.parse(localStorage.getItem(HAND_KEY) || '{}'); } catch (e) { return {}; } }
+function handSave(h) { const keys = Object.keys(h); while (keys.length > 24) delete h[keys.shift()]; try { localStorage.setItem(HAND_KEY, JSON.stringify(h)); } catch (e) { toast('This phone is out of space for photos. Delete some old photos and try again.'); } }
+function handSlots(sp) {
+  const t = S.trucks.find((x) => x.id === sp.truck), seal = sp.cont && sp.cont.seal;
+  if (sp.stage === 1) return [['plate', 'Truck number plate', 1], t && hasTrailer(t) ? ['tplate', 'Trailer number plate', 1] : null, seal ? ['seal', 'Seal ' + seal + ' on the container', 1] : null, ['cargo', 'The loaded cargo', 1]].filter(Boolean);
+  if (sp.stage === 3) return [seal ? ['seal', 'Seal ' + seal + ' before it is cut', 1] : null, ['goods', 'The goods unloaded at the receiver', 1], ['note', 'Signed, stamped delivery note (only if the receiver has no code)', 0]].filter(Boolean);
+  return [];
+}
+const handOf = (sp) => handStore()[sp.id + ':' + sp.stage] || {};
+const photosOk = (sp) => { const h = handOf(sp); return handSlots(sp).every(([k, , need]) => !need || h[k]) && handSlots(sp).length > 0; };
 function photoField(sp) {
-  const n = (ui.photos || {})[sp.id + ':' + sp.stage] || 0, seal = sp.cont && sp.cont.seal;
-  const what = sp.stage === 1 ? 'both plates and the loaded cargo' + (seal ? ', and the seal' : '') : 'the goods unloaded at the receiver' + (seal ? ', and the seal before it is cut' : '');
-  return `<div class="field"><label for="ph-${sp.id}" class="small">Photos: ${what}</label><input id="ph-${sp.id}" type="file" accept="image/*" capture="environment" multiple data-ch="photos" data-id="${sp.id}"><p class="xs mute" style="margin-top:4px">${n ? '\u2713 ' + n + ' photo' + (n === 1 ? '' : 's') + ' added. ' : ''}Saved with the trip, with the time and the truck\u2019s GPS position.<button type="button" class="linkbtn" data-act="demophoto" data-id="${sp.id}">Use sample photos (demo)</button></p></div>`;
+  const h = handOf(sp), slots = handSlots(sp);
+  return `<div class="stack-s"><b class="small">Handover photos</b><div class="mz-shots">${slots.map(([k, label, need]) => { const ph = h[k];
+    return `<label class="mz-shot${ph ? ' got' : ''}">${ph ? `<img src="${ph.src}" alt="">` : '<span class="mz-cam" aria-hidden="true">\uD83D\uDCF7</span>'}<span class="xs"><b>${esc(label)}</b>${need ? '' : ' (optional)'}<br>${ph ? '\u2713 ' + esc(new Date(ph.at).toLocaleTimeString('en-KE', { hour: '2-digit', minute: '2-digit' })) + (ph.lat != null ? ' \u00b7 GPS saved' : '') + ' \u00b7 tap to retake' : 'Tap to take the photo'}</span><input type="file" accept="image/*" capture="environment" data-ch="hphoto" data-id="${sp.id}" data-slot="${k}" class="sr" style="position:absolute;width:1px;height:1px;opacity:0"></label>`; }).join('')}</div>
+    <p class="xs mute" style="margin:0">Each photo is saved with the time and the truck\u2019s GPS position. <button type="button" class="linkbtn" data-act="demophoto" data-id="${sp.id}">Use sample photos (demo)</button></p></div>`;
+}
+function shrinkPhoto(file) {
+  return new Promise((ok, fail) => { const r = new FileReader(); r.onerror = fail; r.onload = () => { const im = new Image(); im.onerror = fail; im.onload = () => {
+    const sc = Math.min(1, 480 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * sc); c.height = Math.round(im.height * sc);
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', 0.6)); }; im.src = r.result; }; r.readAsDataURL(file); });
+}
+function addHandPhoto(sp, slot, src) {
+  const h = handStore(), key = sp.id + ':' + sp.stage, ph = { src, at: Date.now(), lat: null, lng: null };
+  h[key] = Object.assign(h[key] || {}, { [slot]: ph }); handSave(h); refresh();
+  if (navigator.geolocation) navigator.geolocation.getCurrentPosition((p) => { const h2 = handStore(); if (h2[key] && h2[key][slot] && h2[key][slot].at === ph.at) { h2[key][slot].lat = +p.coords.latitude.toFixed(5); h2[key][slot].lng = +p.coords.longitude.toFixed(5); handSave(h2); if (ui.tab === 'driver' || ui.tab === 'mytruck') render(); } }, () => {}, { enableHighAccuracy: true, timeout: 15000 });
+}
+// Who the driver deals with on this trip, with one-tap call, WhatsApp and directions to the next stop.
+const telOf = (ph) => (digits(ph).length >= 9 ? 'tel:+' + waNum(ph) : '');
+function personRow(role, c) {
+  if (!c || !c.name) return '';
+  const tel = telOf(c.phone);
+  return `<div class="mz-person"><span class="small"><span class="mute">${esc(role)}</span><br><b>${esc(c.name)}</b></span>${tel ? `<a class="btn ghost sm" href="${tel}">Call</a><a class="btn ghost sm" href="https://wa.me/${esc(waNum(c.phone))}" target="_blank" rel="noopener">WhatsApp</a>` : '<span class="xs mute">No number</span>'}</div>`;
+}
+function directionsUrl(id) { const p = place(id); return /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) ? `https://maps.apple.com/?daddr=${p.lat},${p.lng}&dirflg=d` : `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&travelmode=driving`; }
+function tripPeople(sp, t) {
+  const sh = S.shippers.find((x) => x.id === sp.shipper) || {};
+  const stop = sp.stage === 1 ? sp.from : sp.stage <= 3 ? sp.to : (sp.cont && sp.cont.depot) || sp.to;
+  const stopWhat = sp.stage === 1 ? 'Pickup' : sp.stage <= 3 ? 'Drop-off' : 'Return the empty to';
+  const pk = contactOf(sp, 'pickup'), rv = contactOf(sp, 'recv');
+  const co = t && t.owner !== 'IND' ? S.companies.find((c) => c.id === t.owner) : null;
+  return `<div class="card stack-s" style="padding:12px"><div class="row between"><span class="small"><span class="mute">${esc(stopWhat)}</span><br><b>${esc(pname(stop))}</b></span><a class="btn pri sm" href="${directionsUrl(stop)}" target="_blank" rel="noopener">Directions</a></div>
+    ${sp.stage === 1 ? personRow('Hands over the cargo', pk.self ? null : pk) : ''}${sp.stage >= 2 && sp.stage <= 3 ? personRow('Receives the cargo', rv.self ? null : rv) : ''}
+    ${personRow('Shipper', { name: sh.name, phone: sh.phone })}${co ? personRow('Your fleet manager', { name: co.manager, phone: co.phone }) : ''}
+    <div class="mz-loc" data-trip="${esc(sp.pass)}"></div></div>`;
 }
 function wrongCode(sp, what) {
   sp.codeFails = (sp.codeFails || 0) + 1;
@@ -2260,6 +2303,7 @@ function render() {
   v.innerHTML = fn ? fn() : '';
   if (ui.tab === 'book') updateBook();
   if (ui.tab === 'post') updatePostHint();
+  document.dispatchEvent(new CustomEvent('mz:render', { detail: { tab: ui.tab } }));
 }
 function refresh() { syncDocRequests(); syncReleases(); syncPayouts(); save(); renderTabs(); render(); }
 
@@ -2502,6 +2546,7 @@ VIEWS.fleet = function () {
     <div class="row between"><div><h1 style="font-size:30px">${esc(co.name)}</h1><p class="mute">Manager: ${esc(co.manager)} · ${esc(co.phone)} · KRA PIN ${esc(co.kra || 'not added')}${co.brs ? ' · BRS ' + esc(co.brs) : ''}</p>${idLine(co, 'manager')}${getDocList([co.kra ? '' : 'kra', co.brs ? '' : 'brs'], 'Get your company papers')}</div></div>
     ${alerts.map((b) => `<div class="note bad"><b>Breakdown:</b> ${esc((S.trucks.find((t) => t.id === b.truck) || {}).reg)} near ${esc(b.near)}, ${ago(b.at)}. <button class="btn danger sm" data-act="tab" data-tab="alerts">Handle it</button></div>`).join('')}
     <div class="kpis">${kpi(trucks.length, 'Trucks')}${kpi(trucks.filter((t) => t.status === 'AVAILABLE' && !compliance(t).blocked && !avBusy(t)).length, 'Awaiting cargo')}${kpi(trucks.filter((t) => t.status === 'ON_TRIP').length, 'On a trip')}${kpi(blocked, 'Blocked by documents')}</div>
+    <div id="mzLive"></div>
     ${expiring ? `<p class="note warn">${expiring} truck(s) have documents expiring within 30 days. Renew early so they are not blocked.</p>` : ''}
     <section class="stack-m"><div class="row between"><h2>Trucks</h2><button class="btn dk sm" type="button" data-act="addtruck">+ Add a truck</button></div>
       <div class="list">${trucks.map((t) => truckCard(t, `<button class="btn ghost sm" data-act="docs" data-id="${t.id}">Update documents</button>`)).join('')}</div></section>
@@ -2514,6 +2559,39 @@ VIEWS.fleet = function () {
       ${pd ? phone(pd) : ''}</section></div>`;
 };
 
+// Papers with an end date, for the trip screen and for reminders on the phone.
+function paperList(d, t) {
+  const out = [];
+  if (d) [['licExp', 'Driving licence'], ['gcExp', 'Certificate of Good Conduct'], ['kpaExp', 'KPA port pass']].forEach(([k, n]) => { if (d[k]) out.push({ key: d.id + ':' + k, what: n, who: d.name, date: d[k] }); });
+  if (t) requiredDocs(t).forEach((k) => { const v = (t.docs || {})[k]; if (v && DOCS[k] && /^\d{4}-\d{2}-\d{2}/.test(String(v))) out.push({ key: t.id + ':' + k, what: DOCS[k].name, who: t.reg, date: String(v).slice(0, 10) }); });
+  return out;
+}
+function papersDue(d, t) {
+  const all = paperList(d, t);
+  if (!all.length) return ''; // no paper dates on record yet, so nothing true to say
+  const due = all.map((x) => Object.assign(x, { n: daysUntil(x.date) })).filter((x) => x.n <= 30).sort((a, b) => a.n - b.n);
+  if (!due.length && !IN_APP) return '';
+  return `<section class="card stack-s" style="padding:12px"><b>Papers</b>${due.length ? `<div class="list">${due.map((x) => `<div class="row between small"><span>${esc(x.what)} <span class="mute">\u00b7 ${esc(x.who)}</span></span>${x.n < 0 ? pill('bad', 'Expired ' + niceDate(x.date)) : pill('warn', x.n === 0 ? 'Ends today' : 'Ends in ' + x.n + ' day' + (x.n === 1 ? '' : 's'))}</div>`).join('')}</div><span class="xs mute">${due.some((x) => x.n < 0) ? 'Renew now: an expired paper blocks the truck until the new one is in.' : 'Renew early so the truck isn\u2019t blocked.'} ${d && d.company ? 'Your company sends the new papers to MizigoHub.' : 'Send the new paper to MizigoHub on WhatsApp.'}</span>` : '<span class="small mute">All papers are valid for more than 30 days.</span>'}<div class="mz-remind"></div></section>`;
+}
+// Owner-operators see what each trip pays them and when the last 30% comes. Company drivers see no money.
+function ownerEarnings(trucks) {
+  const ids = trucks.map((t) => t.id);
+  const list = S.shipments.filter((sp) => ids.includes(sp.truck) && !sp.cancelled && sp.price).slice(-12).reverse();
+  if (!list.length) return '';
+  const po = (sp, part) => (S.payouts || []).find((p) => p.sp === sp.id && p.part === part);
+  const st = (p, fallback) => (p ? (p.status === 'PAID' ? 'paid' + (p.paidAt ? ' ' + niceDate(isoDate(new Date(p.paidAt))) : '') : 'being paid') : fallback);
+  const last = (sp) => { const p = po(sp, isReturn(sp) ? 'RET' : 'BAL');
+    if (p) return st(p);
+    if (sp.claim && sp.claim.status === 'OPEN') return 'on hold: the receiver reported a problem';
+    if (sp.balPaid || sp.balancePaid != null) return 'paid';
+    if (isReturn(sp)) return sp.stage >= 4 ? 'when the depot confirms the empty is back' : 'after delivery and the empty is returned';
+    if (sp.releaseAt) return 'released ' + atTime(sp.releaseAt) + ' if no problem is reported';
+    if (sp.podAt) return 'when the shipper confirms the goods arrived';
+    return RELEASE_HOURS + ' hours after delivery';
+  };
+  return `<section class="card stack-s"><h3>Your earnings</h3><p class="small mute">Your share of each trip after MizigoHub\u2019s fee: 70% when you\u2019re loaded and 30% after delivery.</p><div class="list">${list.map((sp) => { const s = spSplit(sp);
+    return `<div class="item"><div class="main"><b class="small">${esc(pname(sp.from))} \u2192 ${esc(pname(sp.to))}</b><span class="xs mute">Gate pass ${esc(sp.pass)}</span><span class="xs">70%: ${kes(s.advance)}, ${sp.stage >= 2 ? st(po(sp, 'ADV'), 'paid at loading') : 'paid when you\u2019re loaded'}</span><span class="xs">30%: ${kes(s.balance)}, ${esc(last(sp))}</span></div><div class="side"><span class="money">${kes(s.truck)}</span></div></div>`; }).join('')}</div></section>`;
+}
 // ================= DRIVER PHONE =================
 function phone(driverId, truckId) {
   const d = S.drivers.find((x) => x.id === driverId);
@@ -2533,6 +2611,7 @@ function phone(driverId, truckId) {
     body = `<div class="card dark stack-s" style="padding:14px"><span style="justify-self:start">${plates(t, 'color:var(--ink)')}</span><b>${esc(typeById(t.type).name)}</b>${statusPill(t)}</div>
       ${c.blocked ? `<p class="note bad small">Truck blocked: ${esc(c.reasons.join(', '))}. Tell your manager.</p>` : ''}
       ${sp ? `<div class="stack-s"><b>${esc(pname(sp.from))} → ${esc(pname(sp.to))}</b><span class="small mute">Gate pass <b class="mono">${esc(sp.pass)}</b> · ${esc(sp.tons)} t</span>${isReturn(sp) ? `<span class="small">Return the empty ${esc(sp.cont.no || '')} to <b>${esc(pname(sp.cont.depot))}</b> by ${esc(niceDate(sp.cont.by))}</span>` : ''}${stepsHtml(sp.stage, sp)}</div>
+        ${tripPeople(sp, t)}
         ${sp.codeLock && sp.stage <= 3 ? `<p class="note bad small">Locked after ${CODE_TRIES} wrong codes. The shipper has been told and can let you try again.</p>` : ''}
         ${!sp.hold && sp.stage === 1 ? (sp.match ? `<p class="note ok small">\u2713 Shipper confirmed driver and truck in the app</p>` : `<div class="field"><label for="pkCode-${sp.id}" class="small">Pickup code from the person handing over the cargo</label><input id="pkCode-${sp.id}" inputmode="numeric" maxlength="4" class="mono" placeholder="4 digits" style="text-align:center;letter-spacing:.3em"><p class="xs mute" style="margin-top:4px">${esc(shortName(contactOf(sp, 'pickup').name))} has it by SMS and gives it to you after checking both plates and your ID card. Demo code: <b class="mono">${pickCode(sp)}</b></p></div><p class="xs mute" style="margin:0">If the shipper checks you in the MizigoHub app instead, show them this loading code: <b class="mono">${loadCode(sp)}</b></p>`) : ''}
         ${!sp.hold && sp.stage === 3 ? `<div class="field"><label for="dlCode-${sp.id}" class="small">Delivery code from the receiver</label><input id="dlCode-${sp.id}" inputmode="numeric" maxlength="4" class="mono" placeholder="4 digits" style="text-align:center;letter-spacing:.3em"><p class="xs mute" style="margin-top:4px">${esc(shortName(contactOf(sp, 'recv').name))} has it by SMS and gives it to you after counting the goods. Demo code: <b class="mono">${dropCode(sp)}</b></p></div>` : ''}
@@ -2543,6 +2622,7 @@ function phone(driverId, truckId) {
         ${!sp.hold && sp.stage >= 2 ? `<button class="btn danger block" data-act="sos" data-id="${t.id}">Breakdown — send help</button>` : ''}`
       : `<p class="note info">No trip right now. Your truck is waiting for cargo at <b>${esc(pname(t.loc))}</b>.</p>`}`;
   }
+  if (IN_APP) return `<div class="mz-trip stack-m"><div class="row between"><b>${esc(t ? t.reg : 'My trip')}</b><span class="small mute">${t ? 'Signed in: ' + esc(name) : esc(name)}</span></div>${papersDue(d, t)}${body}</div>`;
   return `<div class="phone"><div class="notch"></div><div class="scr"><div class="row between"><b>MizigoHub · ${esc(t ? t.reg : 'Truck')}</b><span class="small mute">${t ? 'Signed in: ' + esc(name) : esc(name)}</span></div><p class="xs mute" style="margin:0">Truck's own device, locked to MizigoHub. The driver signs in with a code.</p>${body}</div></div>`;
 }
 VIEWS.driver = function () { return phone(me().id); };
@@ -2554,6 +2634,7 @@ VIEWS.mytruck = function () {
   return `<div class="stack-l"><div><h1 style="font-size:30px">My truck</h1><p class="mute">You own and drive your truck. Keep your papers valid so shippers can book you.</p></div>
     ${(() => { const o = S.operators.find((x) => x.id === me().id); return o ? `<section class="card stack-s"><h3>Your details</h3><span class="small mute">ID ${esc(o.idNo || 'not added')} · KRA PIN ${esc(o.kra || 'not added')} · ${esc(o.phone)}</span>${idLine(o, 'owner')}${getDocList([o.kra ? '' : 'kra'], 'Get your KRA PIN')}<span class="xs mute">Your name must match on your national ID, KRA PIN, M-Pesa line and each truck's logbook.</span></section>` : ''; })()}
     ${(() => { const o = S.operators.find((x) => x.id === me().id); return o ? `<section class="card row between"><div><b>Paid to:</b> ${esc(opPay(o))}<br><span class="small mute">${Math.round(TAX.wht * 100)}% withholding tax is held from each payment and sent to KRA. You get a certificate.</span></div><button class="btn ghost sm" data-act="oopay">Change payout account</button></section>` : ''; })()}
+    ${ownerEarnings(trucks)}
     ${trucks.map((t) => `<div class="layout"><div class="list">${truckCard(t, `<button class="btn ghost sm" data-act="docs" data-id="${t.id}">Update documents</button>`)}</div><div>${phone(null, t.id)}</div></div>`).join('') || '<p class="empty">No truck yet.</p>'}
     <div><button class="btn dk" data-act="addtruck">+ Add a truck</button></div>
     ${reqSection(myReqs(), 'If a paper is missing or expired we message you on WhatsApp. Reply with a photo or PDF and we check it automatically.')}
@@ -3487,12 +3568,13 @@ document.addEventListener('click', (e) => {
       if (sp.stage === 3) { const got = ((document.getElementById('dlCode-' + sp.id) || {}).value || '').trim(); if (!got) return toast('Enter the delivery code from the receiver. No code? Tap "The receiver has no code".'); if (got !== dropCode(sp)) return wrongCode(sp, 'delivery'); sp.codeFails = 0; sp.pod = { how: 'code', at: Date.now() }; sp.log.push('Delivery photos and GPS position (' + pname(sp.to) + ') saved.'); }
       if (sp.stage === 1 && tk && hasTrailer(tk)) { const got = ((document.getElementById('trlChk-' + sp.id) || {}).value || '').toUpperCase().replace(/\s/g, ''), want = String((tk.docs || {}).tlogbook || '').toUpperCase().replace(/\s/g, ''); if (!got) return toast('Enter the trailer plate first.'); if (got !== want) { sp.log.push('Trailer check failed at loading: ' + got + ' is hitched, record says ' + (tk.docs || {}).tlogbook + '. Fleet manager alerted.'); refresh(); return toast('That trailer (' + got + ') is not the one on record for ' + tk.reg + '. Loading is blocked and the fleet manager has been alerted.'); } sp.log.push('Trailer ' + tk.docs.tlogbook + ' confirmed at loading'); }
       if (sp.stage === 1) { if (!sp.match) { sp.codeFails = 0; sp.pickChk = { how: 'code', at: Date.now() }; sp.log.push('Pickup code given by ' + contactOf(sp, 'pickup').name + ' after checking the truck and driver.'); } sp.log.push('Loading photos and GPS position (' + pname(sp.from) + ') saved.'); }
-      advance(sp); refresh(); return toast(sp.stage === 2 ? 'Loaded. 70% released to the truck; shipper can now follow the cargo.' : sp.stage === 4 && isReturn(sp) ? 'Delivered! The last 30% is held until the empty is returned to ' + pname(sp.cont.depot) + '.' : sp.stage === 5 ? 'EIR checked. Empty returned, final ' + kes(sp.balancePaid) + ' released.' : sp.stage === 4 ? 'Delivered! The last 30% is released in ' + RELEASE_HOURS + ' hours if no problem is reported. Check Loads near me for a trip back.' : 'Updated: ' + STAGES[sp.stage - 1]); }
-    case 'demophoto': { ui.photos = ui.photos || {}; const sp = S.shipments.find((x) => x.id === id); if (!sp) return; ui.photos[sp.id + ':' + sp.stage] = 3; refresh(); return toast('3 sample photos added.'); }
+      advance(sp); refresh(); if (me().role === 'DRIVER') return toast(sp.stage === 2 ? 'Loaded. The shipper can now follow the cargo.' : sp.stage === 4 && isReturn(sp) ? 'Delivered! Now return the empty to ' + pname(sp.cont.depot) + '.' : sp.stage === 4 ? 'Delivered! Thank you. Your company will give you the next trip.' : 'Updated: ' + STAGES[sp.stage - 1]);
+      return toast(sp.stage === 2 ? 'Loaded. 70% released to the truck; shipper can now follow the cargo.' : sp.stage === 4 && isReturn(sp) ? 'Delivered! The last 30% is held until the empty is returned to ' + pname(sp.cont.depot) + '.' : sp.stage === 5 ? 'EIR checked. Empty returned, final ' + kes(sp.balancePaid) + ' released.' : sp.stage === 4 ? 'Delivered! The last 30% is released in ' + RELEASE_HOURS + ' hours if no problem is reported. Check Loads near me for a trip back.' : 'Updated: ' + STAGES[sp.stage - 1]); }
+    case 'demophoto': { const sp = S.shipments.find((x) => x.id === id); if (!sp) return; const h = handStore(), key = sp.id + ':' + sp.stage, smp = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="90"><rect width="120" height="90" fill="#CBD5E1"/><text x="60" y="50" font-size="12" text-anchor="middle" fill="#334155">Sample photo</text></svg>'); h[key] = {}; handSlots(sp).forEach(([k]) => { h[key][k] = { src: smp, at: Date.now(), lat: place(sp.stage === 1 ? sp.from : sp.to).lat, lng: place(sp.stage === 1 ? sp.from : sp.to).lng }; }); handSave(h); refresh(); return toast('Sample photos added.'); }
     case 'nocode': return modal(`<div class="stack-m"><div class="row between"><h2>The receiver has no code</h2><button type="button" class="btn ghost sm" data-act="close">\u2715</button></div>
       <ol class="small" style="margin:0;padding-left:18px;display:grid;gap:6px"><li>Ask the receiver whether the shipper sent them a delivery code.</li><li>The shipper also has the code in their app and can give it to the receiver by phone. Not to you.</li><li>If neither works, photograph the delivery note after the receiver signs and stamps it. The truck\u2019s last 30% then waits until the shipper confirms the goods arrived.</li></ol>
       <div class="row"><button type="button" class="btn pri" data-act="paperpod" data-id="${id}">Use the signed delivery note</button><button type="button" class="btn ghost" data-act="close">Back</button></div></div>`);
-    case 'paperpod': { const sp = S.shipments.find((x) => x.id === id); if (!sp || sp.stage !== 3) return closeModal(); if (!photosOk(sp)) { closeModal(); return toast('First add photos of the unloaded goods and the signed, stamped delivery note.'); } sp.pod = { how: 'paper', at: Date.now() }; sp.log.push('No delivery code: photo of the signed, stamped delivery note and GPS position (' + pname(sp.to) + ') saved.'); advance(sp); closeModal(); refresh(); return toast('Saved. The last 30% waits until the shipper confirms the goods arrived.'); }
+    case 'paperpod': { const sp = S.shipments.find((x) => x.id === id); if (!sp || sp.stage !== 3) return closeModal(); if (!photosOk(sp) || !handOf(sp).note) { closeModal(); return toast('First add photos of the unloaded goods and the signed, stamped delivery note.'); } sp.pod = { how: 'paper', at: Date.now() }; sp.log.push('No delivery code: photo of the signed, stamped delivery note and GPS position (' + pname(sp.to) + ') saved.'); advance(sp); closeModal(); refresh(); return toast('Saved. The last 30% waits until the shipper confirms the goods arrived.'); }
     case 'contacts': return contactsModal(id);
     case 'podclaim': return claimModal(id);
     case 'podans': return modal(`<form id="claimAns" data-id="${id}" class="stack-m"><div class="row between"><h2>Answer the delivery problem</h2><button type="button" class="btn ghost sm" data-act="close">\u2715</button></div><div class="field"><label for="caText">Your answer</label><textarea id="caText" rows="3" placeholder="e.g. All 400 bags were loaded, see the loading photos"></textarea></div><div class="field"><label for="caPh">Photos</label><input id="caPh" type="file" accept="image/*" multiple></div><button class="btn pri" type="submit">Send answer</button></form>`);
@@ -3521,7 +3603,7 @@ document.addEventListener('click', (e) => {
 document.addEventListener('toggle', (e) => { if (e.target.id === 'bMore') bookState().showAll = e.target.open; }, true);
 document.addEventListener('change', (e) => {
   const el = e.target; const k = el.dataset.ch; if (!k) return;
-  if (k === 'photos') { const sp = S.shipments.find((x) => x.id === el.dataset.id); if (!sp) return; ui.photos = ui.photos || {}; ui.photos[sp.id + ':' + sp.stage] = (el.files || []).length; refresh(); return toast((el.files || []).length + ' photo(s) added.'); }
+  if (k === 'hphoto') { const sp = S.shipments.find((x) => x.id === el.dataset.id), f = el.files && el.files[0]; if (!sp || !f) return; return shrinkPhoto(f).then((src) => { addHandPhoto(sp, el.dataset.slot, src); toast('Photo saved.'); }).catch(() => toast('That photo couldn\u2019t be read. Please take it again.')); }
   if (k === 'tmrole') return teamCall('/api/team/role', { id: el.dataset.id, role: el.value }, 'Role changed. They\u2019ll be asked to log in again.');
   const b = ui.book;
   if (k === 'bplace') {
@@ -4654,7 +4736,18 @@ syncAuth();
 renderLanding();
 if (S.session && S.session.role === 'SUPER_ADMIN') { S.session = null; save(); }
 // The help chat's demo tours (tour.js) check this so they never replace a real account's view with sample data.
-window.mzApp = { real: () => !!(ui.owner || (S.session && S.session.accountId)), role: () => (S.session ? S.session.role : null), owner: () => !!ui.owner, storeKey: STORE_KEY };
+window.mzApp = { real: () => !!(ui.owner || (S.session && S.session.accountId)), role: () => (S.session ? S.session.role : null), owner: () => !!ui.owner, storeKey: STORE_KEY,
+  // The open trip of a driver or owner-operator, while live location is shared: from truck assigned until the trip ends.
+  trip: () => { const s = me(); let trucks = [];
+    if (s.role === 'DRIVER') { const d = S.drivers.find((x) => x.id === s.id); trucks = d && d.truck ? [d.truck] : []; }
+    else if (s.role === 'OWNER_OPERATOR') trucks = myTrucks().map((t) => t.id);
+    const sp = S.shipments.find((x) => trucks.includes(x.truck) && isActive(x) && !x.hold);
+    return sp ? { pass: sp.pass, from: pname(sp.from), to: pname(sp.to), company: (S.companies.find((c) => c.id === (S.drivers.find((x) => x.id === s.id) || {}).company) || {}).name || '' } : null; },
+  // Papers with end dates for the logged-in driver or owner-operator, for reminders on the phone.
+  papers: () => { const s = me();
+    if (s.role === 'DRIVER') { const d = S.drivers.find((x) => x.id === s.id); return paperList(d, d && S.trucks.find((t) => t.id === d.truck)); }
+    if (s.role === 'OWNER_OPERATOR') return myTrucks().flatMap((t) => paperList(null, t));
+    return []; } };
 // A demo view can open at once. A real account waits for the server, which says who is logged in.
 const savedReal = S.session && S.session.accountId ? S.session : null;
 if (S.session && ROLES[S.session.role] && !savedReal) enter(S.session);

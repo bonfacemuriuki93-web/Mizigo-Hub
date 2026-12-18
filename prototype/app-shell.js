@@ -84,6 +84,7 @@
     // Remove what this phone or browser kept for the account, then start again at the home screen.
     if (window.mzApp && window.mzApp.storeKey) store.set(window.mzApp.storeKey, null);
     store.set('mzFaceLock', null); store.set('mzPushAsked', null);
+    stopWatch(); loc.trip = null; remindOff(true).catch(() => {});
     const box = document.querySelector('#modalBox .mz-acct');
     if (box) box.innerHTML = '<h2>Your account is deleted</h2><p>Thank you for using MizigoHub. You can make a new account at any time.</p><button type="button" class="btn pri" data-mz="restart">OK</button>';
   }
@@ -158,6 +159,133 @@
     if (t) { try { await post('/api/device/remove', { token: t }); } catch (e) {} }
   }
 
+  // ---------- live location during a trip (company drivers) ----------
+  // While a trip is open, the driver's phone sends where the truck is to their company, about every 30 seconds
+  // when moving. Only the latest point is kept, and it is deleted when the trip ends. Nothing is sent outside a trip.
+  const loc = { trip: null, watch: null, timer: null, last: null, sentAt: 0, sentPos: null, err: '' };
+  const fmtTime = (ms) => new Date(ms).toLocaleTimeString('en-KE', { hour: '2-digit', minute: '2-digit' });
+  function metres(a, b) { const r = Math.PI / 180, x = (b.lng - a.lng) * r * Math.cos((a.lat + b.lat) * r / 2), y = (b.lat - a.lat) * r; return Math.sqrt(x * x + y * y) * 6371000; }
+  function paintLoc() {
+    const t = window.mzApp && window.mzApp.trip ? window.mzApp.trip() : null;
+    document.querySelectorAll('.mz-loc').forEach((el) => {
+      let h;
+      if (!real() || !window.mzApp || window.mzApp.role() !== 'DRIVER') h = '<p class="xs mute" style="margin:0">\uD83D\uDCCD In the MizigoHub app, a company driver\u2019s location is shared with their company while a trip is open.</p>';
+      else if (loc.err) h = '<p class="note warn small" style="margin:0">' + esc(loc.err) + '</p>';
+      else if (loc.trip) h = '<p class="note ok small" style="margin:0">\uD83D\uDCCD Your location is shared with ' + esc((t && t.company) || 'your company') + ' until this trip ends.' + (loc.sentAt ? ' Last sent ' + fmtTime(loc.sentAt) + '.' : ' Finding your position\u2026') + (native ? ' Keep MizigoHub open on the screen while you drive.' : '') + '</p>';
+      else h = '';
+      el.innerHTML = h;
+    });
+  }
+  async function sendLoc(force) {
+    const p = loc.last; if (!p || !loc.trip) return;
+    const now = Date.now();
+    if (!force && loc.sentPos && now - loc.sentAt < 30000 && metres(loc.sentPos, p) < 300) return;
+    loc.sentAt = now; loc.sentPos = p;
+    try { await post('/api/location', { trip: loc.trip, lat: p.lat, lng: p.lng, acc: p.acc, speed: p.speed, heading: p.heading }); loc.err = ''; }
+    catch (e) { loc.err = 'Your location couldn\u2019t be sent: ' + e.message; loc.sentAt = 0; }
+    paintLoc();
+  }
+  function gotPos(c) {
+    if (!c) return;
+    loc.last = { lat: c.latitude, lng: c.longitude, acc: c.accuracy, speed: c.speed, heading: c.heading };
+    loc.err = ''; sendLoc(false);
+  }
+  function locFailed(e) {
+    const denied = e && (e.code === 1 || /denied|permission/i.test(String(e.message || e)));
+    loc.err = denied ? (native ? 'Location is off for MizigoHub. Turn it on in Settings, then MizigoHub, then Location, so your company can follow this trip.' : 'Location is blocked in this browser. Allow it for this site so your company can follow this trip.') : 'We can\u2019t find your position right now. We\u2019ll keep trying.';
+    paintLoc();
+  }
+  async function startLoc(trip) {
+    stopWatch();
+    loc.trip = trip; loc.sentAt = 0; loc.sentPos = null; loc.err = '';
+    try {
+      if (native && P.Geolocation && P.Geolocation.watchPosition) {
+        loc.watch = { native: await P.Geolocation.watchPosition({ enableHighAccuracy: true, timeout: 20000, maximumAge: 10000 }, (pos, err) => (err ? locFailed(err) : gotPos(pos && pos.coords))) };
+      } else if (navigator.geolocation) {
+        loc.watch = { web: navigator.geolocation.watchPosition((pos) => gotPos(pos.coords), locFailed, { enableHighAccuracy: true, timeout: 20000, maximumAge: 10000 }) };
+      }
+    } catch (e) { locFailed(e); }
+    loc.timer = setInterval(() => sendLoc(true), 120000); // a fresh "last seen" while parked
+    paintLoc();
+  }
+  function stopWatch() {
+    if (loc.watch && loc.watch.native != null && P.Geolocation) { try { P.Geolocation.clearWatch({ id: loc.watch.native }); } catch (e) {} }
+    if (loc.watch && loc.watch.web != null) navigator.geolocation.clearWatch(loc.watch.web);
+    if (loc.timer) clearInterval(loc.timer);
+    loc.watch = null; loc.timer = null;
+  }
+  function stopLoc() {
+    const was = loc.trip;
+    stopWatch(); loc.trip = null; loc.last = null; loc.sentAt = 0; loc.err = '';
+    if (was) post('/api/location/stop', {}).catch(() => {});
+  }
+  function syncLoc() {
+    const t = real() && window.mzApp && window.mzApp.role() === 'DRIVER' && window.mzApp.trip ? window.mzApp.trip() : null;
+    if (!t) { if (loc.trip) stopLoc(); }
+    else if (loc.trip !== t.pass) startLoc(t.pass);
+    paintLoc();
+  }
+
+  // ---------- the company sees where its drivers are ----------
+  let liveTimer = null;
+  const mapsLink = (lat, lng) => (/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) ? 'https://maps.apple.com/?q=' + lat + ',' + lng : 'https://www.google.com/maps/search/?api=1&query=' + lat + ',' + lng);
+  async function paintLive() {
+    const box = $('mzLive');
+    if (!box) { if (liveTimer) { clearInterval(liveTimer); liveTimer = null; } return; }
+    if (!real() || !window.mzApp || window.mzApp.role() !== 'FLEET') { box.innerHTML = ''; return; }
+    let d;
+    try { const r = await fetch('/api/locations', { credentials: 'same-origin' }); d = await r.json(); if (!r.ok) throw new Error(d.error || ''); }
+    catch (e) { box.innerHTML = ''; return; }
+    const ago = (s) => { const m = Math.round((d.now - s) / 60); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : fmtTime(s * 1000); };
+    box.innerHTML = '<section class="card stack-s"><div class="row between"><h3>Drivers on a trip</h3><span class="xs mute">Updates every minute</span></div>' +
+      (d.drivers.length ? '<div class="list">' + d.drivers.map((x) => '<div class="item"><div class="main"><b>' + esc(x.name) + '</b><span class="small mute">Gate pass ' + esc(x.trip) + ' \u00b7 ' + (x.stale ? 'last seen ' : 'updated ') + ago(x.at) + (x.speed != null && !x.stale ? ' \u00b7 ' + Math.round(x.speed * 3.6) + ' km/h' : '') + '</span>' + (x.stale ? '<span class="xs">No update for a while: the phone may be off, out of signal, or MizigoHub is closed.</span>' : '') + '</div><div class="side"><a class="btn ghost sm" href="' + mapsLink(x.lat, x.lng) + '" target="_blank" rel="noopener">Open in Maps</a></div></div>').join('') + '</div>'
+        : '<p class="small mute">No driver is sharing a location right now. Drivers share it from the MizigoHub app while a trip is open.</p>') + '</section>';
+    if (!liveTimer) liveTimer = setInterval(paintLive, 60000);
+  }
+
+  // ---------- reminders on the phone before papers run out (apps only) ----------
+  const LN = P.LocalNotifications;
+  function remindIds() { try { return JSON.parse(store.get('mzRemindIds') || '[]'); } catch (e) { return []; } }
+  function hashId(s) { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h) % 2000000000 + 1; }
+  async function scheduleReminders() {
+    if (!LN || store.get('mzRemind') !== '1') return 0;
+    const old = remindIds();
+    if (old.length) { try { await LN.cancel({ notifications: old.map((id) => ({ id })) }); } catch (e) {} }
+    const papers = (window.mzApp && window.mzApp.papers ? window.mzApp.papers() : []) || [], out = [], now = Date.now();
+    papers.forEach((p) => [30, 7, 1].forEach((n) => {
+      const at = new Date(p.date + 'T09:00:00'); at.setDate(at.getDate() - n);
+      if (at.getTime() > now + 60000) out.push({ id: hashId(p.key + ':' + n), title: p.what + (n === 1 ? ' ends tomorrow' : ' ends in ' + n + ' days'), body: p.who + ': renew it before ' + new Date(p.date + 'T00:00:00').toLocaleDateString('en-KE', { day: 'numeric', month: 'short' }) + ' so the truck isn\u2019t blocked.', schedule: { at, allowWhileIdle: true }, extra: { tab: window.mzApp.role() === 'DRIVER' ? 'driver' : 'mytruck' } });
+    }));
+    if (out.length) await LN.schedule({ notifications: out.slice(0, 60) });
+    store.set('mzRemindIds', JSON.stringify(out.slice(0, 60).map((x) => x.id)));
+    return out.length;
+  }
+  async function remindOn() {
+    try {
+      const pr = await LN.requestPermissions();
+      if (pr.display !== 'granted') return say('Reminders are off. You can allow notifications for MizigoHub in your phone\u2019s Settings.');
+      store.set('mzRemind', '1');
+      const n = await scheduleReminders();
+      say(n ? 'Reminders set: 30, 7 and 1 day before each paper ends.' : 'Reminders are on. None are due yet.');
+    } catch (e) { say('We couldn\u2019t set reminders on this phone.'); }
+    paintRemind();
+  }
+  async function remindOff(quiet) {
+    store.set('mzRemind', null);
+    const old = remindIds(); if (old.length && LN) { try { await LN.cancel({ notifications: old.map((id) => ({ id })) }); } catch (e) {} }
+    store.set('mzRemindIds', null); paintRemind(); if (!quiet) say('Reminders are off on this phone.');
+  }
+  function paintRemind() {
+    document.querySelectorAll('.mz-remind').forEach((el) => {
+      if (!native || !LN) { el.innerHTML = ''; return; }
+      el.innerHTML = store.get('mzRemind') === '1'
+        ? '<div class="row between"><span class="xs">\u23F0 Reminders on: 30, 7 and 1 day before each paper ends.</span><button type="button" class="btn ghost sm" data-mz="remindoff">Turn off</button></div>'
+        : '<button type="button" class="btn ghost sm" data-mz="remindon">Remind me on this phone before papers end</button>';
+    });
+  }
+  if (LN) { try { LN.addListener('localNotificationActionPerformed', (a) => { const tab = a && a.notification && a.notification.extra && a.notification.extra.tab; if (tab && typeof window.go === 'function') window.go(tab); }); } catch (e) {} }
+  document.addEventListener('mz:render', () => { syncLoc(); paintLive(); paintRemind(); });
+
   // ---------- native location (apps only): the page's "use my location" asks the phone directly ----------
   if (native && P.Geolocation && navigator.geolocation) {
     const geo = P.Geolocation;
@@ -179,6 +307,8 @@
     if (a === 'pushyes') return pushYes();
     if (a === 'pushno') { store.set('mzPushAsked', '1'); const s = $('mzPushSheet'); if (s) s.remove(); return; }
     if (a === 'alerts') { store.set('mzPushAsked', null); if (typeof window.closeModal === 'function') window.closeModal(); return pushAfterLogin().then(() => say('To turn alerts off, open your phone’s Settings, then MizigoHub, then Notifications.')); }
+    if (a === 'remindon') return remindOn();
+    if (a === 'remindoff') return remindOff(false);
     if (a === 'unlock') return unlock();
     if (a === 'lockout') { locked = false; const l = $('mzLock'); if (l) l.hidden = true; store.set('mzFaceLock', null); if (typeof window.logout === 'function') window.logout(); return; }
     if (a === 'share') {
@@ -190,8 +320,8 @@
   // ---------- log in and log out ----------
   // Status bar text: light on the dark home screen, dark on the light app screens.
   const barText = (darkText) => { if (P.StatusBar) { try { P.StatusBar.setStyle({ style: darkText ? 'LIGHT' : 'DARK' }); } catch (e) {} } };
-  document.addEventListener('mz:enter', () => { syncAccountButton(); barText(true); pushAfterLogin(); });
-  document.addEventListener('mz:logout', () => { syncAccountButton(); barText(false); forgetDevice(); const s = $('mzPushSheet'); if (s) s.remove(); });
+  document.addEventListener('mz:enter', () => { syncAccountButton(); barText(true); pushAfterLogin(); syncLoc(); paintLive(); scheduleReminders().catch(() => {}); });
+  document.addEventListener('mz:logout', () => { syncAccountButton(); barText(false); forgetDevice(); stopLoc(); remindOff(true).catch(() => {}); const s = $('mzPushSheet'); if (s) s.remove(); });
 
   // ---------- app start ----------
   syncAccountButton();

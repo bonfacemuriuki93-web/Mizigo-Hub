@@ -23,13 +23,13 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSCameraUsageDescription</key>
-	<string>MizigoHub uses the camera to take photos of waybills, cargo at loading and signed delivery notes for your trips.</string>
+	<string>MizigoHub uses the camera for handover photos on your trips: number plates, seals, the cargo and signed delivery notes.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>MizigoHub lets you attach photos of waybills, delivery notes and truck documents from your photo library.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>MizigoHub can save trip photos, such as a signed delivery note, to your photo library.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>MizigoHub uses your location to fill in pickup points and, for drivers, to show a trip's progress to the shipper while the trip is running.</string>
+	<string>MizigoHub uses your location to fill in pickup points, give directions and, for company drivers, share where the truck is with your company while a trip is open.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>MizigoHub can use Face ID to unlock the app quickly, if you turn it on in Account.</string>
 	<key>UIBackgroundModes</key>
