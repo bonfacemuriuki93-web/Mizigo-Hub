@@ -302,7 +302,7 @@ const USD = 130; // KES per USD, approx., Nov 2026
 // Diesel for the drive back: every truck drives home after the drop-off, return load or not, so each fare adds the
 // diesel for the empty run (same working estimates as the app's quote: distance per litre when empty, by truck type).
 const EMPTY_KM_PER_L = { VAN1:11, PU15:10, PUC:10, CAN3:7, REF3:6, NQR5:6.5, FRR7:5.2, BOX10:4.5, FLT14:4, TW20:3.6, TIP15:4, OPN30:3.2, TIP30:3.1,
-  SKL:3.2, SKL20:3.3, FLB:3.2, TNK36:3.1, BOX40:3.2, CUR28:3.3, REF30:2.9, LOW60:2.5, BLK30:3.1, WAT20:3.4, LPG20:3.2, CAR8:3.3, LIV10:4.5 };
+  SKL:3.2, SKL20:3.3, FLB:3.2, TNK36:3.1, BOX40:3.2, CUR28:3.3, REF30:2.9, LOW60:2.5, BLK30:3.1, WAT20:3.6, LPG20:3.2, CAR8:3.3, LIV10:4.5, CAN3O:7.2, NQR5O:6.7, FRR7O:5.4, TIP7:5, REF7:4.8, WAT5:6.5, WAT10:4.8 };
 const returnFuel = (typeId, km) => Math.round(km / (EMPTY_KM_PER_L[typeId] || 3.2) * DIESEL / 100) * 100;
 // haul = market price for the trip there; km = distance driven back empty (Nairobi zone 1 rows use the 25 km zone limit).
 const RATECARD = [
@@ -360,6 +360,11 @@ const BODIES = {
   BULK: { cls:'cement bulker', txt:'Tank about 38 ft long, 30\u201340 CBM of cement, fly ash, lime or flour (about 25\u201330 t)' },
   LPG:  { cls:'LPG tanker', txt:'Tank 36\u201340 ft long, 45,000\u201350,000 litres, filled to about 85% (about 20 t of LPG)' },
   CARC: { cls:'car carrier', txt:'Two decks, about 15\u201317 m long: 6\u20138 saloon cars or about 4\u20136 SUVs and pickups. Loaded height must stay under 4.3 m' },
+  // Water bowsers (20 Dec 2026, Kenyan listings on Jiji: 10,000 L on 2-axle Mitsubishi FH / Isuzu FSR is the most common size,
+  // 5,000-7,000 L on Isuzu NKR / NPR / NQR; 20,000 L tanks on 10-wheelers are filled to about 16,000 L to stay within 26 t). Tank lengths are estimates.
+  WT5:  { cls:'5,000 L water tank', txt:'Tank about 10\u201312 ft long, 5,000 litres (5 t of water)' },
+  WT10: { cls:'10,000 L water tank', txt:'Tank about 16\u201318 ft long, 10,000 litres (10 t of water)' },
+  WT16: { cls:'10-wheeler water tank', txt:'Tank about 20\u201323 ft long, filled to about 16,000 litres (16 t of water). A 20,000 L tank full would weigh about 29 t with the truck, over the 26 t limit' },
   LIVE: { cls:'10 t livestock body', txt:'Cage body 20\u201324 \u00d7 8 ft (6\u20137.3 \u00d7 2.4 m), sides 6\u20137 ft high: about 12\u201318 cattle or 50\u201380 goats or sheep' }
 };
 const rng = (a, u) => (a[0] === a[1] ? a[0] : a[0] + '\u2013' + a[1]) + (u || '');
@@ -391,16 +396,23 @@ const TRUCK_TYPES = [
   { id:'VAN1', name:'1T Cargo van', group:'Vans and pickups', body:'VAN', capT:1, ratePerKm:55, minCharge:2500, dayRate:7000, use:'Parcels, e-commerce, documents, small stock' },
   { id:'PU15', name:'1.5T Pickup (open)', group:'Vans and pickups', body:'PU', open:true, capT:1.5, ratePerKm:70, minCharge:2000, dayRate:9300, use:'Hardware, cement bags, crates' },
   { id:'PUC', name:'1.5T Canopy pickup', group:'Vans and pickups', body:'PU', capT:1.5, ratePerKm:75, minCharge:2500, dayRate:9500, use:'Cartons, electronics, weather-sensitive goods' },
-  { id:'CAN3', name:'3T Canter (box)', group:'Rigid trucks, 2 axles (4x2)', wheels:'4x2', axles:2, body:'NQR', capT:3, ratePerKm:110, minCharge:5000, dayRate:16000, use:'Shop deliveries, furniture, FMCG' },
-  { id:'REF3', name:'3T Refrigerated truck', group:'Rigid trucks, 2 axles (4x2)', wheels:'4x2', axles:2, body:'NQR', capT:3, ratePerKm:140, minCharge:8000, dayRate:18000, use:'Dairy, meat, flowers, medicine' },
-  { id:'NQR5', name:'5T Isuzu NQR (box)', group:'Rigid trucks, 2 axles (4x2)', wheels:'4x2', axles:2, body:'NQR', capT:5, ratePerKm:125, minCharge:6000, dayRate:17400, use:'Distributor runs, FMCG, furniture' },
-  { id:'FRR7', name:'7T FRR / FSR truck', group:'Rigid trucks, 2 axles (4x2)', wheels:'4x2', axles:2, body:'FRR', capT:7, ratePerKm:185, minCharge:10000, dayRate:18000, use:'Bagged produce, beverages, wholesale stock' },
-  { id:'LIV10', name:'10T Livestock truck', group:'Rigid trucks, 2 axles (4x2)', wheels:'4x2', axles:2, body:'LIVE', capT:10, ratePerKm:190, minCharge:12000, dayRate:25000, use:'Cattle, goats, sheep to markets and abattoirs' },
-  { id:'BOX10', name:'10T Box truck', group:'Rigid trucks, 2 axles (4x2)', wheels:'4x2', axles:2, body:'FVR', capT:10, ratePerKm:200, minCharge:12000, dayRate:24000, use:'Wholesale stock, bagged grain, cartons' },
-  { id:'FLT14', name:'14T Flatbed / high-side', group:'Rigid trucks, 3 axles (10-wheelers)', wheels:'6x4', axles:3, body:'FLAT', open:true, capT:14, ratePerKm:220, minCharge:15000, dayRate:28000, use:'Steel, timber, machinery, building stuff' },
-  { id:'TIP15', name:'16.5T Ten-wheeler tipper (6x4)', group:'Rigid trucks, 3 axles (10-wheelers)', wheels:'6x4', axles:3, body:'TIP10', capT:16.5, minT:14.5, tare:[9.5, 11.5], gvw:26, ratePerKm:220, minCharge:10000, dayRate:30000, use:'Dump truck, e.g. Tata LPK 2518, Howo 6x4: sand, ballast, murram, quarry stones' },
-  { id:'TW20', name:'18T Ten-wheeler box / flatbed (6x4)', group:'Rigid trucks, 3 axles (10-wheelers)', wheels:'6x4', axles:3, body:'TW', open:'mixed', capT:18, minT:16.5, tare:[8, 9.5], gvw:26, ratePerKm:245, minCharge:20000, dayRate:36000, use:'Rigid 3-axle truck, e.g. Isuzu FVZ, Fuso FN, FAW JK6: bagged cement, produce, steel, timber' },
-  { id:'WAT20', name:'20,000L Water bowser', group:'Rigid trucks, 3 axles (10-wheelers)', wheels:'6x4', axles:3, body:'T10', capT:20, ratePerKm:190, minCharge:9000, dayRate:30000, use:'Water supply, construction sites, events' },
+  { id:'CAN3', name:'3T Canter (box)', group:'Rigid: closed box', wheels:'4x2', axles:2, body:'NQR', capT:3, ratePerKm:110, minCharge:5000, dayRate:16000, use:'Shop deliveries, furniture, FMCG' },
+  { id:'NQR5', name:'5T Isuzu NQR (box)', group:'Rigid: closed box', wheels:'4x2', axles:2, body:'NQR', capT:5, ratePerKm:125, minCharge:6000, dayRate:17400, use:'Distributor runs, FMCG, furniture' },
+  { id:'FRR7', name:'7T FRR / FSR box', group:'Rigid: closed box', wheels:'4x2', axles:2, body:'FRR', capT:7, ratePerKm:185, minCharge:10000, dayRate:18000, use:'Isuzu FRR / FSR, Hino 500 FC with a closed box: beverages, wholesale stock, cartons' },
+  { id:'BOX10', name:'10T Box truck', group:'Rigid: closed box', wheels:'4x2', axles:2, body:'FVR', capT:10, ratePerKm:200, minCharge:12000, dayRate:24000, use:'Wholesale stock, bagged grain, cartons' },
+{ id:'CAN3O', name:'3T Canter high-side (open)', group:'Rigid: open (high-side, dropside, flatbed)', wheels:'4x2', axles:2, body:'NQR', open:true, capT:3, ratePerKm:105, minCharge:4800, dayRate:15500, use:'Isuzu NKR / NPR, Fuso Canter, Hino 300 with a cage body: produce, hardware, building stuff' },
+{ id:'NQR5O', name:'5T NQR high-side (open)', group:'Rigid: open (high-side, dropside, flatbed)', wheels:'4x2', axles:2, body:'NQR', open:true, capT:5, ratePerKm:120, minCharge:5800, dayRate:17000, use:'Isuzu NQR, Howo H2 with a cage body: bagged cement, produce, crates' },
+{ id:'FRR7O', name:'7T FRR / FSR high-side (open)', group:'Rigid: open (high-side, dropside, flatbed)', wheels:'4x2', axles:2, body:'FRR', open:true, capT:7, ratePerKm:180, minCharge:9500, dayRate:18000, use:'Isuzu FRR / FSR, Hino 500 FC with a cage body: bagged produce, cement, beverages' },
+  { id:'FLT14', name:'14T Flatbed / high-side', group:'Rigid: open (high-side, dropside, flatbed)', wheels:'6x4', axles:3, body:'FLAT', open:true, capT:14, ratePerKm:220, minCharge:15000, dayRate:28000, use:'Steel, timber, machinery, building stuff' },
+  { id:'TW20', name:'18T Ten-wheeler box / flatbed (6x4)', group:'Rigid: open (high-side, dropside, flatbed)', wheels:'6x4', axles:3, body:'TW', open:'mixed', capT:18, minT:16.5, tare:[8, 9.5], gvw:26, ratePerKm:245, minCharge:20000, dayRate:36000, use:'Rigid 3-axle truck, e.g. Isuzu FVZ, Fuso FN, FAW JK6: bagged cement, produce, steel, timber' },
+  { id:'REF3', name:'3T Refrigerated truck', group:'Rigid: fridge', wheels:'4x2', axles:2, body:'NQR', capT:3, ratePerKm:140, minCharge:8000, dayRate:18000, use:'Dairy, meat, flowers, medicine' },
+{ id:'REF7', name:'5T Refrigerated truck (FRR / FSR)', group:'Rigid: fridge', wheels:'4x2', axles:2, body:'FRR', capT:5, ratePerKm:210, minCharge:12000, dayRate:24000, use:'Dairy, meat, fish, flowers and medicine on longer runs' },
+{ id:'TIP7', name:'7T Tipper (FRR / FSR, Hino 500)', group:'Rigid: tipper', wheels:'4x2', axles:2, body:'TIP7', capT:7, ratePerKm:170, minCharge:7000, dayRate:22000, use:'Small dump truck: sand, ballast, murram for homes and small sites' },
+  { id:'TIP15', name:'16.5T Ten-wheeler tipper (6x4)', group:'Rigid: tipper', wheels:'6x4', axles:3, body:'TIP10', capT:16.5, minT:14.5, tare:[9.5, 11.5], gvw:26, ratePerKm:220, minCharge:10000, dayRate:30000, use:'Dump truck, e.g. Tata LPK 2518, Howo 6x4: sand, ballast, murram, quarry stones' },
+{ id:'WAT5', name:'5,000L Water bowser', group:'Rigid: water bowser', wheels:'4x2', axles:2, body:'WT5', capT:5, ratePerKm:120, minCharge:3000, dayRate:18000, use:'Isuzu NKR / NPR / NQR tank: homes, estates and small sites' },
+{ id:'WAT10', name:'10,000L Water bowser', group:'Rigid: water bowser', wheels:'4x2', axles:2, body:'WT10', capT:10, ratePerKm:150, minCharge:4500, dayRate:25000, use:'Mitsubishi FH, Isuzu FSR / Forward (2 axles): estates, construction sites, events' },
+  { id:'WAT20', name:'16,000L Water bowser (10-wheeler)', group:'Rigid: water bowser', wheels:'6x4', axles:3, body:'WT16', capT:16, minT:15, tare:[10, 11], gvw:26, ratePerKm:190, minCharge:8000, dayRate:35000, use:'6x4 10-wheeler tank: big sites, roads, dust control. A 20,000 L tank goes out about 16,000 L full, within the 26 t limit' },
+  { id:'LIV10', name:'10T Livestock truck', group:'Rigid: livestock', wheels:'4x2', axles:2, body:'LIVE', capT:10, ratePerKm:190, minCharge:12000, dayRate:25000, use:'Cattle, goats, sheep to markets and abattoirs' },
   { id:'SKL20', name:'Skeleton trailer (20ft container only)', group:'Trailer: skeletal (containers)', trl:{ axles:2, tare:[4, 5.5] }, body:'C20', capT:28, ratePerKm:255, minCharge:28000, dayRate:41000, use:'Short skeleton chassis for one 20ft box. Cannot carry a 40ft' },
   { id:'SKL', name:'Skeleton trailer (20ft or 40ft container)', group:'Trailer: skeletal (containers)', trl:{ axles:3, tare:[5.5, 7] }, body:'C40', capT:30, ratePerKm:290, minCharge:32000, dayRate:46000, use:'Container chassis with twist-locks: one 40ft, or one or two 20ft' },
   { id:'FLB', name:'Flatbed trailer (20ft or 40ft container)', group:'Trailer: flatbed and high-sided', trl:{ axles:3, tare:[7, 8.5] }, body:'SEMI', open:true, capT:30, ratePerKm:295, minCharge:32000, dayRate:47000, use:'Flat deck with twist-locks: containers, or loose cargo like steel and machinery' },
@@ -452,7 +464,7 @@ function rigText(ty) {
   const ax = ty.trl.axles, big = rigLoad('DD', ty);
   if (ty.permit) return `Pulled by a high-power 6x4: ${rigGvw('DD', ty)} t gross on ${3 + ax} axles, cargo ${loadRng(big)}. Heavier machines need a KeNHA abnormal-load permit`;
   const small = rigLoad('S4', ty);
-  return `Prime mover 6x4 or 6x2: ${rigGvw('DD', ty)} t gross on ${3 + ax} axles, cargo ${loadRng(big)} \u00b7 4x2: ${rigGvw('S4', ty)} t on ${2 + ax} axles, cargo ${loadRng(small)}${ty.trl.note ? ' \u00b7 ' + ty.trl.note : ''}`;
+  return `Prime mover 6x4 or 6x2: ${rigGvw('DD', ty)} t gross on ${3 + ax} axles, cargo ${loadRng(big)} \u00b7 4x2: ${rigGvw('S4', ty)} t on ${2 + ax} axles, cargo ${loadRng(small)}${ty.trl.note ? ' \u00b7 ' + ty.trl.note : ''} \u00b7 less if the prime mover's rated towing weight (GCW) is lower`;
 }
 
 const SCENES = [
