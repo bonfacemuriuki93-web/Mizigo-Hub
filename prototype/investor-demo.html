@@ -452,7 +452,7 @@ function rigText(ty) {
   const ax = ty.trl.axles, big = rigLoad('DD', ty);
   if (ty.permit) return `Pulled by a high-power 6x4: ${rigGvw('DD', ty)} t gross on ${3 + ax} axles, cargo ${loadRng(big)}. Heavier machines need a KeNHA abnormal-load permit`;
   const small = rigLoad('S4', ty);
-  return `Prime mover 6x4 or 6x2: ${rigGvw('DD', ty)} t gross on ${3 + ax} axles, cargo ${loadRng(big)} \u00b7 4x2: ${rigGvw('S4', ty)} t on ${2 + ax} axles, cargo ${loadRng(small)}${ty.trl.note ? ' \u00b7 ' + ty.trl.note : ''}`;
+  return `Prime mover 6x4 or 6x2: ${rigGvw('DD', ty)} t gross on ${3 + ax} axles, cargo ${loadRng(big)} \u00b7 4x2: ${rigGvw('S4', ty)} t on ${2 + ax} axles, cargo ${loadRng(small)}${ty.trl.note ? ' \u00b7 ' + ty.trl.note : ''} \u00b7 less if the prime mover's rated towing weight (GCW) is lower`;
 }
 
 const SCENES = [

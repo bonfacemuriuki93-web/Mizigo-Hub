@@ -1035,6 +1035,17 @@ function rigLoad(pmKey, ty) {
   return [Math.min(ty.capT, h(g - pm.tare[1] - ty.trl.tare[1])), Math.min(ty.capT, h(g - pm.tare[0] - ty.trl.tare[0]))];
 }
 const loadRng = (l) => l[0] === l[1] ? 'up to ' + l[1] + ' t' : 'about ' + l[0] + '\u2013' + l[1] + ' t';
+// What one recorded rig may legally carry. Two limits hold and the lower wins: the road limit for its prime mover's wheels and
+// trailer axles (above), and the prime mover's own maker-rated gross combination weight (GCW or GCM: the most it may tow, truck +
+// trailer + cargo, from the maker's plate or spec sheet). From that, take the rig's empty weight (prime mover + trailer, from a
+// weighbridge ticket) or, when not recorded, the lightest typical rig. Capped at what the trailer is built for. Without a GCW the
+// road limit is used and the load is marked unconfirmed. A lowbed's permit raises the road limit, never the maker's rating.
+function rigCap(t, ty) {
+  const pm = PRIME_MOVERS[t.axle], g = rigGvw(t.axle, ty); if (!pm || !g) return ty.capT;
+  const gcw = Number(t.gcw) > 0 ? Number(t.gcw) : 0, empty = Number(t.tare) > 0 ? Number(t.tare) : pm.tare[0] + ty.trl.tare[0];
+  const lim = ty.permit ? (gcw || Infinity) : (gcw ? Math.min(g, gcw) : g);
+  return lim === Infinity ? ty.capT : Math.min(ty.capT, Math.max(0, Math.floor((lim - empty) * 2) / 2));
+}
 // Key facts for a truck card, shown as chips: the load it may carry, its wheels and its gross limit.
 function truckChips(ty) {
   const c = [ty.gvw ? `${ty.minT}\u2013${ty.capT} t legal load` : ty.permit ? `Up to ${ty.capT} t with a permit` : `Up to ${ty.capT} t`];
@@ -1057,7 +1068,7 @@ const BOOK_AXLES = [['ANY', 'Any'], ['DD', '6x4'], ['SD', '6x2'], ['S4', '4x2']]
 function rigNote(ty) {
   if (!ty.trl) return '';
   if (ty.permit) return `Without a permit about ${rigLoad('DD', ty)[1]} t of cargo; heavier machines need a KeNHA abnormal-load permit`;
-  return `With a 4x2 prime mover: ${rigGvw('S4', ty)} t gross, cargo ${loadRng(rigLoad('S4', ty))}${ty.trl.note ? ' \u00b7 ' + ty.trl.note : ''}`;
+  return `With a 4x2 prime mover: ${rigGvw('S4', ty)} t gross, cargo ${loadRng(rigLoad('S4', ty))}${ty.trl.note ? ' \u00b7 ' + ty.trl.note : ''}. Each rig is also held to its prime mover's rated towing weight (GCW) when that is lower`;
 }
 // Wheel setup line for a truck type: a rigid truck's own wheels and gross limit, or which prime movers may pull the trailer and how much.
 function rigText(ty) {
@@ -1067,9 +1078,29 @@ function rigText(ty) {
   const ax = ty.trl.axles, big = rigLoad('DD', ty);
   if (ty.permit) return `Pulled by a high-power 6x4: ${rigGvw('DD', ty)} t gross on ${3 + ax} axles, cargo ${loadRng(big)}. Heavier machines need a KeNHA abnormal-load permit`;
   const small = rigLoad('S4', ty);
-  return `Prime mover 6x4 or 6x2: ${rigGvw('DD', ty)} t gross on ${3 + ax} axles, cargo ${loadRng(big)} \u00b7 4x2: ${rigGvw('S4', ty)} t on ${2 + ax} axles, cargo ${loadRng(small)}${ty.trl.note ? ' \u00b7 ' + ty.trl.note : ''}`;
+  return `Prime mover 6x4 or 6x2: ${rigGvw('DD', ty)} t gross on ${3 + ax} axles, cargo ${loadRng(big)} \u00b7 4x2: ${rigGvw('S4', ty)} t on ${2 + ax} axles, cargo ${loadRng(small)}${ty.trl.note ? ' \u00b7 ' + ty.trl.note : ''} \u00b7 less if the prime mover's rated towing weight (GCW) is lower`;
 }
 const typeById = (id) => TRUCK_TYPES.find((t) => t.id === id);
+// Truck makes common in Kenya, for the make and model a transporter records for each truck (prime mover heads and rigid trucks).
+const TRUCK_MAKES = ['Mercedes-Benz', 'Scania', 'MAN', 'DAF', 'Volvo', 'Renault', 'Iveco', 'Sinotruk Howo', 'FAW', 'Shacman', 'Dongfeng', 'Foton', 'JAC',
+  'Isuzu', 'Mitsubishi Fuso', 'Hino', 'Toyota', 'Nissan / UD', 'Tata', 'Ashok Leyland'];
+const makeModel = (t) => [t && t.make, t && t.model].filter(Boolean).join(' ');
+// Make and model fields for the add-truck form (prefix 't') and the documents form (prefix 'd').
+function makeFields(p, t) {
+  const mk = (t && t.make) || '', known = TRUCK_MAKES.includes(mk), other = mk && !known;
+  return `<div class="field"><label for="${p}Make">Make</label><select id="${p}Make"><option value="">Choose the make</option>${TRUCK_MAKES.map((m) => `<option ${m === mk ? 'selected' : ''}>${esc(m)}</option>`).join('')}<option value="OTHER" ${other ? 'selected' : ''}>Other (type it)</option></select>
+    <input id="${p}MakeOther" placeholder="Other make, if not listed" maxlength="30" style="margin-top:6px" value="${esc(other ? mk : '')}"></div>
+    <div class="field"><label for="${p}Model">Model</label><input id="${p}Model" maxlength="40" placeholder="e.g. Actros 3340, Howo TX 440, FVZ 34" value="${esc((t && t.model) || '')}"><p class="xs mute" style="margin-top:4px">For a trailer rig, the prime mover (truck head).</p></div>`;
+}
+// Read the make and model fields; returns an error message or '' and sets t.make / t.model.
+function readMake(p, t) {
+  const g = (id) => ((document.getElementById(id) || {}).value || '').trim();
+  const sel = g(p + 'Make'), make = sel === 'OTHER' ? g(p + 'MakeOther') : sel, model = g(p + 'Model');
+  if (sel === 'OTHER' && !make) return 'Type the truck make, or choose one from the list.';
+  if (make) t.make = make.slice(0, 30); else delete t.make;
+  if (model) t.model = model.slice(0, 40); else delete t.model;
+  return '';
+}
 // Truck type choices for a select, grouped like Kenyan rigs: vans, rigid trucks by axles, then prime mover + trailer by trailer type.
 const typeOptions = (sel) => [...new Set(TRUCK_TYPES.map((t) => t.group))].map((g) => `<optgroup label="${esc(g)}">${TRUCK_TYPES.filter((t) => t.group === g).map((t) => `<option value="${t.id}" ${t.id === sel ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</optgroup>`).join('');
 
@@ -1145,7 +1176,7 @@ const tooBig = (ty, cbm, kind) => volumeNote(ty, cbm, kind).includes('note bad')
 // Heavy tippers are built to hold 20-25 t, but loading past 26 t gross brings KeNHA overload fines, so the app never offers it.
 const AXLE_LIMITS = { front: 8, rear: 18, gvw: 26 };
 // The most this truck may legally carry: its own empty weight when known, otherwise the type's limit.
-const legalCap = (t) => { const ty = typeById(t.type); if (ty.trl && !ty.permit && PRIME_MOVERS[t.axle]) return rigLoad(t.axle, ty)[1]; return ty.gvw && Number(t.tare) > 0 ? Math.min(ty.capT, Math.floor((ty.gvw - Number(t.tare)) * 10) / 10) : ty.capT; };
+const legalCap = (t) => { const ty = typeById(t.type); if (ty.trl && PRIME_MOVERS[t.axle]) return rigCap(t, ty); return ty.gvw && Number(t.tare) > 0 ? Math.min(ty.capT, Math.floor((ty.gvw - Number(t.tare)) * 10) / 10) : ty.capT; };
 const capText = (ty) => ty.gvw ? `Legal load ${ty.minT}–${ty.capT} t (26 t gross limit)` : `Carries up to ${ty.capT} t`;
 // A note on the weight for a 26 t gross type: 'bad' when over the legal load, 'warn' when it is legal only on a lighter truck.
 function weightNote(ty, tons) {
@@ -1277,27 +1308,27 @@ function seedBase() {
       { id:'CO-ELD', name:'Eldoret Highland Haulage Ltd', manager:'Kipchirchir Koech', phone:'+254 711 225 706', email:'fleet@highlandhaulage.co.ke', base:'C-Uasin Gishu', kra:'P052098713C', brs:'PVT-ELD5P9WZ', mgrId:'20671394', mgrRole:'Director (BRS)', payout: { method:'M-Pesa Paybill 522522', acct:'Acc ••••6140' } }
     ],
     trucks: [
-      { id:'TK1', axle:'DD', kpa:true, reg:'KDN 305X', type:'SKL', owner:'CO-MCL', licence:'DUAL', loc:'T-Mombasa Port (Kilindini)', status:'AVAILABLE', docs: allDocs(120, { c28: d(200), comesa: d(150), tlogbook: 'ZF 2231', kpa: d(150) }) },
-      { id:'TK2', reg:'KDL 912M', type:'BOX10', owner:'CO-RVH', licence:'LOCAL', loc:'C-Nakuru', status:'AVAILABLE', docs: allDocs(60) },
-      { id:'TK3', axle:'SD', reg:'KDP 718B', type:'OPN30', owner:'CO-RVH', licence:'LOCAL', loc:'C-Uasin Gishu', status:'AVAILABLE', docs: allDocs(18, { tlogbook: 'ZF 7752' }) },
-      { id:'TK4', axle:'DD', reg:'KDM 912K', type:'TNK36', owner:'CO-MCL', licence:'DUAL', loc:'C-Mombasa', status:'AVAILABLE', docs: allDocs(90, { c28: d(300), comesa: d(210), epra: d(140), nema: d(11), tlogbook: 'ZE 8817' }), rec: { joint: 'Stanbic Bank Kenya Ltd' }, trec: { joint: 'Stanbic Bank Kenya Ltd' } },
-      { id:'TK5', reg:'KDR 609M', type:'FLT14', owner:'CO-SBT', licence:'LOCAL', loc:'C-Machakos', status:'AVAILABLE', docs: { logbook: 'LB-481090', ntsa: d(80), ins: d(120) } },
-      { id:'TK6', axle:'SS', kpa:true, reg:'KDS 194P', type:'FLB', owner:'CO-SBT', licence:'TRANSIT', loc:'T-Nairobi ICD (Embakasi)', status:'AVAILABLE', docs: allDocs(70, { c28: d(-4), comesa: d(100), tlogbook: 'ZD 1094', kpa: d(60) }), trec: { name: 'Coast Trailer Leasing Ltd', kra: 'P051002876B' } },
-      { id:'TK7', reg:'KDL 884W', type:'CAN3', owner:'IND', ownerId:'OO2', ownerName:'Joseph Otieno', licence:'LOCAL', loc:'C-Kisumu', status:'AVAILABLE', docs: allDocs(150, { gc: d(240) }) },
-      { id:'TK8', reg:'KCZ 441T', type:'TIP15', tare:10.4, owner:'CO-SBT', licence:'LOCAL', loc:'C-Machakos', status:'AVAILABLE', docs: allDocs(45), rec: { name: 'Joseph Kiprotich Rotich', kra: 'A006771243P' } },
-      { id:'TK9', reg:'KDQ 207A', type:'PU15', owner:'IND', ownerId:'OO1', ownerName:'Mary Wambui', licence:'LOCAL', loc:'C-Nairobi', status:'AVAILABLE', docs: allDocs(200, { gc: d(90) }) },
-      { id:'TK10', reg:'KDT 552C', type:'REF3', owner:'CO-RVH', licence:'LOCAL', loc:'C-Nairobi', status:'AVAILABLE', docs: allDocs(30) },
-      { id:'TK11', axle:'DD', kpa:true, reg:'KDJ 330H', type:'SKL', owner:'CO-MCL', licence:'TRANSIT', loc:'T-Mombasa Port (Kilindini)', status:'ON_TRIP', docs: allDocs(110, { c28: d(180), comesa: d(160), tlogbook: 'ZG 4410', kpa: d(90) }) },
-      { id:'TK12', reg:'KDU 118E', type:'BOX10', owner:'IND', ownerId:'OO2', ownerName:'Joseph Otieno', licence:'LOCAL', loc:'C-Nairobi', status:'AVAILABLE', docs: allDocs(95, { gc: d(240) }) },
-      { id:'TK14', axle:'SD', kpa:true, reg:'KDW 271F', type:'SKL20', owner:'CO-MCL', licence:'LOCAL', loc:'T-Mombasa Port (Kilindini)', status:'AVAILABLE', docs: allDocs(130, { tlogbook: 'ZE 5528', kpa: d(110) }) },
-      { id:'TK13', reg:'KDV 640L', type:'TIP15', tare:11.5, owner:'CO-RVH', licence:'LOCAL', loc:'C-Nakuru', status:'AVAILABLE', docs: { logbook: 'LB-482377', ntsa: d(-6), ins: d(150) } }
-      ,{ id:'TK15', axle:'SD', reg:'KDK 218R', type:'OPN30', owner:'CO-LBF', licence:'LOCAL', loc:'C-Kisumu', status:'AVAILABLE', docs: allDocs(140, { tlogbook: 'ZG 6120' }) },
+      { id:'TK1', make:'Mercedes-Benz', model:'Actros 3340', axle:'DD', kpa:true, reg:'KDN 305X', type:'SKL', owner:'CO-MCL', licence:'DUAL', loc:'T-Mombasa Port (Kilindini)', status:'AVAILABLE', docs: allDocs(120, { c28: d(200), comesa: d(150), tlogbook: 'ZF 2231', kpa: d(150) }) },
+      { id:'TK2', make:'Isuzu', model:'FVR 34', reg:'KDL 912M', type:'BOX10', owner:'CO-RVH', licence:'LOCAL', loc:'C-Nakuru', status:'AVAILABLE', docs: allDocs(60) },
+      { id:'TK3', make:'Scania', model:'R 420 6x2', axle:'SD', reg:'KDP 718B', type:'OPN30', owner:'CO-RVH', licence:'LOCAL', loc:'C-Uasin Gishu', status:'AVAILABLE', docs: allDocs(18, { tlogbook: 'ZF 7752' }) },
+      { id:'TK4', make:'Sinotruk Howo', model:'TX 440', axle:'DD', reg:'KDM 912K', type:'TNK36', owner:'CO-MCL', licence:'DUAL', loc:'C-Mombasa', status:'AVAILABLE', docs: allDocs(90, { c28: d(300), comesa: d(210), epra: d(140), nema: d(11), tlogbook: 'ZE 8817' }), rec: { joint: 'Stanbic Bank Kenya Ltd' }, trec: { joint: 'Stanbic Bank Kenya Ltd' } },
+      { id:'TK5', make:'Isuzu', model:'FVZ 34', reg:'KDR 609M', type:'FLT14', owner:'CO-SBT', licence:'LOCAL', loc:'C-Machakos', status:'AVAILABLE', docs: { logbook: 'LB-481090', ntsa: d(80), ins: d(120) } },
+      { id:'TK6', make:'FAW', model:'JH6 460', axle:'SS', kpa:true, reg:'KDS 194P', type:'FLB', owner:'CO-SBT', licence:'TRANSIT', loc:'T-Nairobi ICD (Embakasi)', status:'AVAILABLE', docs: allDocs(70, { c28: d(-4), comesa: d(100), tlogbook: 'ZD 1094', kpa: d(60) }), trec: { name: 'Coast Trailer Leasing Ltd', kra: 'P051002876B' } },
+      { id:'TK7', make:'Mitsubishi Fuso', model:'Canter FE', reg:'KDL 884W', type:'CAN3', owner:'IND', ownerId:'OO2', ownerName:'Joseph Otieno', licence:'LOCAL', loc:'C-Kisumu', status:'AVAILABLE', docs: allDocs(150, { gc: d(240) }) },
+      { id:'TK8', make:'Tata', model:'LPK 2518', reg:'KCZ 441T', type:'TIP15', tare:10.4, owner:'CO-SBT', licence:'LOCAL', loc:'C-Machakos', status:'AVAILABLE', docs: allDocs(45), rec: { name: 'Joseph Kiprotich Rotich', kra: 'A006771243P' } },
+      { id:'TK9', make:'Toyota', model:'Hilux', reg:'KDQ 207A', type:'PU15', owner:'IND', ownerId:'OO1', ownerName:'Mary Wambui', licence:'LOCAL', loc:'C-Nairobi', status:'AVAILABLE', docs: allDocs(200, { gc: d(90) }) },
+      { id:'TK10', make:'Isuzu', model:'NQR 71', reg:'KDT 552C', type:'REF3', owner:'CO-RVH', licence:'LOCAL', loc:'C-Nairobi', status:'AVAILABLE', docs: allDocs(30) },
+      { id:'TK11', make:'Shacman', model:'X3000', axle:'DD', kpa:true, reg:'KDJ 330H', type:'SKL', owner:'CO-MCL', licence:'TRANSIT', loc:'T-Mombasa Port (Kilindini)', status:'ON_TRIP', docs: allDocs(110, { c28: d(180), comesa: d(160), tlogbook: 'ZG 4410', kpa: d(90) }) },
+      { id:'TK12', make:'Hino', model:'500 FG', reg:'KDU 118E', type:'BOX10', owner:'IND', ownerId:'OO2', ownerName:'Joseph Otieno', licence:'LOCAL', loc:'C-Nairobi', status:'AVAILABLE', docs: allDocs(95, { gc: d(240) }) },
+      { id:'TK14', make:'DAF', model:'XF 105', axle:'SD', kpa:true, reg:'KDW 271F', type:'SKL20', owner:'CO-MCL', licence:'LOCAL', loc:'T-Mombasa Port (Kilindini)', status:'AVAILABLE', docs: allDocs(130, { tlogbook: 'ZE 5528', kpa: d(110) }) },
+      { id:'TK13', make:'Sinotruk Howo', model:'371 tipper', reg:'KDV 640L', type:'TIP15', tare:11.5, owner:'CO-RVH', licence:'LOCAL', loc:'C-Nakuru', status:'AVAILABLE', docs: { logbook: 'LB-482377', ntsa: d(-6), ins: d(150) } }
+      ,{ id:'TK15', make:'MAN', model:'TGX 26.440', axle:'SD', reg:'KDK 218R', type:'OPN30', owner:'CO-LBF', licence:'LOCAL', loc:'C-Kisumu', status:'AVAILABLE', docs: allDocs(140, { tlogbook: 'ZG 6120' }) },
       { id:'TK16', reg:'KDL 740S', type:'BOX10', owner:'CO-LBF', licence:'LOCAL', loc:'C-Kisumu', status:'AVAILABLE', docs: allDocs(75) },
       { id:'TK17', reg:'KDN 163G', type:'REF3', owner:'CO-LBF', licence:'LOCAL', loc:'C-Busia', status:'AVAILABLE', docs: allDocs(55) },
       { id:'TK18', reg:'KDM 477V', type:'CAN3', owner:'CO-NMM', licence:'LOCAL', loc:'C-Nairobi', status:'AVAILABLE', docs: allDocs(100) },
       { id:'TK19', reg:'KDP 305J', type:'NQR5', owner:'CO-NMM', licence:'LOCAL', loc:'C-Kiambu', status:'AVAILABLE', docs: allDocs(65) },
       { id:'TK20', reg:'KDR 884D', type:'FLT14', owner:'CO-NMM', licence:'LOCAL', loc:'C-Nairobi', status:'AVAILABLE', docs: allDocs(120) },
-      { id:'TK21', axle:'SD', reg:'KDL 590P', type:'OPN30', owner:'CO-ELD', licence:'LOCAL', loc:'C-Uasin Gishu', status:'AVAILABLE', docs: allDocs(85, { tlogbook: 'ZH 2043' }) },
+      { id:'TK21', make:'Mercedes-Benz', model:'Actros 2644', axle:'SD', reg:'KDL 590P', type:'OPN30', owner:'CO-ELD', licence:'LOCAL', loc:'C-Uasin Gishu', status:'AVAILABLE', docs: allDocs(85, { tlogbook: 'ZH 2043' }) },
       { id:'TK22', reg:'KDS 266B', type:'TIP15', tare:9.6, owner:'CO-ELD', licence:'LOCAL', loc:'C-Uasin Gishu', status:'AVAILABLE', docs: allDocs(50) },
       { id:'TK23', reg:'KDT 913N', type:'FRR7', owner:'CO-ELD', licence:'LOCAL', loc:'C-Nakuru', status:'AVAILABLE', docs: allDocs(70) },
       { id:'TK24', reg:'KDU 702M', type:'BOX10', owner:'IND', ownerId:'OO3', ownerName:'Peter Kipkemboi', licence:'LOCAL', loc:'C-Uasin Gishu', status:'AVAILABLE', docs: allDocs(160, { gc: d(260) }) },
@@ -2320,7 +2351,7 @@ function swapCandidates(bd) {
     if (needsDriver(x)) why.push('no vetted driver paired');
     if (mode === 'TRANSIT' && !(c.lic === 'TRANSIT' || c.lic === 'DUAL')) why.push('no KRA transit goods licence (C28)');
     if (t.axle === 'DD' && x.axle !== 'DD') why.push('load needs a double-diff prime mover');
-    { const l = rigLoad(x.axle, typeById(t.type)); if (l && !typeById(t.type).permit && Number(sp.tons) > l[1]) why.push(`a ${PRIME_MOVERS[x.axle].wheels} may legally pull only about ${l[1]} t on this trailer`); }
+    { const tt = typeById(t.type), l = PRIME_MOVERS[x.axle] && tt.trl ? rigCap({ axle: x.axle, gcw: x.gcw }, tt) : null; if (l != null && Number(sp.tons) > l) why.push(`this ${PRIME_MOVERS[x.axle].wheels}${x.gcw ? ' (rated ' + x.gcw + ' t GCW)' : ''} may legally pull only about ${l} t on this trailer`); }
     if (usesKpa(sp.to, sp.cont && sp.cont.depot) && !kpaOk(x)) why.push('no valid KPA port pass for the drop-off');
     const same = truckAccount(x).kra && truckAccount(x).kra === truckAccount(t).kra;
     return { x, why, same, d: km(x.loc, at) };
@@ -2331,7 +2362,7 @@ function swapModal(bdId) {
   const transit = isTransitPlace(sp.from) || isTransitPlace(sp.to), trl = (t.docs || {}).tlogbook, list = swapCandidates(bd);
   modal(`<form id="swapForm" data-id="${bd.id}" class="stack-m"><div class="row between"><h2>Swap the prime mover</h2><button type="button" class="btn ghost sm" data-act="close">\u2715</button></div>
     <p class="small">Trailer <span class="plate">${esc(trl || '')}</span> stays loaded. A different prime mover hitches it and finishes gate pass <b class="mono">${esc(sp.pass)}</b>. <span class="plate">${esc(t.reg)}</span> stays behind for repair.</p>
-    <div class="field"><label for="swPm">Replacement prime mover (nearest first)</label><select id="swPm">${list.map((c) => `<option value="${c.x.id}" ${c.why.length ? 'disabled' : ''}>${esc(c.x.reg)} \u00b7 ${esc(truckOwnerName(c.x))} \u00b7 ${c.d} km away \u00b7 ${esc(AXLES[c.x.axle] || 'axle not set')}${c.why.length ? ' \u2014 ' + esc(c.why.join('; ')) : c.same ? ' \u2014 same owner \u2713' : ' \u2014 other owner: hire letter needed'}</option>`).join('') || '<option value="">No prime mover is free</option>'}</select></div>
+    <div class="field"><label for="swPm">Replacement prime mover (nearest first)</label><select id="swPm">${list.map((c) => `<option value="${c.x.id}" ${c.why.length ? 'disabled' : ''}>${esc(c.x.reg)}${makeModel(c.x) ? ' ' + esc(makeModel(c.x)) : ''} \u00b7 ${esc(truckOwnerName(c.x))} \u00b7 ${c.d} km away \u00b7 ${esc(AXLES[c.x.axle] || 'axle not set')}${c.why.length ? ' \u2014 ' + esc(c.why.join('; ')) : c.same ? ' \u2014 same owner \u2713' : ' \u2014 other owner: hire letter needed'}</option>`).join('') || '<option value="">No prime mover is free</option>'}</select></div>
     <div class="field"><label for="swWhy">Why the truck can\u2019t continue</label><select id="swWhy">${ALLOWED_SWAP_WHY.map((x) => `<option>${esc(x)}</option>`).join('')}</select></div>
     <label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" id="swHire" style="width:20px;min-height:20px;margin-top:2px"> <span class="small">If the replacement belongs to another owner: their hire or authority letter is attached, and its goods-in-transit cover includes this load</span></label>
     <div class="note ${transit ? 'warn' : 'info'} small" style="display:grid;gap:4px"><b>${transit ? 'Transit cargo: customs must approve the swap first' : 'Local cargo'}</b>${transit ? `<span>1. Report the breakdown to the nearest KRA customs office (near ${esc(bd.near)}). MizigoHub files the report with the gate pass and container details.</span><span>2. A customs officer comes to the truck and checks the cargo. KRA handles the seals and tracking.</span><span>3. The officer records the change. KRA then tells the border and destination offices.</span><span>Until the officer records it, the trailer must not move.</span>` : `<span>The driver photographs the trailer coupling before and after the swap. The shipper is told, and the gate pass shows the new prime mover with the same trailer.</span>`}</div>
@@ -2396,7 +2427,7 @@ function placeOptions(list, sel) {
 function truckCard(t, extra) {
   const ty = typeById(t.type), drv = driverOf(t), c = compliance(t);
   return `<div class="item"><div class="main">
-      <div class="row">${plates(t)}<b>${esc(ty.name)}</b>${statusPill(t)}${ty.gvw ? pill(t.tare ? 'info' : 'warn', t.tare ? 'Legal load ' + legalCap(t) + ' t' : 'Empty weight not set') : ''}${pill('info', LIC[c.lic])}${hasTrailer(t) ? pill(t.axle ? 'info' : 'warn', t.axle ? AXLES[t.axle] : 'Axle setup not set') : ''}</div>
+      <div class="row">${plates(t)}<b>${esc(ty.name)}</b>${makeModel(t) ? `<span class="small mute">${esc(makeModel(t))}</span>` : ''}${statusPill(t)}${ty.gvw ? pill(t.tare ? 'info' : 'warn', t.tare ? 'Legal load ' + legalCap(t) + ' t' : 'Empty weight not set') : ''}${pill('info', LIC[c.lic])}${hasTrailer(t) ? pill(t.axle ? 'info' : 'warn', t.axle ? AXLES[t.axle] : 'Axle setup not set') : ''}${hasTrailer(t) && t.axle ? pill(t.gcw ? 'info' : 'warn', 'Legal load ' + legalCap(t) + ' t' + (t.gcw ? '' : ' \u00b7 GCW not confirmed')) : ''}</div>
       <span class="small mute">${esc(truckOwnerName(t))} · at ${esc(pname(t.loc))} · ${t.owner === 'IND' ? 'Owner drives' : drv ? 'Driver: ' + esc(drv.name) : 'No driver assigned'}</span>
       ${c.note ? `<span class="small" style="color:var(--warn)">${esc(c.note)}</span>` : ''}
       ${c.blocked && c.reasons.length ? `<span class="small" style="color:var(--bad)">Can't be booked: ${esc(c.reasons.join(', '))}</span>` : ''}
@@ -2457,7 +2488,7 @@ function primeMoverModal(id) {
   if (busy(t)) return toast(t.reg + ' has a booking. Change its truck after the trip, or use the breakdown swap if it has broken down.');
   const trl = (t.docs || {}).tlogbook || 'no trailer';
   const pool = myTrucks().filter((x) => x.id !== t.id && hasTrailer(x));
-  const opt = (x) => { const why = busy(x) ? 'has a booking' : x.status !== 'AVAILABLE' ? 'not available' : ''; return `<option value="${x.id}" ${why ? 'disabled' : ''}>${esc(x.reg)} \u00b7 ${esc(AXLES[x.axle] || 'axle not set')} \u00b7 now pulls ${esc((x.docs || {}).tlogbook || 'no trailer')}${why ? ' \u2014 ' + why : ''}</option>`; };
+  const opt = (x) => { const why = busy(x) ? 'has a booking' : x.status !== 'AVAILABLE' ? 'not available' : ''; return `<option value="${x.id}" ${why ? 'disabled' : ''}>${esc(x.reg)}${makeModel(x) ? ' ' + esc(makeModel(x)) : ''} \u00b7 ${esc(AXLES[x.axle] || 'axle not set')} \u00b7 now pulls ${esc((x.docs || {}).tlogbook || 'no trailer')}${why ? ' \u2014 ' + why : ''}</option>`; };
   modal(`<form id="pmForm" data-id="${t.id}" class="stack-m"><div class="row between"><h2>Change prime mover for trailer <span class="plate">${esc(trl)}</span></h2><button type="button" class="btn ghost sm" data-act="close">\u2715</button></div>
     <p class="small">Now pulled by <span class="plate">${esc(t.reg)}</span>. Pick the prime mover that will pull it instead. The two trucks swap trailers, and each keeps its own driver.</p>
     <div class="grid2"><div class="field"><label for="pmNew">New prime mover</label><select id="pmNew">${pool.map(opt).join('') || '<option value="">No other prime mover</option>'}</select></div>
@@ -2672,7 +2703,7 @@ function updateBook() {
   const finder = `<div class="tfind"><b>${top.length ? 'Or find another truck' : 'Find a truck'}</b>
     <div class="tfrow"><span class="tfl">Kind of truck</span><div class="seg" role="group" aria-label="Kind of truck">${TRUCK_KINDS.map(([v, l]) => fb('kind', v, l, f.kind === v)).join('')}</div></div>
     <div class="tfrow"><span class="tfl">Body</span><div class="tbodies" role="group" aria-label="Body">${TRUCK_BODIES.map(([v, l]) => fb('body', v, l, f.body === v)).join('')}</div></div>
-    ${showAx ? `<div class="tfrow"><span class="tfl">Prime mover wheels (trailer rigs)</span><div class="seg" role="group" aria-label="Prime mover wheels">${BOOK_AXLES.map(([v, l]) => fb('axle', v, l, f.axle === v)).join('')}</div><span class="xs mute">6x4 drives both rear axles: best for heavy loads, hills, quarries and building sites. 6x2 has one driven axle and a lift axle, for highway runs. 4x2 is lighter and may legally pull less (about 23\u201329 t of cargo on a 3-axle trailer).</span></div>` : ''}
+    ${showAx ? `<div class="tfrow"><span class="tfl">Prime mover wheels (trailer rigs)</span><div class="seg" role="group" aria-label="Prime mover wheels">${BOOK_AXLES.map(([v, l]) => fb('axle', v, l, f.axle === v)).join('')}</div><span class="xs mute">6x4 drives both rear axles: best for heavy loads, hills, quarries and building sites. 6x2 has one driven axle and a lift axle, for highway runs. 4x2 is lighter and may legally pull less (about 23\u201329 t of cargo on a 3-axle trailer). Each rig is also held to its prime mover's rated towing weight (GCW).</span></div>` : ''}
     <label class="tfit"><input type="checkbox" data-bf="fit" ${f.fit ? 'checked' : ''}> Only trucks that can carry ${esc(b.tons)} t${Number(b.cbm) > 0 ? ' and ' + esc(b.cbm) + ' CBM' : ''}</label></div>`;
   document.getElementById('bTrucks').innerHTML = top.map(card).join('') + finder +
     (!match.length ? '<p class="note warn small tres">No other truck type matches. Choose another kind or body, or untick the weight box.</p>'
@@ -2698,7 +2729,7 @@ function updateQuoteCard() {
     <p class="small" style="color:#CBD5E1">${esc(q.type.name)} · ${esc(pname(b.from))} → ${esc(pname(b.to))}</p>
     <div class="lines">${q.lines.map(([l, v]) => `<div><span>${esc(l)}</span><span>${v < 0 ? '−' : ''}${kes(Math.abs(v))}</span></div>`).join('')}<div class="tot"><span>Total into escrow</span><span>${kes(q.total)}</span></div></div>
     <div class="lines small" style="color:#CBD5E1"><div><span>Truck gets at loading (70%)</span><span>${kes(q.advance)}</span></div><div><span>${retC ? 'Truck gets after empty is returned (30%)' : 'Truck gets on delivery (30%)'}</span><span>${kes(q.balance)}</span></div><div><span>MizigoHub fee (8%)</span><span>${kes(q.platform)}</span></div></div>
-    ${av && !q.over ? (() => { const t = av.t, d = driverOf(t), o = operatorOf(t), trl = hasTrailer(t) && (t.docs || {}).tlogbook, who = d || o; return `<div class="note info small" style="display:grid;gap:4px;color:var(--ink)"><b>Truck that will come</b><span>${plates(t)} \u00b7 ${esc(truckOwnerName(t))}</span><span>${d ? 'Driver ' + esc(d.name) : 'Owner drives: ' + esc(o ? o.name : truckOwnerName(t))} \u00b7 ID ${esc(maskId(who && who.idNo))} ${who && idOk(who, d ? 'driver' : 'owner') ? '\u2713 ID checked' : ''}</span>${trl ? `<span class="xs">Trailer ${esc(trl)} is registered to ${esc(t.reg)} in MizigoHub by ${t.owner === 'IND' ? 'the owner' : 'the fleet manager'}. You check both plates and the driver again at loading.</span>` : ''}</div>`; })() : ''}
+    ${av && !q.over ? (() => { const t = av.t, d = driverOf(t), o = operatorOf(t), trl = hasTrailer(t) && (t.docs || {}).tlogbook, who = d || o; return `<div class="note info small" style="display:grid;gap:4px;color:var(--ink)"><b>Truck that will come</b><span>${plates(t)}${makeModel(t) ? ' \u00b7 ' + esc(makeModel(t)) : ''} \u00b7 ${esc(truckOwnerName(t))}</span>${hasTrailer(t) && t.axle ? `<span class="xs">${esc(PRIME_MOVERS[t.axle].wheels)} prime mover \u00b7 legal load ${legalCap(t)} t${t.gcw ? ' (within its rated ' + t.gcw + ' t GCW)' : ', towing rating not yet confirmed'}</span>` : ''}<span>${d ? 'Driver ' + esc(d.name) : 'Owner drives: ' + esc(o ? o.name : truckOwnerName(t))} \u00b7 ID ${esc(maskId(who && who.idNo))} ${who && idOk(who, d ? 'driver' : 'owner') ? '\u2713 ID checked' : ''}</span>${trl ? `<span class="xs">Trailer ${esc(trl)} is registered to ${esc(t.reg)} in MizigoHub by ${t.owner === 'IND' ? 'the owner' : 'the fleet manager'}. You check both plates and the driver again at loading.</span>` : ''}</div>`; })() : ''}
     ${weightNote(q.type, b.tons)}${q.over ? '' : volumeNote(q.type, b.cbm, b.kind)}
     ${!av ? (usesKpa(b.from, b.to) && availableNear(b.type, b.from, b.mode, false, bSize())[0] ? '<p class="note warn small">This trip enters a KPA port or ICD, and no free truck of this type has a valid KPA truck and driver port pass right now. Post your cargo so pass-holding trucks can offer.</p>' : '<p class="note warn small">No verified truck of this type is free for this route. Try another truck type, or post your cargo so truck owners can offer.</p>') : av.dist > 80 ? `<p class="note warn small">Nearest free truck is ${av.dist} km from pickup; positioning is included above.</p>` : `<p class="small" style="color:#6EE7B7">Verified truck ready ${av.dist} km from pickup.</p>`}
     <div class="paydk">${payHtml('bPay', b.pay || 'MPESA', s.role === 'SHIPPER' ? s.id : null)}${b.pay === 'CREDIT' ? `<p class="xs" style="color:#CBD5E1;margin-top:-6px">Pay later: nothing leaves your account today. Our finance partner funds the escrow, the truck is paid as normal, and you pay ${kes(q.total + creditFee(q.total))} (the job plus a ${(FEES.credit30 * 100).toFixed(1)}% fee of ${kes(creditFee(q.total))}) ${CREDIT_DAYS} days after the ePOD.${q.total > creditAvail(s.id) ? ' <b style="color:#FCA5A5">This is above your available credit.</b>' : ''}</p>` : ''}</div>
@@ -3344,7 +3375,9 @@ function docsModal(id) {
   modal(`<form id="docsForm" data-id="${t.id}" class="stack-m"><div class="row between"><h2>Documents · ${plates(t)}</h2><button type="button" class="btn ghost sm" data-act="close">✕</button></div>
     <p class="small mute">Enter the logbook number and each document's expiry date. In the live system the date is read from the uploaded photo or PDF and checked against NTSA, KRA and the insurer automatically.</p>
     ${(() => { const o = ownership(t); return `<div class="note ${o.parts.some((x) => !x.ok && x.state !== 'none') ? 'bad' : 'ok'} small" style="display:grid;gap:4px"><b>Owner check · ${esc(o.acct.name)} · KRA PIN ${esc(o.acct.kra || 'not added')}</b>${o.parts.map((x) => `<span>${esc(x.what)} ${esc(x.reg || '')}: ${esc(x.text)}</span>`).join('')}<span class="xs">We buy the NTSA copy of records for each plate (eCitizen, KES 550). It shows the registered owner's name and KRA PIN, which must match this account. Trucks on a bank loan show the bank as joint owner, which is fine. A leased truck or trailer needs the lease or the owner's authority letter.</span></div>`; })()}
+    <div class="grid2">${makeFields('d', t)}</div>
     ${hasTrailer(t) ? `<div class="field"><label for="dAxle">Prime mover wheels</label><select id="dAxle">${Object.entries(AXLES).map(([k, l]) => `<option value="${k}" ${t.axle === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>` : ''}
+    ${hasTrailer(t) ? `<div class="field"><label for="dGcw">Prime mover's rated towing weight (GCW) in tonnes</label><input id="dGcw" type="number" inputmode="decimal" min="20" max="150" step="0.5" value="${esc(t.gcw || '')}" placeholder="e.g. 60"><p class="xs mute" style="margin-top:4px">The most the prime mover may tow, truck + trailer + cargo, from the maker's plate (often on the door frame) or the spec sheet. It may be called GCW or GCM. The lower of this and the road limit for its wheels applies. ${t.axle ? 'This rig may carry ' + legalCap(t) + ' t' + (t.gcw ? '.' : ' by the road limit, not yet confirmed against the GCW.') : ''}</p></div><div class="field"><label for="dRigTare">Empty weight of prime mover + trailer in tonnes (optional)</label><input id="dRigTare" type="number" inputmode="decimal" min="8" max="35" step="0.1" value="${esc(t.tare || '')}" placeholder="e.g. 15.5"><p class="xs mute" style="margin-top:4px">From a weighbridge ticket. Without it a light rig of this type is assumed.</p></div>` : ''}
     ${typeById(t.type).gvw ? `<div class="field"><label for="dTare">Empty weight in tonnes</label><input id="dTare" type="number" inputmode="decimal" min="4" max="15" step="0.1" value="${esc(t.tare || '')}" placeholder="e.g. 9.2"><p class="xs mute" style="margin-top:4px">From the logbook or a weighbridge ticket. With 26 t as the legal limit for truck and cargo, this truck may carry ${t.tare ? legalCap(t) + ' t' : 'up to ' + typeById(t.type).capT + ' t, less once the empty weight is known'}.</p></div>` : ''}
     <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="dKpa" data-ch="dkpa" style="width:20px;min-height:20px" ${t.kpa ? 'checked' : ''}> Uses KPA (port or ICD): needs a KPA truck port pass${t.owner === 'IND' ? ' and your KPA driver port pass' : ', and the driver a KPA driver port pass'}</label>
     <div class="field"><label for="dLic">Licence type</label><select id="dLic">${Object.entries(LIC).map(([k, l]) => `<option value="${k}" ${t.licence === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
@@ -3356,10 +3389,13 @@ function addTruckModal() {
   modal(`<form id="truckForm" class="stack-m"><div class="row between"><h2>Add a truck</h2><button type="button" class="btn ghost sm" data-act="close">✕</button></div>
     <div class="grid2"><div class="field"><label for="tReg">Number plate</label><input id="tReg" placeholder="KDA 123B" maxlength="10" style="text-transform:uppercase"></div>
     <div class="field"><label for="tType">Truck type</label><select id="tType">${typeOptions()}</select></div>
+    ${makeFields('t')}
     <div class="field"><label for="tLic">Licence</label><select id="tLic">${Object.entries(LIC).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></div>
     <div class="field"><label for="tLoc">Where is it now?</label><select id="tLoc">${placeOptions(COUNTIES.concat(TRANSIT), 'C-Nairobi')}</select></div>
     <div class="field"><label style="display:flex;gap:10px;align-items:center;margin:0"><input type="checkbox" id="tKpa" style="width:20px;min-height:20px"> This truck will enter KPA (Mombasa port, Lamu, Kisumu port or an ICD)</label><p class="xs mute" style="margin-top:4px">Then it needs a valid KPA truck port pass, and its driver a KPA driver port pass.</p></div>
     <div class="field"><label for="tTare">Empty weight in tonnes (10-wheelers)</label><input id="tTare" type="number" inputmode="decimal" min="4" max="15" step="0.1" placeholder="e.g. 9.2"><p class="xs mute" style="margin-top:4px">From the logbook or a weighbridge ticket. Truck and cargo may weigh no more than 26 t, so this sets how much it may legally carry.</p></div>
+    <div class="field"><label for="tGcw">Prime mover's rated towing weight (GCW) in tonnes (trailer rigs)</label><input id="tGcw" type="number" inputmode="decimal" min="20" max="150" step="0.5" placeholder="e.g. 60"><p class="xs mute" style="margin-top:4px">From the maker's plate or spec sheet (GCW or GCM). Loads are matched to the lower of this and the road limit for the wheels. Without it the road limit is used and marked unconfirmed.</p></div>
+    <div class="field"><label for="tRigTare">Empty weight of prime mover + trailer in tonnes (optional)</label><input id="tRigTare" type="number" inputmode="decimal" min="8" max="35" step="0.1" placeholder="e.g. 15.5"></div>
     <div class="field"><label for="tAxle">Prime mover wheels (for trailers and tankers)</label><select id="tAxle">${Object.entries(AXLES).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</select></div>
     <div class="field"><label for="tTrl">Trailer plate (for trailers and tankers)</label><input id="tTrl" placeholder="ZF 1234" maxlength="10" style="text-transform:uppercase"></div>
     <div class="field"><label for="tRec">Demo: NTSA owner record shows</label><select id="tRec"><option value="mine">Your name and KRA PIN</option><option value="bank">You and a bank (truck on a loan)</option><option value="other">Someone else</option></select></div></div>
@@ -4051,6 +4087,8 @@ document.addEventListener('submit', (e) => {
     if (hasTrailer(t) && trlIn && !/^Z[A-Z] ?\d{3,4}[A-Z]?$/.test(trlIn)) return toast('Trailer plates start with Z, like ZF 1234.');
     if (trlIn) document.getElementById('d-tlogbook').value = trlIn;
     t.licence = v('dLic'); t.docs = t.docs || {}; t.kpa = !!(document.getElementById('dKpa') || {}).checked; if (hasTrailer(t) && v('dAxle')) t.axle = v('dAxle');
+    if (document.getElementById('dMake')) { const m = readMake('d', t); if (m) return toast(m); }
+    if (hasTrailer(t) && document.getElementById('dGcw')) { const g = parseFloat(v('dGcw')), rt = parseFloat(v('dRigTare')); if (g > 0 && (g < 20 || g > 150)) return toast('Enter the rated towing weight (GCW) in tonnes, between 20 and 150.'); if (rt > 0 && (rt < 8 || rt > 35)) return toast('Enter the empty weight of prime mover + trailer in tonnes, between 8 and 35.'); if (g > 0) t.gcw = Math.round(g * 2) / 2; else delete t.gcw; if (rt > 0) t.tare = Math.round(rt * 10) / 10; else delete t.tare; }
     if (typeById(t.type).gvw && document.getElementById('dTare')) { const tare = parseFloat(v('dTare')); if (tare > 0 && (tare < 4 || tare > 15)) return toast('Enter the empty weight in tonnes, between 4 and 15.'); if (tare > 0) t.tare = Math.round(tare * 10) / 10; else delete t.tare; }
     Object.keys(DOCS).forEach((k) => { const val = v('d-' + k); if (val) t.docs[k] = val; else delete t.docs[k]; });
     closeModal(); refresh();
@@ -4065,9 +4103,11 @@ document.addEventListener('submit', (e) => {
     err.textContent = msg; err.classList.toggle('hidden', !msg); if (msg) return;
     const s = me();
     const t = { id: uid('TK'), reg, type: v('tType'), licence: v('tLic'), loc: v('tLoc'), status: 'AVAILABLE', docs: {} };
+    { const m = readMake('t', t); if (m) { err.textContent = m; err.classList.remove('hidden'); return; } }
     const trl = v('tTrl').trim().toUpperCase().replace(/\s+/g, ' ');
     if (trl && hasTrailer(t)) t.docs.tlogbook = trl;
     if (hasTrailer(t)) t.axle = v('tAxle');
+    if (hasTrailer(t)) { const g = parseFloat(v('tGcw')), rt = parseFloat(v('tRigTare')); if ((g > 0 && (g < 20 || g > 150)) || (rt > 0 && (rt < 8 || rt > 35))) { err.textContent = g > 0 && (g < 20 || g > 150) ? 'Enter the rated towing weight (GCW) in tonnes, between 20 and 150.' : 'Enter the empty weight of prime mover + trailer in tonnes, between 8 and 35.'; err.classList.remove('hidden'); return; } if (g > 0) t.gcw = Math.round(g * 2) / 2; if (rt > 0) t.tare = Math.round(rt * 10) / 10; }
     { const tare = parseFloat(v('tTare')); if (typeById(t.type).gvw && tare > 0) { if (tare < 4 || tare > 15) { err.textContent = 'Enter the empty weight in tonnes, between 4 and 15.'; err.classList.remove('hidden'); return; } t.tare = Math.round(tare * 10) / 10; } }
     t.kpa = !!(document.getElementById('tKpa') || {}).checked;
     const recSel = v('tRec');
@@ -4751,8 +4791,8 @@ const CAR = { perCar: 1.5, max: 60, t: null };
 const CAR_SEED = {
   operators: [{ id:'OO5', name:'Salim Mwakio', phone:'+254 724 318 650', email:'mwakio.carcarriers@gmail.com', kra:'A012004783N', idNo:'28640197' }],
   trucks: (d) => [
-    { id:'TK26', axle:'DD', kpa:true, reg:'KDX 412A', type:'CAR8', slots:8, owner:'CO-MCL', licence:'DUAL', loc:'T-Mombasa Port (Kilindini)', status:'AVAILABLE', docs:{ logbook:'LB-490112', ntsa:d(140), ins:d(180), git:d(230), c28:d(220), comesa:d(170), tlogbook:'ZJ 3108', kpa:d(160) } },
-    { id:'TK27', axle:'SD', reg:'KDW 590C', type:'CAR8', slots:6, owner:'CO-MCL', licence:'LOCAL', loc:'C-Mombasa', status:'AVAILABLE', docs:{ logbook:'LB-490149', ntsa:d(95), ins:d(135), git:d(185), tlogbook:'ZH 7741' } },
+    { id:'TK26', make:'Mercedes-Benz', model:'Actros 3340', axle:'DD', kpa:true, reg:'KDX 412A', type:'CAR8', slots:8, owner:'CO-MCL', licence:'DUAL', loc:'T-Mombasa Port (Kilindini)', status:'AVAILABLE', docs:{ logbook:'LB-490112', ntsa:d(140), ins:d(180), git:d(230), c28:d(220), comesa:d(170), tlogbook:'ZJ 3108', kpa:d(160) } },
+    { id:'TK27', make:'FAW', model:'JH6 420', axle:'SD', reg:'KDW 590C', type:'CAR8', slots:6, owner:'CO-MCL', licence:'LOCAL', loc:'C-Mombasa', status:'AVAILABLE', docs:{ logbook:'LB-490149', ntsa:d(95), ins:d(135), git:d(185), tlogbook:'ZH 7741' } },
     { id:'TK28', axle:'SD', reg:'KDV 233K', type:'CAR8', slots:6, owner:'IND', ownerId:'OO5', ownerName:'Salim Mwakio', licence:'LOCAL', loc:'C-Kilifi', status:'AVAILABLE', docs:{ logbook:'LB-490186', ntsa:d(120), ins:d(160), git:d(210), gc:d(250), tlogbook:'ZG 9036' } },
     { id:'TK29', axle:'DD', reg:'KDY 118P', type:'CAR8', slots:8, owner:'CO-NMM', licence:'LOCAL', loc:'C-Nairobi', status:'AVAILABLE', docs:{ logbook:'LB-490223', ntsa:d(80), ins:d(120), git:d(170), tlogbook:'ZJ 0457' } },
     { id:'TK30', axle:'DD', kpa:true, reg:'KDX 760R', type:'CAR8', slots:7, owner:'CO-SBT', licence:'DUAL', loc:'T-Nairobi ICD (Embakasi)', status:'AVAILABLE', docs:{ logbook:'LB-490260', ntsa:d(110), ins:d(150), git:d(200), c28:d(260), comesa:d(190), tlogbook:'ZH 5582', kpa:d(130) } },
