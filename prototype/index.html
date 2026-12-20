@@ -776,34 +776,75 @@ const placeById = (id) => ALL_PLACES.find((p) => p.id === (DEPOT_MOVED[id] || id
 // World Bank Mombasa–Nairobi container haulage USD 850–1,250 (~KES 110k–162k), Nairobi zone-1 flat rates (pickup 2,000, 5T canter 5,000),
 // day hire (pickup ~9,300, canter/FRR ~17,400) and Nairobi–Nakuru FRR from KES 30,000. Other types are estimates scaled from these.
 const TRUCK_TYPES = [
-  { id:'VAN1', name:'1T Cargo van', group:'Pickup & van', body:'VAN', capT:1, ratePerKm:55, minCharge:2500, dayRate:7000, use:'Parcels, e-commerce, documents, small stock' },
-  { id:'PU15', name:'1.5T Pickup (open)', group:'Pickup & van', body:'PU', open:true, capT:1.5, ratePerKm:70, minCharge:2000, dayRate:9300, use:'Hardware, cement bags, crates' },
-  { id:'PUC', name:'1.5T Canopy pickup', group:'Pickup & van', body:'PU', capT:1.5, ratePerKm:75, minCharge:2500, dayRate:9500, use:'Cartons, electronics, weather-sensitive goods' },
-  { id:'CAN3', name:'3T Canter (box)', group:'Box & cold', body:'NQR', capT:3, ratePerKm:110, minCharge:5000, dayRate:16000, use:'Shop deliveries, furniture, FMCG' },
-  { id:'REF3', name:'3T Refrigerated truck', group:'Box & cold', body:'NQR', capT:3, ratePerKm:140, minCharge:8000, dayRate:18000, use:'Dairy, meat, flowers, medicine' },
-  { id:'NQR5', name:'5T Isuzu NQR (box)', group:'Box & cold', body:'NQR', capT:5, ratePerKm:125, minCharge:6000, dayRate:17400, use:'Distributor runs, FMCG, furniture' },
-  { id:'FRR7', name:'7T FRR / FSR truck', group:'Box & cold', body:'FRR', capT:7, ratePerKm:185, minCharge:10000, dayRate:18000, use:'Bagged produce, beverages, wholesale stock' },
-  { id:'BOX10', name:'10T Box truck', group:'Box & cold', body:'FVR', capT:10, ratePerKm:200, minCharge:12000, dayRate:24000, use:'Wholesale stock, bagged grain, cartons' },
-  { id:'FLT14', name:'14T Flatbed / high-side', group:'Open & flatbed', body:'FLAT', open:true, capT:14, ratePerKm:220, minCharge:15000, dayRate:28000, use:'Steel, timber, machinery, building stuff' },
-  { id:'TW20', name:'18T Ten-wheeler box / flatbed (6x4)', group:'Open & flatbed', body:'TW', open:'mixed', capT:18, minT:16.5, tare:[8, 9.5], gvw:26, ratePerKm:245, minCharge:20000, dayRate:36000, use:'Rigid 3-axle truck, e.g. Isuzu FVZ, Fuso FN, FAW JK6: bagged cement, produce, steel, timber' },
-  { id:'TIP15', name:'16.5T Ten-wheeler tipper (6x4)', group:'Tipper', body:'TIP10', capT:16.5, minT:14.5, tare:[9.5, 11.5], gvw:26, ratePerKm:220, minCharge:10000, dayRate:30000, use:'Dump truck, e.g. Tata LPK 2518, Howo 6x4: sand, ballast, murram, quarry stones' },
-  { id:'OPN30', name:'30T Open-body trailer', group:'Open & flatbed', body:'SEMI', open:true, capT:30, ratePerKm:280, minCharge:30000, dayRate:45000, use:'Cement, clinker, bagged produce, steel' },
-  { id:'TIP30', name:'30T Tipper trailer', group:'Tipper', body:'TIPS', capT:30, ratePerKm:290, minCharge:30000, dayRate:48000, use:'Bulk clinker, coal, mining aggregates' },
-  { id:'SKL', name:'Skeleton trailer (20ft or 40ft container)', group:'Container', body:'C40', capT:30, ratePerKm:290, minCharge:32000, dayRate:46000, use:'Container chassis with twist-locks: one 40ft, or one or two 20ft' },
-  { id:'SKL20', name:'Skeleton trailer (20ft container only)', group:'Container', body:'C20', capT:28, ratePerKm:255, minCharge:28000, dayRate:41000, use:'Short skeleton chassis for one 20ft box. Cannot carry a 40ft' },
-  { id:'FLB', name:'Flatbed trailer (20ft or 40ft container)', group:'Container', body:'SEMI', open:true, capT:30, ratePerKm:295, minCharge:32000, dayRate:47000, use:'Flat deck with twist-locks: containers, or loose cargo like steel and machinery' },
-  { id:'TNK36', name:'36,000L Fuel tanker', group:'Tanker', body:'TSEMI', capT:30, ratePerKm:320, minCharge:35000, dayRate:55000, use:'Diesel, petrol, jet fuel, edible oil' },
-  { id:'BOX40', name:'40ft Box body trailer (dry van)', group:'Box & cold', body:'SEMI', capT:30, ratePerKm:285, minCharge:31000, dayRate:46000, use:'Closed, lockable 40ft box: cartons, electronics, FMCG, furniture over long hauls' },
-  { id:'CUR28', name:'28T Curtain-sider (tautliner)', group:'Box & cold', body:'SEMI', capT:28, ratePerKm:280, minCharge:30000, dayRate:45000, use:'Palletised FMCG, beverages, paper' },
-  { id:'REF30', name:'30T Refrigerated trailer', group:'Box & cold', body:'SEMI', capT:30, ratePerKm:350, minCharge:38000, dayRate:60000, use:'Export produce, frozen goods, supermarket stock' },
-  { id:'LOW60', name:'60T Lowbed / lowloader', group:'Specialised', body:'LOW', capT:60, ratePerKm:480, minCharge:60000, dayRate:90000, use:'Excavators, transformers, abnormal loads' },
-  { id:'BLK30', name:'30T Cement / bulk powder tanker', group:'Tanker', body:'BULK', capT:30, ratePerKm:300, minCharge:32000, dayRate:50000, use:'Bulk cement, fly ash, lime, flour' },
-  { id:'WAT20', name:'20,000L Water bowser', group:'Tanker', body:'T10', capT:20, ratePerKm:190, minCharge:9000, dayRate:30000, use:'Water supply, construction sites, events' },
-  { id:'LPG20', name:'20T LPG tanker', group:'Tanker', body:'LPG', capT:20, ratePerKm:340, minCharge:38000, dayRate:58000, use:'Bulk LPG to filling plants' },
-  { id:'CAR8', name:'Car carrier (6–8 cars)', group:'Specialised', body:'CARC', capT:15, ratePerKm:300, minCharge:30000, dayRate:48000, use:'New and used vehicles from the port or yards' },
-  { id:'LIV10', name:'10T Livestock truck', group:'Specialised', body:'LIVE', capT:10, ratePerKm:190, minCharge:12000, dayRate:25000, use:'Cattle, goats, sheep to markets and abattoirs' }
+  { id:'VAN1', name:'1T Cargo van', group:'Vans and pickups', body:'VAN', capT:1, ratePerKm:55, minCharge:2500, dayRate:7000, use:'Parcels, e-commerce, documents, small stock' },
+  { id:'PU15', name:'1.5T Pickup (open)', group:'Vans and pickups', body:'PU', open:true, capT:1.5, ratePerKm:70, minCharge:2000, dayRate:9300, use:'Hardware, cement bags, crates' },
+  { id:'PUC', name:'1.5T Canopy pickup', group:'Vans and pickups', body:'PU', capT:1.5, ratePerKm:75, minCharge:2500, dayRate:9500, use:'Cartons, electronics, weather-sensitive goods' },
+  { id:'CAN3', name:'3T Canter (box)', group:'Rigid trucks, 2 axles (4x2)', wheels:'4x2', axles:2, body:'NQR', capT:3, ratePerKm:110, minCharge:5000, dayRate:16000, use:'Shop deliveries, furniture, FMCG' },
+  { id:'REF3', name:'3T Refrigerated truck', group:'Rigid trucks, 2 axles (4x2)', wheels:'4x2', axles:2, body:'NQR', capT:3, ratePerKm:140, minCharge:8000, dayRate:18000, use:'Dairy, meat, flowers, medicine' },
+  { id:'NQR5', name:'5T Isuzu NQR (box)', group:'Rigid trucks, 2 axles (4x2)', wheels:'4x2', axles:2, body:'NQR', capT:5, ratePerKm:125, minCharge:6000, dayRate:17400, use:'Distributor runs, FMCG, furniture' },
+  { id:'FRR7', name:'7T FRR / FSR truck', group:'Rigid trucks, 2 axles (4x2)', wheels:'4x2', axles:2, body:'FRR', capT:7, ratePerKm:185, minCharge:10000, dayRate:18000, use:'Bagged produce, beverages, wholesale stock' },
+  { id:'LIV10', name:'10T Livestock truck', group:'Rigid trucks, 2 axles (4x2)', wheels:'4x2', axles:2, body:'LIVE', capT:10, ratePerKm:190, minCharge:12000, dayRate:25000, use:'Cattle, goats, sheep to markets and abattoirs' },
+  { id:'BOX10', name:'10T Box truck', group:'Rigid trucks, 2 axles (4x2)', wheels:'4x2', axles:2, body:'FVR', capT:10, ratePerKm:200, minCharge:12000, dayRate:24000, use:'Wholesale stock, bagged grain, cartons' },
+  { id:'FLT14', name:'14T Flatbed / high-side', group:'Rigid trucks, 3 axles (10-wheelers)', wheels:'6x4', axles:3, body:'FLAT', open:true, capT:14, ratePerKm:220, minCharge:15000, dayRate:28000, use:'Steel, timber, machinery, building stuff' },
+  { id:'TIP15', name:'16.5T Ten-wheeler tipper (6x4)', group:'Rigid trucks, 3 axles (10-wheelers)', wheels:'6x4', axles:3, body:'TIP10', capT:16.5, minT:14.5, tare:[9.5, 11.5], gvw:26, ratePerKm:220, minCharge:10000, dayRate:30000, use:'Dump truck, e.g. Tata LPK 2518, Howo 6x4: sand, ballast, murram, quarry stones' },
+  { id:'TW20', name:'18T Ten-wheeler box / flatbed (6x4)', group:'Rigid trucks, 3 axles (10-wheelers)', wheels:'6x4', axles:3, body:'TW', open:'mixed', capT:18, minT:16.5, tare:[8, 9.5], gvw:26, ratePerKm:245, minCharge:20000, dayRate:36000, use:'Rigid 3-axle truck, e.g. Isuzu FVZ, Fuso FN, FAW JK6: bagged cement, produce, steel, timber' },
+  { id:'WAT20', name:'20,000L Water bowser', group:'Rigid trucks, 3 axles (10-wheelers)', wheels:'6x4', axles:3, body:'T10', capT:20, ratePerKm:190, minCharge:9000, dayRate:30000, use:'Water supply, construction sites, events' },
+  { id:'SKL20', name:'Skeleton trailer (20ft container only)', group:'Trailer: skeletal (containers)', trl:{ axles:2, tare:[4, 5.5] }, body:'C20', capT:28, ratePerKm:255, minCharge:28000, dayRate:41000, use:'Short skeleton chassis for one 20ft box. Cannot carry a 40ft' },
+  { id:'SKL', name:'Skeleton trailer (20ft or 40ft container)', group:'Trailer: skeletal (containers)', trl:{ axles:3, tare:[5.5, 7] }, body:'C40', capT:30, ratePerKm:290, minCharge:32000, dayRate:46000, use:'Container chassis with twist-locks: one 40ft, or one or two 20ft' },
+  { id:'FLB', name:'Flatbed trailer (20ft or 40ft container)', group:'Trailer: flatbed and high-sided', trl:{ axles:3, tare:[7, 8.5] }, body:'SEMI', open:true, capT:30, ratePerKm:295, minCharge:32000, dayRate:47000, use:'Flat deck with twist-locks: containers, or loose cargo like steel and machinery' },
+  { id:'OPN30', name:'30T Open-body trailer', group:'Trailer: flatbed and high-sided', trl:{ axles:3, tare:[7.5, 9] }, body:'SEMI', open:true, capT:30, ratePerKm:280, minCharge:30000, dayRate:45000, use:'Cement, clinker, bagged produce, steel' },
+  { id:'CUR28', name:'28T Curtain-sider (tautliner)', group:'Trailer: box, curtain-sider and fridge', trl:{ axles:3, tare:[7, 8.5] }, body:'SEMI', capT:28, ratePerKm:280, minCharge:30000, dayRate:45000, use:'Palletised FMCG, beverages, paper' },
+  { id:'BOX40', name:'40ft Box body trailer (dry van)', group:'Trailer: box, curtain-sider and fridge', trl:{ axles:3, tare:[8, 9.5] }, body:'SEMI', capT:30, ratePerKm:285, minCharge:31000, dayRate:46000, use:'Closed, lockable 40ft box: cartons, electronics, FMCG, furniture over long hauls' },
+  { id:'REF30', name:'30T Refrigerated trailer', group:'Trailer: box, curtain-sider and fridge', trl:{ axles:3, tare:[9, 11] }, body:'SEMI', capT:30, ratePerKm:350, minCharge:38000, dayRate:60000, use:'Export produce, frozen goods, supermarket stock' },
+  { id:'TIP30', name:'30T Tipper trailer', group:'Trailer: tipping', trl:{ axles:3, tare:[8.5, 11], note:'6x4 for grip on quarry and site roads' }, body:'TIPS', capT:30, ratePerKm:290, minCharge:30000, dayRate:48000, use:'Bulk clinker, coal, mining aggregates' },
+  { id:'LPG20', name:'20T LPG tanker', group:'Trailer: tanker', trl:{ axles:3, tare:[12, 15] }, body:'LPG', capT:20, ratePerKm:340, minCharge:38000, dayRate:58000, use:'Bulk LPG to filling plants' },
+  { id:'BLK30', name:'30T Cement / bulk powder tanker', group:'Trailer: tanker', trl:{ axles:3, tare:[8, 10] }, body:'BULK', capT:30, ratePerKm:300, minCharge:32000, dayRate:50000, use:'Bulk cement, fly ash, lime, flour' },
+  { id:'TNK36', name:'36,000L Fuel tanker', group:'Trailer: tanker', trl:{ axles:3, tare:[7, 9.5] }, body:'TSEMI', capT:30, ratePerKm:320, minCharge:35000, dayRate:55000, use:'Diesel, petrol, jet fuel, edible oil' },
+  { id:'CAR8', name:'Car carrier (6–8 cars)', group:'Trailer: lowbed and car carrier', trl:{ axles:2, tare:[8, 10] }, body:'CARC', capT:15, ratePerKm:300, minCharge:30000, dayRate:48000, use:'New and used vehicles from the port or yards' },
+  { id:'LOW60', name:'60T Lowbed / lowloader', group:'Trailer: lowbed and car carrier', trl:{ axles:3, tare:[12, 15] }, permit:true, body:'LOW', capT:60, ratePerKm:480, minCharge:60000, dayRate:90000, use:'Excavators, transformers, abnormal loads' }
 ];
+
+// Wheel setups and legal gross weights (EAC Vehicle Load Control Act 2016, Second and Third Schedules, enforced at KeNHA
+// weighbridges; checked 20 Dec 2026). Axle limits: steering axle with 2 tyres 8 t, single axle with dual tyres 10 t, tandem pair 18 t
+// (16 t on wide super-single tyres), tridem 24 t (22.5 t on super singles). Gross at most 56 t, on at most 7 axles, and axle spacing
+// (the bridge formula) can lower it. A lift or tag axle counts only when it is down, and must drop by itself when the truck is loaded.
+// The gross limits shown are the sums of those axle limits: 2-axle rigid 18 t, 3-axle rigid 26 t, 6x4 or 6x2 + 3-axle trailer 50 t,
+// 6x4 or 6x2 + 2-axle trailer 44 t, 4x2 + 3-axle trailer 42 t, 4x2 + 2-axle trailer 36 t. Empty (tare) weights are typical estimates:
+// prime movers 6x4 9-10 t, 6x2 8-9 t, 4x2 7-8 t; trailers as set on each type. Legal cargo = gross limit - prime mover - trailer.
+const AXLE_LIM = { steer: 8, single: 10, tandem: 18, tridem: 24, tandemSS: 16, tridemSS: 22.5, maxGvw: 56 };
+const PRIME_MOVERS = {
+  DD: { wheels: '6x4', drive: 18, tare: [9, 10] },
+  SD: { wheels: '6x2', drive: 18, tare: [8, 9] },
+  S4: { wheels: '4x2', drive: 10, tare: [7, 8] },
+  SS: { wheels: '6x4 or 6x2 on super singles', drive: 16, tare: [8.5, 10], ss: true }
+};
+const rigidGvw = (ty) => ty.axles === 3 ? AXLE_LIM.steer + AXLE_LIM.tandem : ty.axles === 2 ? AXLE_LIM.steer + AXLE_LIM.single : 0;
+// Legal gross weight of a prime mover pulling this trailer type, or 0 when either is unknown.
+function rigGvw(pmKey, ty) {
+  const pm = PRIME_MOVERS[pmKey], tr = ty && ty.trl; if (!pm || !tr) return 0;
+  const grp = tr.axles >= 3 ? (pm.ss ? AXLE_LIM.tridemSS : AXLE_LIM.tridem) : (pm.ss ? AXLE_LIM.tandemSS : AXLE_LIM.tandem);
+  return Math.min(AXLE_LIM.maxGvw, AXLE_LIM.steer + pm.drive + grp);
+}
+const pmAxles = (pmKey) => pmKey === 'S4' ? 2 : 3;
+// Legal cargo for a prime mover on this trailer: [heaviest rig, lightest rig], each capped at what the trailer is built for.
+function rigLoad(pmKey, ty) {
+  const g = rigGvw(pmKey, ty); if (!g) return null; const pm = PRIME_MOVERS[pmKey], h = (x) => Math.max(0, Math.floor(x * 2) / 2);
+  return [Math.min(ty.capT, h(g - pm.tare[1] - ty.trl.tare[1])), Math.min(ty.capT, h(g - pm.tare[0] - ty.trl.tare[0]))];
+}
+const loadRng = (l) => l[0] === l[1] ? 'up to ' + l[1] + ' t' : 'about ' + l[0] + '\u2013' + l[1] + ' t';
+// Wheel setup line for a truck type: a rigid truck's own wheels and gross limit, or which prime movers may pull the trailer and how much.
+function rigText(ty) {
+  // Small 2-axle trucks are held by the maker's own weight rating long before the 18 t road limit, so it is shown only from 10 t up.
+  if (ty.wheels) return `Rigid ${ty.wheels}, ${ty.axles} axles` + (ty.axles === 3 || ty.capT >= 10 ? ` \u00b7 ${rigidGvw(ty)} t gross limit for truck and cargo` : '');
+  if (!ty.trl) return '';
+  const ax = ty.trl.axles, big = rigLoad('DD', ty);
+  if (ty.permit) return `Pulled by a high-power 6x4: ${rigGvw('DD', ty)} t gross on ${3 + ax} axles, cargo ${loadRng(big)}. Heavier machines need a KeNHA abnormal-load permit`;
+  const small = rigLoad('S4', ty);
+  return `Prime mover 6x4 or 6x2: ${rigGvw('DD', ty)} t gross on ${3 + ax} axles, cargo ${loadRng(big)} \u00b7 4x2: ${rigGvw('S4', ty)} t on ${2 + ax} axles, cargo ${loadRng(small)}${ty.trl.note ? ' \u00b7 ' + ty.trl.note : ''}`;
+}
 const typeById = (id) => TRUCK_TYPES.find((t) => t.id === id);
+// Truck type choices for a select, grouped like Kenyan rigs: vans, rigid trucks by axles, then prime mover + trailer by trailer type.
+const typeOptions = (sel) => [...new Set(TRUCK_TYPES.map((t) => t.group))].map((g) => `<optgroup label="${esc(g)}">${TRUCK_TYPES.filter((t) => t.group === g).map((t) => `<option value="${t.id}" ${t.id === sel ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</optgroup>`).join('');
 
 // Cargo body sizes that Kenyan bodybuilders (Industrial Area, Baba Dogo, Mombasa) work to, in feet with metres, from the
 // owner's figures (17 Dec 2026). l, w, h = internal length, width and enclosed-box height; cbm = closed-box volume.
@@ -877,11 +918,17 @@ const tooBig = (ty, cbm, kind) => volumeNote(ty, cbm, kind).includes('note bad')
 // Heavy tippers are built to hold 20-25 t, but loading past 26 t gross brings KeNHA overload fines, so the app never offers it.
 const AXLE_LIMITS = { front: 8, rear: 18, gvw: 26 };
 // The most this truck may legally carry: its own empty weight when known, otherwise the type's limit.
-const legalCap = (t) => { const ty = typeById(t.type); return ty.gvw && Number(t.tare) > 0 ? Math.min(ty.capT, Math.floor((ty.gvw - Number(t.tare)) * 10) / 10) : ty.capT; };
+const legalCap = (t) => { const ty = typeById(t.type); if (ty.trl && !ty.permit && PRIME_MOVERS[t.axle]) return rigLoad(t.axle, ty)[1]; return ty.gvw && Number(t.tare) > 0 ? Math.min(ty.capT, Math.floor((ty.gvw - Number(t.tare)) * 10) / 10) : ty.capT; };
 const capText = (ty) => ty.gvw ? `Legal load ${ty.minT}–${ty.capT} t (26 t gross limit)` : `Carries up to ${ty.capT} t`;
 // A note on the weight for a 26 t gross type: 'bad' when over the legal load, 'warn' when it is legal only on a lighter truck.
 function weightNote(ty, tons) {
   tons = Number(tons) || 0;
+  if (ty && ty.trl && tons > 0 && tons <= ty.capT) {
+    const big = rigLoad('DD', ty), small = rigLoad('S4', ty);
+    if (ty.permit && tons > big[1]) return `<p class="note warn small"><b>Abnormal load.</b> ${tons} t on a lowbed takes the rig over the ${rigGvw('DD', ty)} t legal gross limit, so the move needs a KeNHA abnormal-load permit and a high-power 6x4 prime mover. Apply before the trip.</p>`;
+    if (!ty.permit && tons > small[1]) return `<p class="note warn small">${tons} t needs a 6x4 or 6x2 prime mover. A 4x2 may pull at most ${rigGvw('S4', ty)} t gross on this trailer, about ${small[1]} t of cargo, so 4x2 rigs are not offered.</p>`;
+    return '';
+  }
   if (!ty || !ty.gvw) return tons > (ty ? ty.capT : 0) && ty ? `<p class="note bad small">${esc(ty.name)} carries up to ${ty.capT} t. Choose a bigger truck or reduce the weight.</p>` : '';
   if (tons > ty.capT) return `<p class="note bad small"><b>Over the legal load.</b> A ${esc(ty.name)} can legally carry at most ${ty.capT} t of cargo. Truck and cargo together may weigh no more than 26 t (8 t on the front axle, 18 t on the rear pair), checked at KeNHA weighbridges, and loading more brings overload fines. Choose a bigger truck, split the load or reduce the weight.</p>`;
   if (tons > ty.minT) return `<p class="note warn small">${tons} t is legal only on a lighter truck of this type, one that weighs ${Math.round((26 - tons) * 10) / 10} t or less empty, so truck and cargo stay within the 26 t limit. The heaviest of these trucks (${ty.tare[1]} t empty) can carry ${ty.minT} t. Trucks whose recorded empty weight is too heavy are not offered.</p>`;
@@ -1184,7 +1231,8 @@ function platesHtml(reg, trl, style) {
 const plates = (t, style) => platesHtml((t || {}).reg, trailerPlate(t), style);
 const platesText = (t) => { const trl = trailerPlate(t); return ((t || {}).reg || '') + (trl ? ' + trailer ' + trl : ''); };
 // Prime mover drive setup for trucks that pull a trailer.
-const AXLES = { DD: 'Double diff (6x4)', SD: 'Single diff (6x2 / 4x2)', SS: 'Super single (wide single tyres)' };
+// DD, SD and SS are kept for saved trucks; SD now means 6x2, and 4x2 has its own key.
+const AXLES = { DD: '6x4 (double diff, 3 axles)', SD: '6x2 (single diff + tag or lift axle, 3 axles)', S4: '4x2 (single diff, 2 axles)', SS: 'Super single tyres (wide singles, 3 axles)' };
 const axleOk = (t, need) => !need || need === 'ANY' || t.axle === need;
 // KPA facilities: entering needs a valid KPA truck port pass and a KPA driver port pass.
 const KPA_PLACES = ['T-Mombasa Port (Kilindini)', 'T-Lamu Port', 'T-Kisumu Lake Port', 'T-Nairobi ICD (Embakasi)', 'T-Naivasha ICD', 'D-Mombasa — Kilindini port empty yard', 'D-Mombasa — LPC Global Logistics (inside Kilindini port)', 'D-Nairobi — ICD Embakasi empty yard', 'D-Naivasha ICD empty yard'];
@@ -2043,6 +2091,7 @@ function swapCandidates(bd) {
     if (needsDriver(x)) why.push('no vetted driver paired');
     if (mode === 'TRANSIT' && !(c.lic === 'TRANSIT' || c.lic === 'DUAL')) why.push('no KRA transit goods licence (C28)');
     if (t.axle === 'DD' && x.axle !== 'DD') why.push('load needs a double-diff prime mover');
+    { const l = rigLoad(x.axle, typeById(t.type)); if (l && !typeById(t.type).permit && Number(sp.tons) > l[1]) why.push(`a ${PRIME_MOVERS[x.axle].wheels} may legally pull only about ${l[1]} t on this trailer`); }
     if (usesKpa(sp.to, sp.cont && sp.cont.depot) && !kpaOk(x)) why.push('no valid KPA port pass for the drop-off');
     const same = truckAccount(x).kra && truckAccount(x).kra === truckAccount(t).kra;
     return { x, why, same, d: km(x.loc, at) };
@@ -2379,7 +2428,7 @@ function updateBook() {
     const over = Number(b.tons) > ty.capT, big = !over && tooBig(ty, b.cbm, b.kind);
     return `<button type="button" class="truck ${b.type === ty.id ? 'on' : ''}" data-act="btype" data-v="${ty.id}">
       ${rec.includes(ty.id) ? `<span class="rec">${pill('or', 'Recommended')}</span>` : ''}
-      <span class="t">${esc(ty.name)}</span><span class="u">${capText(ty)} · ${esc(ty.use)}</span>${bodyText(ty) ? `<span class="u">${esc(bodyText(ty))}</span>` : ''}
+      <span class="t">${esc(ty.name)}</span><span class="u">${capText(ty)} · ${esc(ty.use)}</span>${rigText(ty) ? `<span class="u">${esc(rigText(ty))}</span>` : ''}${bodyText(ty) ? `<span class="u">${esc(bodyText(ty))}</span>` : ''}
       ${over ? `<span class="a" style="color:var(--bad)">${ty.gvw ? 'Over its legal load' : 'Too small for your weight'}</span>` : big ? '<span class="a" style="color:var(--bad)">Too small for your volume</span>' : avTxt}</button>`;
   };
   const top = TRUCK_TYPES.filter((ty) => rec.includes(ty.id) || ty.id === b.type).sort((x, y) => x.capT - y.capT);
@@ -2441,8 +2490,8 @@ VIEWS.post = function () {
         <div><label for="pTons">Weight (tons)</label><input id="pTons" type="number" min="0.5" max="40" step="0.5" value="10" data-ch="phint"></div>
         <div><label for="pFrom">Pickup</label><select id="pFrom" data-ch="phint">${placeOptions(all, 'C-Nakuru')}</select></div>
         <div><label for="pTo">Drop-off</label><select id="pTo" data-ch="phint">${placeOptions(all, 'C-Nairobi')}</select></div>
-        <div><label for="pType">Truck needed</label><select id="pType" data-ch="phint">${TRUCK_TYPES.map((t) => `<option value="${t.id}" ${t.id === 'BOX10' ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></div>
-        <div><label for="pAxle">Prime mover needed (trailers only)</label><select id="pAxle"><option value="ANY">Any</option>${Object.entries(AXLES).map(([k, l]) => `<option value="${k}">${esc(l)} only</option>`).join('')}</select></div>
+        <div><label for="pType">Truck needed</label><select id="pType" data-ch="phint">${typeOptions('BOX10')}</select></div>
+        <div><label for="pAxle">Prime mover wheels needed (trailers only)</label><select id="pAxle"><option value="ANY">Any</option>${Object.entries(AXLES).map(([k, l]) => `<option value="${k}">${esc(l)} only</option>`).join('')}</select></div>
         <div><label for="pOffer">Your price (KES)</label><input id="pOffer" type="number" min="1000" step="500" inputmode="numeric"></div>
         ${payHtml('pPay', 'MPESA', me().role === 'SHIPPER' ? me().id : null)}
       </div>
@@ -3053,7 +3102,7 @@ function docsModal(id) {
   modal(`<form id="docsForm" data-id="${t.id}" class="stack-m"><div class="row between"><h2>Documents · ${plates(t)}</h2><button type="button" class="btn ghost sm" data-act="close">✕</button></div>
     <p class="small mute">Enter the logbook number and each document's expiry date. In the live system the date is read from the uploaded photo or PDF and checked against NTSA, KRA and the insurer automatically.</p>
     ${(() => { const o = ownership(t); return `<div class="note ${o.parts.some((x) => !x.ok && x.state !== 'none') ? 'bad' : 'ok'} small" style="display:grid;gap:4px"><b>Owner check · ${esc(o.acct.name)} · KRA PIN ${esc(o.acct.kra || 'not added')}</b>${o.parts.map((x) => `<span>${esc(x.what)} ${esc(x.reg || '')}: ${esc(x.text)}</span>`).join('')}<span class="xs">We buy the NTSA copy of records for each plate (eCitizen, KES 550). It shows the registered owner's name and KRA PIN, which must match this account. Trucks on a bank loan show the bank as joint owner, which is fine. A leased truck or trailer needs the lease or the owner's authority letter.</span></div>`; })()}
-    ${hasTrailer(t) ? `<div class="field"><label for="dAxle">Prime mover</label><select id="dAxle">${Object.entries(AXLES).map(([k, l]) => `<option value="${k}" ${t.axle === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>` : ''}
+    ${hasTrailer(t) ? `<div class="field"><label for="dAxle">Prime mover wheels</label><select id="dAxle">${Object.entries(AXLES).map(([k, l]) => `<option value="${k}" ${t.axle === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>` : ''}
     ${typeById(t.type).gvw ? `<div class="field"><label for="dTare">Empty weight in tonnes</label><input id="dTare" type="number" inputmode="decimal" min="4" max="15" step="0.1" value="${esc(t.tare || '')}" placeholder="e.g. 9.2"><p class="xs mute" style="margin-top:4px">From the logbook or a weighbridge ticket. With 26 t as the legal limit for truck and cargo, this truck may carry ${t.tare ? legalCap(t) + ' t' : 'up to ' + typeById(t.type).capT + ' t, less once the empty weight is known'}.</p></div>` : ''}
     <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="dKpa" data-ch="dkpa" style="width:20px;min-height:20px" ${t.kpa ? 'checked' : ''}> Uses KPA (port or ICD): needs a KPA truck port pass${t.owner === 'IND' ? ' and your KPA driver port pass' : ', and the driver a KPA driver port pass'}</label>
     <div class="field"><label for="dLic">Licence type</label><select id="dLic">${Object.entries(LIC).map(([k, l]) => `<option value="${k}" ${t.licence === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
@@ -3064,12 +3113,12 @@ function addTruckModal() {
   const s = me();
   modal(`<form id="truckForm" class="stack-m"><div class="row between"><h2>Add a truck</h2><button type="button" class="btn ghost sm" data-act="close">✕</button></div>
     <div class="grid2"><div class="field"><label for="tReg">Number plate</label><input id="tReg" placeholder="KDA 123B" maxlength="10" style="text-transform:uppercase"></div>
-    <div class="field"><label for="tType">Truck type</label><select id="tType">${TRUCK_TYPES.map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></div>
+    <div class="field"><label for="tType">Truck type</label><select id="tType">${typeOptions()}</select></div>
     <div class="field"><label for="tLic">Licence</label><select id="tLic">${Object.entries(LIC).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></div>
     <div class="field"><label for="tLoc">Where is it now?</label><select id="tLoc">${placeOptions(COUNTIES.concat(TRANSIT), 'C-Nairobi')}</select></div>
     <div class="field"><label style="display:flex;gap:10px;align-items:center;margin:0"><input type="checkbox" id="tKpa" style="width:20px;min-height:20px"> This truck will enter KPA (Mombasa port, Lamu, Kisumu port or an ICD)</label><p class="xs mute" style="margin-top:4px">Then it needs a valid KPA truck port pass, and its driver a KPA driver port pass.</p></div>
     <div class="field"><label for="tTare">Empty weight in tonnes (10-wheelers)</label><input id="tTare" type="number" inputmode="decimal" min="4" max="15" step="0.1" placeholder="e.g. 9.2"><p class="xs mute" style="margin-top:4px">From the logbook or a weighbridge ticket. Truck and cargo may weigh no more than 26 t, so this sets how much it may legally carry.</p></div>
-    <div class="field"><label for="tAxle">Prime mover (for trailers and tankers)</label><select id="tAxle">${Object.entries(AXLES).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</select></div>
+    <div class="field"><label for="tAxle">Prime mover wheels (for trailers and tankers)</label><select id="tAxle">${Object.entries(AXLES).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</select></div>
     <div class="field"><label for="tTrl">Trailer plate (for trailers and tankers)</label><input id="tTrl" placeholder="ZF 1234" maxlength="10" style="text-transform:uppercase"></div>
     <div class="field"><label for="tRec">Demo: NTSA owner record shows</label><select id="tRec"><option value="mine">Your name and KRA PIN</option><option value="bank">You and a bank (truck on a loan)</option><option value="other">Someone else</option></select></div></div>
     ${s.role === 'FLEET' ? `<div class="field"><label for="tDrv">New driver for this truck (optional)</label><input id="tDrv" placeholder="Driver's full name"></div><div class="field"><label for="tDrvPh">Driver's phone</label><input id="tDrvPh" type="tel" placeholder="07xx xxx xxx"></div>` : ''}
@@ -3645,7 +3694,7 @@ document.addEventListener('submit', (e) => {
   if (f.id === 'postForm') {
     const err = document.getElementById('pErr');
     const title = v('pTitle').trim(), tons = Number(v('pTons')), offer = Number(v('pOffer'));
-    const msg = title.length < 3 ? 'Describe the cargo (at least 3 letters).' : !(tons > 0) ? 'Enter the weight in tons.' : v('pFrom') === v('pTo') ? 'Pickup and drop-off must be different.' : tons > typeById(v('pType')).capT ? (typeById(v('pType')).gvw ? 'That is over the legal load for this truck: up to ' + typeById(v('pType')).capT + ' t of cargo, as truck and cargo may weigh no more than 26 t at KeNHA weighbridges. Choose a bigger truck or reduce the weight.' : 'That truck is too small for this weight.') : !(offer >= 1000) ? 'Enter your offer in KES.' : '';
+    const msg = title.length < 3 ? 'Describe the cargo (at least 3 letters).' : !(tons > 0) ? 'Enter the weight in tons.' : v('pFrom') === v('pTo') ? 'Pickup and drop-off must be different.' : tons > typeById(v('pType')).capT ? (typeById(v('pType')).gvw ? 'That is over the legal load for this truck: up to ' + typeById(v('pType')).capT + ' t of cargo, as truck and cargo may weigh no more than 26 t at KeNHA weighbridges. Choose a bigger truck or reduce the weight.' : 'That truck is too small for this weight.') : (TRAILER_TYPES.includes(v('pType')) && v('pAxle') === 'S4' && rigLoad('S4', typeById(v('pType'))) && tons > rigLoad('S4', typeById(v('pType')))[1]) ? 'A 4x2 prime mover may legally pull only about ' + rigLoad('S4', typeById(v('pType')))[1] + ' t on this trailer (' + rigGvw('S4', typeById(v('pType'))) + ' t gross). Choose 6x4 or 6x2, or Any.' : !(offer >= 1000) ? 'Enter your offer in KES.' : '';
     err.textContent = msg; err.classList.toggle('hidden', !msg); if (msg) return;
     const cont = isContainer(v('pKind'), v('pType')) ? contFrom('p', v('pTo')) : null;
     if (cont && cont.no && !/^[A-Z]{4}\d{7}$/.test(cont.no)) { err.textContent = 'Container numbers are 4 letters and 7 digits, like MSKU1234567.'; err.classList.remove('hidden'); return; }

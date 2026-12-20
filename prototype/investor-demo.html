@@ -388,33 +388,72 @@ function volumeNote(ty, cbm, kind) {
 }
 const tooBig = (ty, cbm, kind) => volumeNote(ty, cbm, kind).includes('note bad');
 const TRUCK_TYPES = [
-  { id:'VAN1', name:'1T Cargo van', group:'Pickup & van', body:'VAN', capT:1, ratePerKm:55, minCharge:2500, dayRate:7000, use:'Parcels, e-commerce, documents, small stock' },
-  { id:'PU15', name:'1.5T Pickup (open)', group:'Pickup & van', body:'PU', open:true, capT:1.5, ratePerKm:70, minCharge:2000, dayRate:9300, use:'Hardware, cement bags, crates' },
-  { id:'PUC', name:'1.5T Canopy pickup', group:'Pickup & van', body:'PU', capT:1.5, ratePerKm:75, minCharge:2500, dayRate:9500, use:'Cartons, electronics, weather-sensitive goods' },
-  { id:'CAN3', name:'3T Canter (box)', group:'Box & cold', body:'NQR', capT:3, ratePerKm:110, minCharge:5000, dayRate:16000, use:'Shop deliveries, furniture, FMCG' },
-  { id:'REF3', name:'3T Refrigerated truck', group:'Box & cold', body:'NQR', capT:3, ratePerKm:140, minCharge:8000, dayRate:18000, use:'Dairy, meat, flowers, medicine' },
-  { id:'NQR5', name:'5T Isuzu NQR (box)', group:'Box & cold', body:'NQR', capT:5, ratePerKm:125, minCharge:6000, dayRate:17400, use:'Distributor runs, FMCG, furniture' },
-  { id:'FRR7', name:'7T FRR / FSR truck', group:'Box & cold', body:'FRR', capT:7, ratePerKm:185, minCharge:10000, dayRate:18000, use:'Bagged produce, beverages, wholesale stock' },
-  { id:'BOX10', name:'10T Box truck', group:'Box & cold', body:'FVR', capT:10, ratePerKm:200, minCharge:12000, dayRate:24000, use:'Wholesale stock, bagged grain, cartons' },
-  { id:'FLT14', name:'14T Flatbed / high-side', group:'Open & flatbed', body:'FLAT', open:true, capT:14, ratePerKm:220, minCharge:15000, dayRate:28000, use:'Steel, timber, machinery, building stuff' },
-  { id:'TW20', name:'18T Ten-wheeler box / flatbed (6x4)', group:'Open & flatbed', body:'TW', open:'mixed', capT:18, minT:16.5, tare:[8, 9.5], gvw:26, ratePerKm:245, minCharge:20000, dayRate:36000, use:'Rigid 3-axle truck, e.g. Isuzu FVZ, Fuso FN, FAW JK6: bagged cement, produce, steel, timber' },
-  { id:'TIP15', name:'16.5T Ten-wheeler tipper (6x4)', group:'Tipper', body:'TIP10', capT:16.5, minT:14.5, tare:[9.5, 11.5], gvw:26, ratePerKm:220, minCharge:10000, dayRate:30000, use:'Dump truck, e.g. Tata LPK 2518, Howo 6x4: sand, ballast, murram, quarry stones' },
-  { id:'OPN30', name:'30T Open-body trailer', group:'Open & flatbed', body:'SEMI', open:true, capT:30, ratePerKm:280, minCharge:30000, dayRate:45000, use:'Cement, clinker, bagged produce, steel' },
-  { id:'TIP30', name:'30T Tipper trailer', group:'Tipper', body:'TIPS', capT:30, ratePerKm:290, minCharge:30000, dayRate:48000, use:'Bulk clinker, coal, mining aggregates' },
-  { id:'SKL', name:'Skeleton trailer (20ft or 40ft container)', group:'Container', body:'C40', capT:30, ratePerKm:290, minCharge:32000, dayRate:46000, use:'Container chassis with twist-locks: one 40ft, or one or two 20ft' },
-  { id:'SKL20', name:'Skeleton trailer (20ft container only)', group:'Container', body:'C20', capT:28, ratePerKm:255, minCharge:28000, dayRate:41000, use:'Short skeleton chassis for one 20ft box. Cannot carry a 40ft' },
-  { id:'FLB', name:'Flatbed trailer (20ft or 40ft container)', group:'Container', body:'SEMI', open:true, capT:30, ratePerKm:295, minCharge:32000, dayRate:47000, use:'Flat deck with twist-locks: containers, or loose cargo like steel and machinery' },
-  { id:'TNK36', name:'36,000L Fuel tanker', group:'Tanker', body:'TSEMI', capT:30, ratePerKm:320, minCharge:35000, dayRate:55000, use:'Diesel, petrol, jet fuel, edible oil' },
-  { id:'BOX40', name:'40ft Box body trailer (dry van)', group:'Box & cold', body:'SEMI', capT:30, ratePerKm:285, minCharge:31000, dayRate:46000, use:'Closed, lockable 40ft box: cartons, electronics, FMCG, furniture over long hauls' },
-  { id:'CUR28', name:'28T Curtain-sider (tautliner)', group:'Box & cold', body:'SEMI', capT:28, ratePerKm:280, minCharge:30000, dayRate:45000, use:'Palletised FMCG, beverages, paper' },
-  { id:'REF30', name:'30T Refrigerated trailer', group:'Box & cold', body:'SEMI', capT:30, ratePerKm:350, minCharge:38000, dayRate:60000, use:'Export produce, frozen goods, supermarket stock' },
-  { id:'LOW60', name:'60T Lowbed / lowloader', group:'Specialised', body:'LOW', capT:60, ratePerKm:480, minCharge:60000, dayRate:90000, use:'Excavators, transformers, abnormal loads' },
-  { id:'BLK30', name:'30T Cement / bulk powder tanker', group:'Tanker', body:'BULK', capT:30, ratePerKm:300, minCharge:32000, dayRate:50000, use:'Bulk cement, fly ash, lime, flour' },
-  { id:'WAT20', name:'20,000L Water bowser', group:'Tanker', body:'T10', capT:20, ratePerKm:190, minCharge:9000, dayRate:30000, use:'Water supply, construction sites, events' },
-  { id:'LPG20', name:'20T LPG tanker', group:'Tanker', body:'LPG', capT:20, ratePerKm:340, minCharge:38000, dayRate:58000, use:'Bulk LPG to filling plants' },
-  { id:'CAR8', name:'Car carrier (6–8 cars)', group:'Specialised', body:'CARC', capT:15, ratePerKm:300, minCharge:30000, dayRate:48000, use:'New and used vehicles from the port or yards' },
-  { id:'LIV10', name:'10T Livestock truck', group:'Specialised', body:'LIVE', capT:10, ratePerKm:190, minCharge:12000, dayRate:25000, use:'Cattle, goats, sheep to markets and abattoirs' }
+  { id:'VAN1', name:'1T Cargo van', group:'Vans and pickups', body:'VAN', capT:1, ratePerKm:55, minCharge:2500, dayRate:7000, use:'Parcels, e-commerce, documents, small stock' },
+  { id:'PU15', name:'1.5T Pickup (open)', group:'Vans and pickups', body:'PU', open:true, capT:1.5, ratePerKm:70, minCharge:2000, dayRate:9300, use:'Hardware, cement bags, crates' },
+  { id:'PUC', name:'1.5T Canopy pickup', group:'Vans and pickups', body:'PU', capT:1.5, ratePerKm:75, minCharge:2500, dayRate:9500, use:'Cartons, electronics, weather-sensitive goods' },
+  { id:'CAN3', name:'3T Canter (box)', group:'Rigid trucks, 2 axles (4x2)', wheels:'4x2', axles:2, body:'NQR', capT:3, ratePerKm:110, minCharge:5000, dayRate:16000, use:'Shop deliveries, furniture, FMCG' },
+  { id:'REF3', name:'3T Refrigerated truck', group:'Rigid trucks, 2 axles (4x2)', wheels:'4x2', axles:2, body:'NQR', capT:3, ratePerKm:140, minCharge:8000, dayRate:18000, use:'Dairy, meat, flowers, medicine' },
+  { id:'NQR5', name:'5T Isuzu NQR (box)', group:'Rigid trucks, 2 axles (4x2)', wheels:'4x2', axles:2, body:'NQR', capT:5, ratePerKm:125, minCharge:6000, dayRate:17400, use:'Distributor runs, FMCG, furniture' },
+  { id:'FRR7', name:'7T FRR / FSR truck', group:'Rigid trucks, 2 axles (4x2)', wheels:'4x2', axles:2, body:'FRR', capT:7, ratePerKm:185, minCharge:10000, dayRate:18000, use:'Bagged produce, beverages, wholesale stock' },
+  { id:'LIV10', name:'10T Livestock truck', group:'Rigid trucks, 2 axles (4x2)', wheels:'4x2', axles:2, body:'LIVE', capT:10, ratePerKm:190, minCharge:12000, dayRate:25000, use:'Cattle, goats, sheep to markets and abattoirs' },
+  { id:'BOX10', name:'10T Box truck', group:'Rigid trucks, 2 axles (4x2)', wheels:'4x2', axles:2, body:'FVR', capT:10, ratePerKm:200, minCharge:12000, dayRate:24000, use:'Wholesale stock, bagged grain, cartons' },
+  { id:'FLT14', name:'14T Flatbed / high-side', group:'Rigid trucks, 3 axles (10-wheelers)', wheels:'6x4', axles:3, body:'FLAT', open:true, capT:14, ratePerKm:220, minCharge:15000, dayRate:28000, use:'Steel, timber, machinery, building stuff' },
+  { id:'TIP15', name:'16.5T Ten-wheeler tipper (6x4)', group:'Rigid trucks, 3 axles (10-wheelers)', wheels:'6x4', axles:3, body:'TIP10', capT:16.5, minT:14.5, tare:[9.5, 11.5], gvw:26, ratePerKm:220, minCharge:10000, dayRate:30000, use:'Dump truck, e.g. Tata LPK 2518, Howo 6x4: sand, ballast, murram, quarry stones' },
+  { id:'TW20', name:'18T Ten-wheeler box / flatbed (6x4)', group:'Rigid trucks, 3 axles (10-wheelers)', wheels:'6x4', axles:3, body:'TW', open:'mixed', capT:18, minT:16.5, tare:[8, 9.5], gvw:26, ratePerKm:245, minCharge:20000, dayRate:36000, use:'Rigid 3-axle truck, e.g. Isuzu FVZ, Fuso FN, FAW JK6: bagged cement, produce, steel, timber' },
+  { id:'WAT20', name:'20,000L Water bowser', group:'Rigid trucks, 3 axles (10-wheelers)', wheels:'6x4', axles:3, body:'T10', capT:20, ratePerKm:190, minCharge:9000, dayRate:30000, use:'Water supply, construction sites, events' },
+  { id:'SKL20', name:'Skeleton trailer (20ft container only)', group:'Trailer: skeletal (containers)', trl:{ axles:2, tare:[4, 5.5] }, body:'C20', capT:28, ratePerKm:255, minCharge:28000, dayRate:41000, use:'Short skeleton chassis for one 20ft box. Cannot carry a 40ft' },
+  { id:'SKL', name:'Skeleton trailer (20ft or 40ft container)', group:'Trailer: skeletal (containers)', trl:{ axles:3, tare:[5.5, 7] }, body:'C40', capT:30, ratePerKm:290, minCharge:32000, dayRate:46000, use:'Container chassis with twist-locks: one 40ft, or one or two 20ft' },
+  { id:'FLB', name:'Flatbed trailer (20ft or 40ft container)', group:'Trailer: flatbed and high-sided', trl:{ axles:3, tare:[7, 8.5] }, body:'SEMI', open:true, capT:30, ratePerKm:295, minCharge:32000, dayRate:47000, use:'Flat deck with twist-locks: containers, or loose cargo like steel and machinery' },
+  { id:'OPN30', name:'30T Open-body trailer', group:'Trailer: flatbed and high-sided', trl:{ axles:3, tare:[7.5, 9] }, body:'SEMI', open:true, capT:30, ratePerKm:280, minCharge:30000, dayRate:45000, use:'Cement, clinker, bagged produce, steel' },
+  { id:'CUR28', name:'28T Curtain-sider (tautliner)', group:'Trailer: box, curtain-sider and fridge', trl:{ axles:3, tare:[7, 8.5] }, body:'SEMI', capT:28, ratePerKm:280, minCharge:30000, dayRate:45000, use:'Palletised FMCG, beverages, paper' },
+  { id:'BOX40', name:'40ft Box body trailer (dry van)', group:'Trailer: box, curtain-sider and fridge', trl:{ axles:3, tare:[8, 9.5] }, body:'SEMI', capT:30, ratePerKm:285, minCharge:31000, dayRate:46000, use:'Closed, lockable 40ft box: cartons, electronics, FMCG, furniture over long hauls' },
+  { id:'REF30', name:'30T Refrigerated trailer', group:'Trailer: box, curtain-sider and fridge', trl:{ axles:3, tare:[9, 11] }, body:'SEMI', capT:30, ratePerKm:350, minCharge:38000, dayRate:60000, use:'Export produce, frozen goods, supermarket stock' },
+  { id:'TIP30', name:'30T Tipper trailer', group:'Trailer: tipping', trl:{ axles:3, tare:[8.5, 11], note:'6x4 for grip on quarry and site roads' }, body:'TIPS', capT:30, ratePerKm:290, minCharge:30000, dayRate:48000, use:'Bulk clinker, coal, mining aggregates' },
+  { id:'LPG20', name:'20T LPG tanker', group:'Trailer: tanker', trl:{ axles:3, tare:[12, 15] }, body:'LPG', capT:20, ratePerKm:340, minCharge:38000, dayRate:58000, use:'Bulk LPG to filling plants' },
+  { id:'BLK30', name:'30T Cement / bulk powder tanker', group:'Trailer: tanker', trl:{ axles:3, tare:[8, 10] }, body:'BULK', capT:30, ratePerKm:300, minCharge:32000, dayRate:50000, use:'Bulk cement, fly ash, lime, flour' },
+  { id:'TNK36', name:'36,000L Fuel tanker', group:'Trailer: tanker', trl:{ axles:3, tare:[7, 9.5] }, body:'TSEMI', capT:30, ratePerKm:320, minCharge:35000, dayRate:55000, use:'Diesel, petrol, jet fuel, edible oil' },
+  { id:'CAR8', name:'Car carrier (6–8 cars)', group:'Trailer: lowbed and car carrier', trl:{ axles:2, tare:[8, 10] }, body:'CARC', capT:15, ratePerKm:300, minCharge:30000, dayRate:48000, use:'New and used vehicles from the port or yards' },
+  { id:'LOW60', name:'60T Lowbed / lowloader', group:'Trailer: lowbed and car carrier', trl:{ axles:3, tare:[12, 15] }, permit:true, body:'LOW', capT:60, ratePerKm:480, minCharge:60000, dayRate:90000, use:'Excavators, transformers, abnormal loads' }
 ];
+
+// Wheel setups and legal gross weights (EAC Vehicle Load Control Act 2016, Second and Third Schedules, enforced at KeNHA
+// weighbridges; checked 20 Dec 2026). Axle limits: steering axle with 2 tyres 8 t, single axle with dual tyres 10 t, tandem pair 18 t
+// (16 t on wide super-single tyres), tridem 24 t (22.5 t on super singles). Gross at most 56 t, on at most 7 axles, and axle spacing
+// (the bridge formula) can lower it. A lift or tag axle counts only when it is down, and must drop by itself when the truck is loaded.
+// The gross limits shown are the sums of those axle limits: 2-axle rigid 18 t, 3-axle rigid 26 t, 6x4 or 6x2 + 3-axle trailer 50 t,
+// 6x4 or 6x2 + 2-axle trailer 44 t, 4x2 + 3-axle trailer 42 t, 4x2 + 2-axle trailer 36 t. Empty (tare) weights are typical estimates:
+// prime movers 6x4 9-10 t, 6x2 8-9 t, 4x2 7-8 t; trailers as set on each type. Legal cargo = gross limit - prime mover - trailer.
+const AXLE_LIM = { steer: 8, single: 10, tandem: 18, tridem: 24, tandemSS: 16, tridemSS: 22.5, maxGvw: 56 };
+const PRIME_MOVERS = {
+  DD: { wheels: '6x4', drive: 18, tare: [9, 10] },
+  SD: { wheels: '6x2', drive: 18, tare: [8, 9] },
+  S4: { wheels: '4x2', drive: 10, tare: [7, 8] },
+  SS: { wheels: '6x4 or 6x2 on super singles', drive: 16, tare: [8.5, 10], ss: true }
+};
+const rigidGvw = (ty) => ty.axles === 3 ? AXLE_LIM.steer + AXLE_LIM.tandem : ty.axles === 2 ? AXLE_LIM.steer + AXLE_LIM.single : 0;
+// Legal gross weight of a prime mover pulling this trailer type, or 0 when either is unknown.
+function rigGvw(pmKey, ty) {
+  const pm = PRIME_MOVERS[pmKey], tr = ty && ty.trl; if (!pm || !tr) return 0;
+  const grp = tr.axles >= 3 ? (pm.ss ? AXLE_LIM.tridemSS : AXLE_LIM.tridem) : (pm.ss ? AXLE_LIM.tandemSS : AXLE_LIM.tandem);
+  return Math.min(AXLE_LIM.maxGvw, AXLE_LIM.steer + pm.drive + grp);
+}
+const pmAxles = (pmKey) => pmKey === 'S4' ? 2 : 3;
+// Legal cargo for a prime mover on this trailer: [heaviest rig, lightest rig], each capped at what the trailer is built for.
+function rigLoad(pmKey, ty) {
+  const g = rigGvw(pmKey, ty); if (!g) return null; const pm = PRIME_MOVERS[pmKey], h = (x) => Math.max(0, Math.floor(x * 2) / 2);
+  return [Math.min(ty.capT, h(g - pm.tare[1] - ty.trl.tare[1])), Math.min(ty.capT, h(g - pm.tare[0] - ty.trl.tare[0]))];
+}
+const loadRng = (l) => l[0] === l[1] ? 'up to ' + l[1] + ' t' : 'about ' + l[0] + '\u2013' + l[1] + ' t';
+// Wheel setup line for a truck type: a rigid truck's own wheels and gross limit, or which prime movers may pull the trailer and how much.
+function rigText(ty) {
+  // Small 2-axle trucks are held by the maker's own weight rating long before the 18 t road limit, so it is shown only from 10 t up.
+  if (ty.wheels) return `Rigid ${ty.wheels}, ${ty.axles} axles` + (ty.axles === 3 || ty.capT >= 10 ? ` \u00b7 ${rigidGvw(ty)} t gross limit for truck and cargo` : '');
+  if (!ty.trl) return '';
+  const ax = ty.trl.axles, big = rigLoad('DD', ty);
+  if (ty.permit) return `Pulled by a high-power 6x4: ${rigGvw('DD', ty)} t gross on ${3 + ax} axles, cargo ${loadRng(big)}. Heavier machines need a KeNHA abnormal-load permit`;
+  const small = rigLoad('S4', ty);
+  return `Prime mover 6x4 or 6x2: ${rigGvw('DD', ty)} t gross on ${3 + ax} axles, cargo ${loadRng(big)} \u00b7 4x2: ${rigGvw('S4', ty)} t on ${2 + ax} axles, cargo ${loadRng(small)}${ty.trl.note ? ' \u00b7 ' + ty.trl.note : ''}`;
+}
 
 const SCENES = [
   { key: 'intro', title: 'The problem', who: 'Overview', screen: null },
@@ -864,7 +903,7 @@ VIEWS.econ = () => {
       <p class="small"><b>Tax:</b> the full prototype adds an 8.5% tax cover to each quote. MizigoHub holds 5% withholding tax from every payee and sends it to KRA automatically, and a 16% VAT on its own fee. After tax, fleets, dispatchers and agents still take home about 3% above the market share. Rates are working assumptions to confirm with a tax adviser.</p>
       <details class="more"><summary>All ${TRUCK_TYPES.length} truck types and rates</summary>
         <div style="overflow-x:auto"><table class="t"><thead><tr><th>Truck</th><th>Group</th><th class="r">Carries</th><th class="r">KES / km</th><th class="r">Min. trip</th><th class="r">Day hire</th><th>Typical use</th></tr></thead><tbody>
-        ${TRUCK_TYPES.map((t) => `<tr><td><b>${esc(t.name)}</b>${bodyText(t) ? '<br><span class="xs mute">' + esc(bodyText(t)) + '</span>' : ''}</td><td>${esc(t.group)}</td><td class="r">${t.gvw ? t.minT + '–' + t.capT : t.capT} t</td><td class="r">${t.ratePerKm}</td><td class="r">${t.minCharge.toLocaleString('en-KE')}</td><td class="r">${t.dayRate.toLocaleString('en-KE')}</td><td class="xs mute">${esc(t.use)}</td></tr>`).join('')}
+        ${TRUCK_TYPES.map((t) => `<tr><td><b>${esc(t.name)}</b>${bodyText(t) ? '<br><span class="xs mute">' + esc(bodyText(t)) + '</span>' : ''}${rigText(t) ? '<br><span class="xs mute">' + esc(rigText(t)) + '</span>' : ''}</td><td>${esc(t.group)}</td><td class="r">${t.gvw ? t.minT + '–' + t.capT : t.capT} t</td><td class="r">${t.ratePerKm}</td><td class="r">${t.minCharge.toLocaleString('en-KE')}</td><td class="r">${t.dayRate.toLocaleString('en-KE')}</td><td class="xs mute">${esc(t.use)}</td></tr>`).join('')}
         </tbody></table></div></details></section>
     ${stakeholders()}
     <div class="grid3">
