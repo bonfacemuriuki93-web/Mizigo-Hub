@@ -171,6 +171,12 @@ main.app{padding:24px 0 60px}
 .truck .u{font-size:14px;color:var(--mute)}
 .truck .a{font-size:13px;font-weight:600}
 .truck .rec{position:absolute;top:10px;right:10px}
+.truck .tchips{display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 1px}
+.truck .tchip{font-size:12.5px;font-weight:600;line-height:1.2;padding:3px 9px;border-radius:999px;background:#EEF3F0;color:var(--navy);border:1px solid #D7E3DC}
+.truck .tchip.load{background:var(--navy);border-color:var(--navy);color:#fff}
+.truck .d{font-size:12.5px;color:var(--mute);line-height:1.4}
+.tgrp{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:18px 0 8px;padding-bottom:5px;border-bottom:1.5px solid var(--line);font-weight:700;font-size:15px;color:var(--navy)}
+.tgrp span{font-size:12.5px;font-weight:600;color:var(--mute)}
 .wa{border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#EFE7DD}
 .match{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:start;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:12px;padding:12px}
 .avatar{width:64px;height:76px;border-radius:10px;background:#CBD5E1;color:#0F172A;display:grid;place-items:center;font-weight:800;font-size:22px;align-content:center;gap:2px}.avatar span{font-size:9px;font-weight:600;opacity:.7}
@@ -832,6 +838,21 @@ function rigLoad(pmKey, ty) {
   return [Math.min(ty.capT, h(g - pm.tare[1] - ty.trl.tare[1])), Math.min(ty.capT, h(g - pm.tare[0] - ty.trl.tare[0]))];
 }
 const loadRng = (l) => l[0] === l[1] ? 'up to ' + l[1] + ' t' : 'about ' + l[0] + '\u2013' + l[1] + ' t';
+// Key facts for a truck card, shown as chips: the load it may carry, its wheels and its gross limit.
+function truckChips(ty) {
+  const c = [ty.gvw ? `${ty.minT}\u2013${ty.capT} t legal load` : ty.permit ? `Up to ${ty.capT} t with a permit` : `Up to ${ty.capT} t`];
+  if (ty.wheels) c.push(ty.axles === 3 ? `Rigid ${ty.wheels} \u00b7 10-wheeler` : `Rigid ${ty.wheels}`);
+  else if (ty.trl) c.push(ty.permit ? '6x4 prime mover' : '6x4 or 6x2 prime mover');
+  const g = ty.wheels ? (ty.axles === 3 || ty.capT >= 10 ? rigidGvw(ty) : 0) : ty.trl && !ty.permit ? rigGvw('DD', ty) : 0;
+  if (g) c.push(`${g} t gross limit`);
+  return c;
+}
+// The rest of a trailer rig's weight facts, for the small print under the card.
+function rigNote(ty) {
+  if (!ty.trl) return '';
+  if (ty.permit) return `Without a permit about ${rigLoad('DD', ty)[1]} t of cargo; heavier machines need a KeNHA abnormal-load permit`;
+  return `With a 4x2 prime mover: ${rigGvw('S4', ty)} t gross, cargo ${loadRng(rigLoad('S4', ty))}${ty.trl.note ? ' \u00b7 ' + ty.trl.note : ''}`;
+}
 // Wheel setup line for a truck type: a rigid truck's own wheels and gross limit, or which prime movers may pull the trailer and how much.
 function rigText(ty) {
   // Small 2-axle trucks are held by the maker's own weight rating long before the 18 t road limit, so it is shown only from 10 t up.
@@ -2428,14 +2449,14 @@ function updateBook() {
     const over = Number(b.tons) > ty.capT, big = !over && tooBig(ty, b.cbm, b.kind);
     return `<button type="button" class="truck ${b.type === ty.id ? 'on' : ''}" data-act="btype" data-v="${ty.id}">
       ${rec.includes(ty.id) ? `<span class="rec">${pill('or', 'Recommended')}</span>` : ''}
-      <span class="t">${esc(ty.name)}</span><span class="u">${capText(ty)} · ${esc(ty.use)}</span>${rigText(ty) ? `<span class="u">${esc(rigText(ty))}</span>` : ''}${bodyText(ty) ? `<span class="u">${esc(bodyText(ty))}</span>` : ''}
+      <span class="t">${esc(ty.name)}</span><span class="tchips">${truckChips(ty).map((c, i) => `<span class="tchip${i ? '' : ' load'}">${esc(c)}</span>`).join('')}</span><span class="u">${esc(ty.use)}</span>${bodyText(ty) ? `<span class="d">${esc(bodyText(ty))}</span>` : ''}${rigNote(ty) ? `<span class="d">${esc(rigNote(ty))}</span>` : ''}
       ${over ? `<span class="a" style="color:var(--bad)">${ty.gvw ? 'Over its legal load' : 'Too small for your weight'}</span>` : big ? '<span class="a" style="color:var(--bad)">Too small for your volume</span>' : avTxt}</button>`;
   };
   const top = TRUCK_TYPES.filter((ty) => rec.includes(ty.id) || ty.id === b.type).sort((x, y) => x.capT - y.capT);
   const rest = TRUCK_TYPES.filter((ty) => !top.includes(ty));
   const groups = [...new Set(rest.map((ty) => ty.group))];
   document.getElementById('bTrucks').innerHTML = top.map(card).join('') +
-    `<details id="bMore" class="more" ${b.showAll ? 'open' : ''}><summary>All other trucks (${rest.length})</summary>${groups.map((g) => `<p class="small strong mute" style="margin:12px 0 6px">${esc(g)}</p><div class="trucks">${rest.filter((ty) => ty.group === g).sort((x, y) => x.capT - y.capT).map(card).join('')}</div>`).join('')}</details>`;
+    `<details id="bMore" class="more" ${b.showAll ? 'open' : ''}><summary>All other trucks (${rest.length})</summary>${groups.map((g) => `<p class="tgrp">${esc(g)}<span>${rest.filter((ty) => ty.group === g).length}</span></p><div class="trucks">${rest.filter((ty) => ty.group === g).sort((x, y) => x.capT - y.capT).map(card).join('')}</div>`).join('')}</details>`;
 
   document.getElementById('bTerm').innerHTML = b.term === 'TRIP' ? '<p class="small mute">Priced on distance, truck size and how full the truck is.</p>' :
     `<label for="bN">${b.term === 'DAYS' ? 'Number of days' : 'Number of months'}: <b id="bNv">${b.n}</b></label>
