@@ -776,19 +776,19 @@ const placeById = (id) => ALL_PLACES.find((p) => p.id === (DEPOT_MOVED[id] || id
 // World Bank Mombasa–Nairobi container haulage USD 850–1,250 (~KES 110k–162k), Nairobi zone-1 flat rates (pickup 2,000, 5T canter 5,000),
 // day hire (pickup ~9,300, canter/FRR ~17,400) and Nairobi–Nakuru FRR from KES 30,000. Other types are estimates scaled from these.
 const TRUCK_TYPES = [
-  { id:'VAN1', name:'1T Cargo van', group:'Pickup & van', capT:1, ratePerKm:55, minCharge:2500, dayRate:7000, use:'Parcels, e-commerce, documents, small stock' },
+  { id:'VAN1', name:'1T Cargo van', group:'Pickup & van', body:'VAN', capT:1, ratePerKm:55, minCharge:2500, dayRate:7000, use:'Parcels, e-commerce, documents, small stock' },
   { id:'PU15', name:'1.5T Pickup (open)', group:'Pickup & van', body:'PU', open:true, capT:1.5, ratePerKm:70, minCharge:2000, dayRate:9300, use:'Hardware, cement bags, crates' },
   { id:'PUC', name:'1.5T Canopy pickup', group:'Pickup & van', body:'PU', capT:1.5, ratePerKm:75, minCharge:2500, dayRate:9500, use:'Cartons, electronics, weather-sensitive goods' },
   { id:'CAN3', name:'3T Canter (box)', group:'Box & cold', body:'NQR', capT:3, ratePerKm:110, minCharge:5000, dayRate:16000, use:'Shop deliveries, furniture, FMCG' },
   { id:'REF3', name:'3T Refrigerated truck', group:'Box & cold', body:'NQR', capT:3, ratePerKm:140, minCharge:8000, dayRate:18000, use:'Dairy, meat, flowers, medicine' },
   { id:'NQR5', name:'5T Isuzu NQR (box)', group:'Box & cold', body:'NQR', capT:5, ratePerKm:125, minCharge:6000, dayRate:17400, use:'Distributor runs, FMCG, furniture' },
   { id:'FRR7', name:'7T FRR / FSR truck', group:'Box & cold', body:'FRR', capT:7, ratePerKm:185, minCharge:10000, dayRate:18000, use:'Bagged produce, beverages, wholesale stock' },
-  { id:'BOX10', name:'10T Box truck', group:'Box & cold', capT:10, ratePerKm:200, minCharge:12000, dayRate:24000, use:'Wholesale stock, bagged grain, cartons' },
-  { id:'FLT14', name:'14T Flatbed / high-side', group:'Open & flatbed', capT:14, ratePerKm:220, minCharge:15000, dayRate:28000, use:'Steel, timber, machinery, building stuff' },
+  { id:'BOX10', name:'10T Box truck', group:'Box & cold', body:'FVR', capT:10, ratePerKm:200, minCharge:12000, dayRate:24000, use:'Wholesale stock, bagged grain, cartons' },
+  { id:'FLT14', name:'14T Flatbed / high-side', group:'Open & flatbed', body:'FLAT', open:true, capT:14, ratePerKm:220, minCharge:15000, dayRate:28000, use:'Steel, timber, machinery, building stuff' },
   { id:'TW20', name:'18T Ten-wheeler box / flatbed (6x4)', group:'Open & flatbed', body:'TW', open:'mixed', capT:18, minT:16.5, tare:[8, 9.5], gvw:26, ratePerKm:245, minCharge:20000, dayRate:36000, use:'Rigid 3-axle truck, e.g. Isuzu FVZ, Fuso FN, FAW JK6: bagged cement, produce, steel, timber' },
   { id:'TIP15', name:'16.5T Ten-wheeler tipper (6x4)', group:'Tipper', body:'TIP10', capT:16.5, minT:14.5, tare:[9.5, 11.5], gvw:26, ratePerKm:220, minCharge:10000, dayRate:30000, use:'Dump truck, e.g. Tata LPK 2518, Howo 6x4: sand, ballast, murram, quarry stones' },
   { id:'OPN30', name:'30T Open-body trailer', group:'Open & flatbed', body:'SEMI', open:true, capT:30, ratePerKm:280, minCharge:30000, dayRate:45000, use:'Cement, clinker, bagged produce, steel' },
-  { id:'TIP30', name:'30T Tipper trailer', group:'Tipper', capT:30, ratePerKm:290, minCharge:30000, dayRate:48000, use:'Bulk clinker, coal, mining aggregates' },
+  { id:'TIP30', name:'30T Tipper trailer', group:'Tipper', body:'TIPS', capT:30, ratePerKm:290, minCharge:30000, dayRate:48000, use:'Bulk clinker, coal, mining aggregates' },
   { id:'SKL', name:'Skeleton trailer (20ft or 40ft container)', group:'Container', body:'C40', capT:30, ratePerKm:290, minCharge:32000, dayRate:46000, use:'Container chassis with twist-locks: one 40ft, or one or two 20ft' },
   { id:'SKL20', name:'Skeleton trailer (20ft container only)', group:'Container', body:'C20', capT:28, ratePerKm:255, minCharge:28000, dayRate:41000, use:'Short skeleton chassis for one 20ft box. Cannot carry a 40ft' },
   { id:'FLB', name:'Flatbed trailer (20ft or 40ft container)', group:'Container', body:'SEMI', open:true, capT:30, ratePerKm:295, minCharge:32000, dayRate:47000, use:'Flat deck with twist-locks: containers, or loose cargo like steel and machinery' },
@@ -796,12 +796,12 @@ const TRUCK_TYPES = [
   { id:'BOX40', name:'40ft Box body trailer (dry van)', group:'Box & cold', body:'SEMI', capT:30, ratePerKm:285, minCharge:31000, dayRate:46000, use:'Closed, lockable 40ft box: cartons, electronics, FMCG, furniture over long hauls' },
   { id:'CUR28', name:'28T Curtain-sider (tautliner)', group:'Box & cold', body:'SEMI', capT:28, ratePerKm:280, minCharge:30000, dayRate:45000, use:'Palletised FMCG, beverages, paper' },
   { id:'REF30', name:'30T Refrigerated trailer', group:'Box & cold', body:'SEMI', capT:30, ratePerKm:350, minCharge:38000, dayRate:60000, use:'Export produce, frozen goods, supermarket stock' },
-  { id:'LOW60', name:'60T Lowbed / lowloader', group:'Specialised', capT:60, ratePerKm:480, minCharge:60000, dayRate:90000, use:'Excavators, transformers, abnormal loads' },
-  { id:'BLK30', name:'30T Cement / bulk powder tanker', group:'Tanker', capT:30, ratePerKm:300, minCharge:32000, dayRate:50000, use:'Bulk cement, fly ash, lime, flour' },
+  { id:'LOW60', name:'60T Lowbed / lowloader', group:'Specialised', body:'LOW', capT:60, ratePerKm:480, minCharge:60000, dayRate:90000, use:'Excavators, transformers, abnormal loads' },
+  { id:'BLK30', name:'30T Cement / bulk powder tanker', group:'Tanker', body:'BULK', capT:30, ratePerKm:300, minCharge:32000, dayRate:50000, use:'Bulk cement, fly ash, lime, flour' },
   { id:'WAT20', name:'20,000L Water bowser', group:'Tanker', body:'T10', capT:20, ratePerKm:190, minCharge:9000, dayRate:30000, use:'Water supply, construction sites, events' },
-  { id:'LPG20', name:'20T LPG tanker', group:'Tanker', capT:20, ratePerKm:340, minCharge:38000, dayRate:58000, use:'Bulk LPG to filling plants' },
-  { id:'CAR8', name:'Car carrier (6–8 cars)', group:'Specialised', capT:15, ratePerKm:300, minCharge:30000, dayRate:48000, use:'New and used vehicles from the port or yards' },
-  { id:'LIV10', name:'10T Livestock truck', group:'Specialised', capT:10, ratePerKm:190, minCharge:12000, dayRate:25000, use:'Cattle, goats, sheep to markets and abattoirs' }
+  { id:'LPG20', name:'20T LPG tanker', group:'Tanker', body:'LPG', capT:20, ratePerKm:340, minCharge:38000, dayRate:58000, use:'Bulk LPG to filling plants' },
+  { id:'CAR8', name:'Car carrier (6–8 cars)', group:'Specialised', body:'CARC', capT:15, ratePerKm:300, minCharge:30000, dayRate:48000, use:'New and used vehicles from the port or yards' },
+  { id:'LIV10', name:'10T Livestock truck', group:'Specialised', body:'LIVE', capT:10, ratePerKm:190, minCharge:12000, dayRate:25000, use:'Cattle, goats, sheep to markets and abattoirs' }
 ];
 const typeById = (id) => TRUCK_TYPES.find((t) => t.id === id);
 
@@ -826,26 +826,43 @@ const BODIES = {
   T3:   { cls:'3 t tanker', tank:[11, 12], litres:[3000, 4000] },
   T7:   { cls:'7 t tanker', tank:[15, 17], litres:[8000, 10000] },
   T10:  { cls:'10-wheeler tanker', tank:[21, 23], litres:[16000, 20000] },
-  TSEMI:{ cls:'semi-trailer tanker', tank:[38, 42], litres:[32000, 40000] }
+  TSEMI:{ cls:'semi-trailer tanker', tank:[38, 42], litres:[32000, 40000] },
+  // Added 19 Dec 2026 for the last nine types, from maker spec sheets and trailers sold in Kenya (typical ranges; bodies vary by builder).
+  // Van: Toyota HiAce / Nissan NV350 load space 2.3-2.8 m x 1.65 m x 1.42 m. 10 t box: Isuzu FVR box 7.12 x 2.39 x 2.23 m (about 38 CBM).
+  // Tipper trailer: 3-axle tipper bodies 24-33 CBM, 7.2-9.5 m. Lowbed: 3-axle 60 t gooseneck, well deck 8.7 m x 3 m, deck 0.86 m off the ground.
+  // Cement bulker: 30 CBM 3-axle V-tank, 11.6 m long, 25 t load. LPG: 3-axle trailers of 45-50 m3 water capacity carry about 20 t
+  // (filled to about 85%). Car carrier: 2-deck semi-trailer about 15 m long, 8 vehicles. Livestock heads use the road space
+  // allowances in EU Regulation 1/2005 (cattle 325 kg 0.95-1.3 m2, goats under 35 kg 0.2-0.3 m2); Kenyan law only says "not overcrowded".
+  VAN:  { cls:'1 t panel van (Toyota HiAce, Nissan NV350)', l:[7.5, 9], lm:[2.3, 2.8], w:[5.4, 5.4], wm:[1.65, 1.65], h:[4.7, 4.7], hm:[1.4, 1.4], cbm:[5.5, 6.5] },
+  FVR:  { cls:'8-10 t box (Isuzu FVR, Hino 500, Fuso Fighter)', l:[22, 24], lm:[6.7, 7.3], w:[7.8, 8], wm:[2.35, 2.45], h:[7, 7.5], hm:[2.1, 2.3], cbm:[36, 42] },
+  FLAT: { cls:'14 t flatbed / high-side', l:[22, 26], lm:[6.7, 7.9], w:[8, 8.2], wm:[2.45, 2.5], h:[2, 6], hm:[0.6, 1.8], sides:true },
+  TIPS: { cls:'30 t tipper trailer', l:[24, 31], lm:[7.2, 9.5], w:[7.5, 8], wm:[2.3, 2.45], h:[5, 5.5], hm:[1.5, 1.7], cbm:[24, 33], dense:[19, 20], denseLim:'30 t the trailer may carry' },
+  LOW:  { cls:'60 t lowbed', txt:'Well deck 26\u201330 \u00d7 8.2\u201310 ft (8\u20139 \u00d7 2.5\u20133 m), about 0.9 m off the ground, so a machine up to about 3.4 m tall stays under the 4.3 m road limit. Over 2.6 m wide needs a KeNHA permit' },
+  BULK: { cls:'cement bulker', txt:'Tank about 38 ft long, 30\u201340 CBM of cement, fly ash, lime or flour (about 25\u201330 t)' },
+  LPG:  { cls:'LPG tanker', txt:'Tank 36\u201340 ft long, 45,000\u201350,000 litres, filled to about 85% (about 20 t of LPG)' },
+  CARC: { cls:'car carrier', txt:'Two decks, about 15\u201317 m long: 6\u20138 saloon cars or about 4\u20136 SUVs and pickups. Loaded height must stay under 4.3 m' },
+  LIVE: { cls:'10 t livestock body', txt:'Cage body 20\u201324 \u00d7 8 ft (6\u20137.3 \u00d7 2.4 m), sides 6\u20137 ft high: about 12\u201318 cattle or 50\u201380 goats or sheep' }
 };
 const rng = (a, u) => (a[0] === a[1] ? a[0] : a[0] + '\u2013' + a[1]) + (u || '');
 // Short body-size line for a truck type, or '' when we hold no size for it.
 function bodyText(ty) {
   const b = BODIES[ty.body]; if (!b) return '';
+  if (b.txt) return b.txt;
   if (b.tank) return `Tank ${rng(b.tank, ' ft')} long, ${rng(b.litres.map((x) => x.toLocaleString('en-KE')), ' litres')}`;
   if (b.box) return b.note ? 'Carries a ' + b.note : `Carries one ${b.cls}, about ${b.cbm[0]} CBM`;
   const m = b.lm ? ` (${rng(b.lm)} \u00d7 ${rng(b.wm)} m)` : '';
+  if (b.sides) return `Deck ${rng(b.l)} \u00d7 ${rng(b.w)} ft${m}, sides ${rng(b.h)} ft high`;
   const vol = ty.open === true ? '' : ` \u00b7 about ${rng(b.cbm, ' CBM')}${ty.open === 'mixed' ? ' as a closed box' : ''}`;
   return `Body ${rng(b.l)} \u00d7 ${rng(b.w)} ft${m}${vol}${b.dense ? ` (dense sand or stone: about ${rng(b.dense)} CBM within the weight limit)` : ''}`;
 }
 // Most cubic metres a truck type holds; null for open bodies, tankers and types without a size.
-const maxCbm = (ty) => { const b = BODIES[ty.body]; return !b || b.tank || ty.open === true ? null : b.cbm[1]; };
+const maxCbm = (ty) => { const b = BODIES[ty.body]; return !b || b.tank || !b.cbm || ty.open === true ? null : b.cbm[1]; };
 const DENSE_KINDS = ['bulk'];
 // Note on the volume the shipper gave: bad when it can't fit or would break the 26 t limit, warn when only the bigger bodies fit.
 function volumeNote(ty, cbm, kind) {
   cbm = Number(cbm) || 0; const b = BODIES[ty.body], mx = maxCbm(ty);
   if (!(cbm > 0) || !b) return '';
-  if (b.dense && DENSE_KINDS.includes(kind) && cbm > b.dense[1]) return `<p class="note bad small"><b>Too much for the weight limit.</b> A ${esc(ty.name)} body holds ${rng(b.cbm)} CBM, but more than about ${b.dense[1]} CBM of sand, ballast or stone takes it over the 26 t legal limit. Choose a bigger truck or split the load.</p>`;
+  if (b.dense && DENSE_KINDS.includes(kind) && cbm > b.dense[1]) return `<p class="note bad small"><b>Too much for the weight limit.</b> A ${esc(ty.name)} body holds ${rng(b.cbm)} CBM, but more than about ${b.dense[1]} CBM of sand, ballast or stone takes it over the ${b.denseLim || '26 t legal limit'}. Choose a bigger truck or split the load.</p>`;
   if (mx && cbm > mx) return `<p class="note bad small"><b>Too big for this truck.</b> Your goods take about ${cbm} CBM, and a ${esc(ty.name)} holds about ${rng(b.cbm, ' CBM')}. Choose a bigger truck or split the load.</p>`;
   if (mx && cbm > b.cbm[0]) return `<p class="note warn small">About ${cbm} CBM fits only the bigger bodies of this class (${rng(b.cbm, ' CBM')}). Check with the truck owner that there is room, or pick a bigger truck.</p>`;
   return '';
