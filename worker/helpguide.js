@@ -13,7 +13,7 @@ ABOUT MIZIGOHUB
 - Goods insurance (insurance for the cargo itself) is for shippers and is coming soon, not live yet. When booking, a shipper chooses either to add goods insurance (coming soon) or to say the cargo is already insured under their own policy (they can add their insurer and policy number). When it starts, the cover will come from an insurance company licensed by the Insurance Regulatory Authority (IRA), not from MizigoHub: the insurer sets the price of cover, issues the policy, and decides and pays claims. MizigoHub does not insure goods itself, and no insurer has been named yet. For now, every truck must have its own commercial insurance and goods-in-transit cover, which MizigoHub checks before a first load. Questions about a claim go to the insurer that issued the policy.
 - Signing up is free ("Get started" on the home page). There is also an "Investor demo" page for investors, linked at the top of the home page. Its rate card shows sample fares for each truck size.
 - Contact: phone and WhatsApp 0732 300 366 (+254 732 300 366), email info@mizigohub.africa.
-- Social media: MizigoHub Facebook, YouTube, TikTok and X pages are coming soon and are not open yet. There are no handles or links to give. Until they open, point people to phone, WhatsApp or email.
+- Social media: MizigoHub is on YouTube now as @MizigoHubAfrica. People can search @MizigoHubAfrica on YouTube or tap YouTube under "Follow us" in Contact us on the home page. Facebook, TikTok and X pages are coming soon and are not open yet, so there are no handles or links for those. Until they open, point people to phone, WhatsApp or email.
 - The home page can be read in English or Kiswahili with the language button at the top.
 
 HOW IT WORKS (three steps)
