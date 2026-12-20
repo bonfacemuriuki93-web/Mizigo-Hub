@@ -177,6 +177,15 @@ main.app{padding:24px 0 60px}
 .truck .d{font-size:12.5px;color:var(--mute);line-height:1.4}
 .tgrp{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:18px 0 8px;padding-bottom:5px;border-bottom:1.5px solid var(--line);font-weight:700;font-size:15px;color:var(--navy)}
 .tgrp span{font-size:12.5px;font-weight:600;color:var(--mute)}
+.tfind{grid-column:1/-1;border-top:1px solid var(--line);padding-top:12px;display:grid;gap:10px}
+.tfind .tfrow{display:grid;gap:5px}
+.tfind .tfl{font-size:13px;font-weight:700;color:var(--ink2)}
+.tfind .tbodies{display:flex;flex-wrap:wrap;gap:6px}
+.tfind .tbodies button{min-height:36px;padding:5px 12px;border-radius:999px;border:1.5px solid var(--line);background:#fff;font-weight:600;font-size:13.5px;cursor:pointer;color:var(--ink2)}
+.tfind .tbodies button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.tfind .tfit{display:flex;gap:8px;align-items:center;font-size:13.5px}
+.tfind .tfit input{width:18px;min-height:18px}
+.tres{grid-column:1/-1}
 .wa{border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#EFE7DD}
 .match{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:start;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:12px;padding:12px}
 .avatar{width:64px;height:76px;border-radius:10px;background:#CBD5E1;color:#0F172A;display:grid;place-items:center;font-weight:800;font-size:22px;align-content:center;gap:2px}.avatar span{font-size:9px;font-weight:600;opacity:.7}
@@ -847,6 +856,15 @@ function truckChips(ty) {
   if (g) c.push(`${g} t gross limit`);
   return c;
 }
+// Truck finder in Book a truck: kind of truck, body and (for trailers) the prime mover's wheels.
+const TRUCK_KINDS = [['ALL', 'All'], ['VAN', 'Vans & pickups'], ['RIGID', 'Rigid trucks'], ['TRAILER', 'Trailer rigs']];
+const TRUCK_BODIES = [['ALL', 'Any body'], ['BOX', 'Closed box'], ['OPEN', 'Open / flatbed'], ['COLD', 'Fridge'], ['TIP', 'Tipper'], ['TANK', 'Tanker'], ['CONT', 'Container'], ['SPEC', 'Lowbed, cars, livestock']];
+const BODY_OF = { VAN1:['BOX'], PU15:['OPEN'], PUC:['BOX'], CAN3:['BOX'], REF3:['COLD'], NQR5:['BOX'], FRR7:['BOX', 'OPEN'], LIV10:['SPEC'], BOX10:['BOX'],
+  FLT14:['OPEN'], TIP15:['TIP'], TW20:['BOX', 'OPEN'], WAT20:['TANK'], SKL20:['CONT'], SKL:['CONT'], FLB:['CONT', 'OPEN'], OPN30:['OPEN'],
+  CUR28:['BOX'], BOX40:['BOX'], REF30:['COLD'], TIP30:['TIP'], LPG20:['TANK'], BLK30:['TANK'], TNK36:['TANK'], CAR8:['SPEC'], LOW60:['SPEC', 'OPEN'] };
+const truckKind = (ty) => ty.trl ? 'TRAILER' : ty.wheels ? 'RIGID' : 'VAN';
+const truckBodies = (ty) => BODY_OF[ty.id] || [];
+const BOOK_AXLES = [['ANY', 'Any'], ['DD', '6x4'], ['SD', '6x2'], ['S4', '4x2']];
 // The rest of a trailer rig's weight facts, for the small print under the card.
 function rigNote(ty) {
   if (!ty.trl) return '';
@@ -1628,9 +1646,11 @@ function driverOf(t) { return S.drivers.find((d) => d.truck === t.id); }
 const bSize = () => { const b = bookState(); return isContainer(b.kind, b.type) && b.cont ? contFeet(b.cont) : 40; };
 // While booking, only trucks that can legally carry the booked weight are offered (a 10-wheeler: 26 t gross minus its empty weight).
 const bookTons = () => (ui.tab === 'book' ? Number(bookState().tons) || 0 : 0);
+// While booking, a shipper may ask for a prime mover's wheels (6x4, 6x2 or 4x2); only trailer rigs with those wheels are offered.
+const bookAxle = (typeId) => { if (ui.tab !== 'book' || !TRAILER_TYPES.includes(typeId)) return null; const a = (bookState().find || {}).axle; return a && a !== 'ANY' ? a : null; };
 function availableNear(typeId, pickupId, mode, kpa, size, tons) {
   const need = tons != null ? Number(tons) || 0 : bookTons();
-  return S.trucks.filter((t) => (t.type === typeId || (typeId === 'SKL' && size === 20 && t.type === 'SKL20')) && canCarry(t, mode) && (!kpa || kpaOk(t)) && (!(need > 0) || legalCap(t) >= need))
+  return S.trucks.filter((t) => (t.type === typeId || (typeId === 'SKL' && size === 20 && t.type === 'SKL20')) && canCarry(t, mode) && (!kpa || kpaOk(t)) && (!(need > 0) || legalCap(t) >= need) && (!bookAxle(typeId) || t.axle === bookAxle(typeId)))
     .map((t) => ({ t, dist: km(t.loc, pickupId) })).sort((a, b) => a.dist - b.dist);
 }
 
@@ -2453,10 +2473,23 @@ function updateBook() {
       ${over ? `<span class="a" style="color:var(--bad)">${ty.gvw ? 'Over its legal load' : 'Too small for your weight'}</span>` : big ? '<span class="a" style="color:var(--bad)">Too small for your volume</span>' : avTxt}</button>`;
   };
   const top = TRUCK_TYPES.filter((ty) => rec.includes(ty.id) || ty.id === b.type).sort((x, y) => x.capT - y.capT);
-  const rest = TRUCK_TYPES.filter((ty) => !top.includes(ty));
-  const groups = [...new Set(rest.map((ty) => ty.group))];
-  document.getElementById('bTrucks').innerHTML = top.map(card).join('') +
-    `<details id="bMore" class="more" ${b.showAll ? 'open' : ''}><summary>All other trucks (${rest.length})</summary>${groups.map((g) => `<p class="tgrp">${esc(g)}<span>${rest.filter((ty) => ty.group === g).length}</span></p><div class="trucks">${rest.filter((ty) => ty.group === g).sort((x, y) => x.capT - y.capT).map(card).join('')}</div>`).join('')}</details>`;
+  const f = b.find || (b.find = { kind: 'ALL', body: 'ALL', axle: 'ANY', fit: true });
+  const fits = (ty) => !(Number(b.tons) > ty.capT) && !tooBig(ty, b.cbm, b.kind);
+  const match = TRUCK_TYPES.filter((ty) => !top.includes(ty) && (f.kind === 'ALL' || truckKind(ty) === f.kind) && (f.body === 'ALL' || truckBodies(ty).includes(f.body)) && (!f.fit || fits(ty)));
+  const groups = [...new Set(match.map((ty) => ty.group))];
+  const narrowed = f.kind !== 'ALL' || f.body !== 'ALL';
+  const fb = (k, v, l, on) => `<button type="button" data-bf="${k}" data-v="${v}" class="${on ? 'on' : ''}" aria-pressed="${on}">${esc(l)}</button>`;
+  const sel = typeById(b.type), showAx = f.kind === 'TRAILER' || (sel.trl && !sel.permit) || f.axle !== 'ANY';
+  const list = groups.map((g) => `<p class="tgrp">${esc(g)}<span>${match.filter((ty) => ty.group === g).length}</span></p><div class="trucks">${match.filter((ty) => ty.group === g).sort((x, y) => x.capT - y.capT).map(card).join('')}</div>`).join('');
+  const finder = `<div class="tfind"><b>${top.length ? 'Or find another truck' : 'Find a truck'}</b>
+    <div class="tfrow"><span class="tfl">Kind of truck</span><div class="seg" role="group" aria-label="Kind of truck">${TRUCK_KINDS.map(([v, l]) => fb('kind', v, l, f.kind === v)).join('')}</div></div>
+    <div class="tfrow"><span class="tfl">Body</span><div class="tbodies" role="group" aria-label="Body">${TRUCK_BODIES.map(([v, l]) => fb('body', v, l, f.body === v)).join('')}</div></div>
+    ${showAx ? `<div class="tfrow"><span class="tfl">Prime mover wheels (trailer rigs)</span><div class="seg" role="group" aria-label="Prime mover wheels">${BOOK_AXLES.map(([v, l]) => fb('axle', v, l, f.axle === v)).join('')}</div><span class="xs mute">6x4 drives both rear axles: best for heavy loads, hills, quarries and building sites. 6x2 has one driven axle and a lift axle, for highway runs. 4x2 is lighter and may legally pull less (about 23\u201329 t of cargo on a 3-axle trailer).</span></div>` : ''}
+    <label class="tfit"><input type="checkbox" data-bf="fit" ${f.fit ? 'checked' : ''}> Only trucks that can carry ${esc(b.tons)} t${Number(b.cbm) > 0 ? ' and ' + esc(b.cbm) + ' CBM' : ''}</label></div>`;
+  document.getElementById('bTrucks').innerHTML = top.map(card).join('') + finder +
+    (!match.length ? '<p class="note warn small tres">No other truck type matches. Choose another kind or body, or untick the weight box.</p>'
+      : narrowed ? `<div class="tres"><p class="small mute" style="margin-top:4px">${match.length} truck type${match.length === 1 ? '' : 's'} match</p>${list}</div>`
+      : `<details id="bMore" class="more" ${b.showAll ? 'open' : ''}><summary>All other trucks (${match.length})</summary>${list}</details>`);
 
   document.getElementById('bTerm').innerHTML = b.term === 'TRIP' ? '<p class="small mute">Priced on distance, truck size and how full the truck is.</p>' :
     `<label for="bN">${b.term === 'DAYS' ? 'Number of days' : 'Number of months'}: <b id="bNv">${b.n}</b></label>
@@ -4509,6 +4542,15 @@ document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-own]'); if (!el) return;
   bookState().own = el.dataset.own;
   document.querySelectorAll('.seg [data-own]').forEach((x) => { const on = x.dataset.own === el.dataset.own; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+  updateBook();
+});
+
+// Truck finder buttons and the weight box in Book a truck.
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-bf]'); if (!el || !document.getElementById('bTrucks')) return;
+  const b = bookState(), f = b.find || (b.find = { kind: 'ALL', body: 'ALL', axle: 'ANY', fit: true });
+  if (el.dataset.bf === 'fit') f.fit = el.checked; else f[el.dataset.bf] = el.dataset.v;
+  if (el.dataset.bf === 'kind' && el.dataset.v !== 'TRAILER' && el.dataset.v !== 'ALL') f.axle = 'ANY';
   updateBook();
 });
 
