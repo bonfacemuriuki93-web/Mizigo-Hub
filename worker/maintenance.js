@@ -7,6 +7,11 @@
 const KEEP = new Set(['/favicon.ico', '/favicon.svg', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png',
   '/icon-maskable-512.png', '/site.webmanifest', '/og-image.jpg']);
 
+// The owner's way in while maintenance is on. The only sign of it on the maintenance page is that the "©" in the footer
+// links here. It opens a plain sign-in form, and the server (worker/index.js, maintenanceGate and login) refuses every
+// account except the platform owner (super admin), so knowing this address alone gets nobody in.
+export const OWNER_DOOR = '/owner-sign-in';
+
 export function maintenanceOn(env) {
   return String(env && env.MAINTENANCE || '').toLowerCase() === 'on';
 }
@@ -56,6 +61,7 @@ hr{border:0;border-top:1px solid #E6DCCD;margin:22px 0}
 .contact a:hover{border-color:#B5461F}
 .contact span{color:#64748B;font-weight:500;font-size:14px}
 footer{text-align:center;color:#64748B;font-size:13px;padding:16px}
+footer .c{color:inherit;text-decoration:none;cursor:default}
 </style>
 </head>
 <body>
@@ -80,6 +86,76 @@ footer{text-align:center;color:#64748B;font-size:13px;padding:16px}
 </div>
 </div>
 </main>
-<footer>&copy; MizigoHub</footer>
+<footer><a class="c" href="/owner-sign-in">&copy;</a> MizigoHub</footer>
 </body>
 </html>`;
+
+
+// ---------- the owner's sign-in form (maintenance only) ----------
+const DOOR_HEAD = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow', 'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer' };
+
+export function ownerDoorPage(request) {
+  return new Response(request.method === 'HEAD' ? null : DOOR, {
+    status: 200,
+    headers: { ...DOOR_HEAD, 'Content-Type': 'text/html; charset=utf-8',
+      'Content-Security-Policy': "default-src 'none'; script-src 'self'; connect-src 'self'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'" }
+  });
+}
+export function ownerDoorScript() {
+  return new Response(DOOR_JS, { status: 200, headers: { ...DOOR_HEAD, 'Content-Type': 'text/javascript; charset=utf-8' } });
+}
+
+const DOOR = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>MizigoHub</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#F6F0E6;color:#10302A;font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:16px}
+form{background:#fff;border:1px solid #E6DCCD;border-radius:16px;max-width:380px;width:100%;padding:26px;box-shadow:0 8px 30px rgba(16,48,42,.08)}
+.logo{display:flex;gap:10px;align-items:center;font-weight:800;font-size:19px;margin-bottom:14px}
+h1{font-size:20px;margin:0 0 14px}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+input{width:100%;font:inherit;padding:11px 12px;border:1px solid #D6CBBB;border-radius:10px}
+input:focus{outline:2px solid #B5461F;border-color:#B5461F}
+button{margin-top:18px;width:100%;font:inherit;font-weight:700;padding:12px;border:0;border-radius:10px;background:#10302A;color:#fff;cursor:pointer}
+button[disabled]{opacity:.6;cursor:wait}
+.err{color:#963819;font-size:14px;margin:12px 0 0;min-height:1em}
+</style>
+</head>
+<body>
+<form id="f" method="post" action="/owner-sign-in" novalidate>
+<div class="logo">${LOGO}<span>MizigoHub</span></div>
+<h1>Owner sign-in</h1>
+<label for="e">Email</label>
+<input id="e" name="email" type="email" autocomplete="username" required>
+<label for="p">Password</label>
+<input id="p" name="password" type="password" autocomplete="current-password" required>
+<button type="submit">Sign in</button>
+<p class="err" id="m" role="alert"></p>
+</form>
+<script src="/owner-sign-in.js"></script>
+</body>
+</html>`;
+
+const DOOR_JS = `document.getElementById('f').addEventListener('submit', async function (ev) {
+  ev.preventDefault();
+  var e = document.getElementById('e').value.trim(), p = document.getElementById('p').value;
+  var m = document.getElementById('m'), b = this.querySelector('button');
+  m.textContent = '';
+  if (!e || !p) { m.textContent = 'Enter your email and password.'; return; }
+  b.disabled = true;
+  try {
+    var r = await fetch('/api/login', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: e, password: p }) });
+    var d = {}; try { d = await r.json(); } catch (x) {}
+    if (r.ok && d.user && d.user.role === 'SUPER_ADMIN') { document.getElementById('p').value = ''; location.replace('/'); return; }
+    m.textContent = d.error || 'Sign-in didn’t work. Please try again.';
+  } catch (x) { m.textContent = 'We couldn’t reach MizigoHub. Check your connection and try again.'; }
+  b.disabled = false;
+});
+`;

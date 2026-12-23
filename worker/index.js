@@ -15,7 +15,7 @@
 
 import { passwordProblem } from './password.js';
 import { assistant } from './assistant.js';
-import { maintenanceOn, maintenanceResponse } from './maintenance.js';
+import { maintenanceOn, maintenanceResponse, OWNER_DOOR, ownerDoorPage, ownerDoorScript } from './maintenance.js';
 
 const OPEN_ROLES = ['SHIPPER', 'FLEET', 'OWNER_OPERATOR', 'DISPATCHER']; // company staff join only by invite
 // What each company role can be, and which screens (app role) it opens.
@@ -111,10 +111,16 @@ export default {
       return Response.redirect(url.toString(), code);
     }
     // Maintenance mode (wrangler.jsonc "MAINTENANCE": "on"): the maintenance page for everyone, and /api/* does nothing.
-    if (maintenanceOn(env)) return maintenanceResponse(request, env, url);
-    // A gate pass QR opens /pass/MZH-1234: serve the app page, which shows the public pass check.
-    if (/^\/pass\/[A-Za-z0-9-]{3,20}\/?$/.test(url.pathname)) return env.ASSETS.fetch(new Request(new URL('/', url), request));
-    if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
+    // The one exception is the platform owner (super admin), who can sign in at OWNER_DOOR and then use the site as usual.
+    let ownerIn = false;
+    if (maintenanceOn(env)) {
+      let gate;
+      try { gate = await maintenanceGate(request, env, url); }
+      catch (e) { console.error('maintenance gate error', e && e.stack || e); gate = maintenanceResponse(request, env, url); }
+      if (gate) return gate;
+      ownerIn = true; // a signed-in owner: carry on below, with pages kept out of any cache
+    }
+    if (!url.pathname.startsWith('/api/')) return ownerIn ? noStore(await page(request, env, url)) : page(request, env, url);
     try {
       return await api(request, env, url);
     } catch (e) {
@@ -124,7 +130,45 @@ export default {
   }
 };
 
-async function api(request, env, url) {
+// Pages. A gate pass QR opens /pass/MZH-1234: serve the app page, which shows the public pass check.
+function page(request, env, url) {
+  if (/^\/pass\/[A-Za-z0-9-]{3,20}\/?$/.test(url.pathname)) return env.ASSETS.fetch(new Request(new URL('/', url), request));
+  return env.ASSETS.fetch(request);
+}
+
+// ---------- maintenance: only the owner gets in ----------
+// Returns the response to send, or null when the request comes from the signed-in platform owner.
+// Everyone else gets the maintenance page (or 503 from /api/*), whatever they send. Sign-up, invites, password resets,
+// the owner setup and the chat assistant stay off for everyone, the owner included.
+const CLOSED_IN_MAINTENANCE = new Set(['/api/signup', '/api/join', '/api/join/check', '/api/reset', '/api/reset/check', '/api/owner/setup', '/api/assistant']);
+async function maintenanceGate(request, env, url) {
+  const path = url.pathname.replace(/\/+$/, '') || '/';
+  const get = request.method === 'GET' || request.method === 'HEAD';
+  if (path === OWNER_DOOR && get) return ownerDoorPage(request);
+  if (path === OWNER_DOOR + '.js' && get) return ownerDoorScript();
+  // The owner sign-in form posts here. login() refuses every account but the owner while maintenance is on.
+  if (path === '/api/login' && request.method === 'POST') {
+    try { return await api(request, env, url, { ownerOnly: true }); }
+    catch (e) { console.error('api error', e && e.stack || e); return json({ error: 'Something went wrong on our side. Please try again.' }, 500); }
+  }
+  if (CLOSED_IN_MAINTENANCE.has(path)) return maintenanceResponse(request, env, url);
+  // Only a request with a login cookie can be the owner. Others never touch the database.
+  if (readCookie(request) && env.DB) {
+    if (!schemaReady) { await migrate(env); schemaReady = true; }
+    const a = await sessionAccount(request, env);
+    if (a && a.role === OWNER && isOwnerEmail(env, a.email)) return null;
+  }
+  return maintenanceResponse(request, env, url);
+}
+function noStore(resp) {
+  const r = new Response(resp.body, resp);
+  r.headers.set('Cache-Control', 'private, no-store');
+  r.headers.set('X-Robots-Tag', 'noindex');
+  r.headers.append('Vary', 'Cookie');
+  return r;
+}
+
+async function api(request, env, url, opts = {}) {
   const path = url.pathname.replace(/\/+$/, '');
   if (!env.DB) return json({ error: 'Accounts aren’t switched on yet. Please try again later.' }, 503);
   if (!schemaReady) { await migrate(env); schemaReady = true; }
@@ -149,9 +193,10 @@ async function api(request, env, url) {
   if (!body || typeof body !== 'object') return json({ error: 'Send JSON.' }, 400);
   const ip = request.headers.get('CF-Connecting-IP') || 'local';
 
+  if (opts.ownerOnly && path !== '/api/login') return json({ error: 'MizigoHub is under maintenance. Please try again soon.', maintenance: true }, 503);
+  if (path === '/api/login') return login(body, env, ip, !!opts.ownerOnly);
   if (path === '/api/assistant') return assistant(body, env, ip, { allow, json });
   if (path === '/api/signup') return signup(body, env, ip);
-  if (path === '/api/login') return login(body, env, ip);
   if (path === '/api/logout') return logout(request, env);
   if (path === '/api/owner/setup') return ownerSetup(body, env, ip);
   if (path === '/api/join/check') return joinCheck(body, env, ip);
@@ -221,8 +266,10 @@ async function signup(b, env, ip) {
 }
 
 // ---------- log in ----------
-async function login(b, env, ip) {
+// ownerOnly (maintenance mode): only the platform owner can log in. Every other account gets the same answer as a wrong password.
+async function login(b, env, ip, ownerOnly) {
   if (!(await allow(env, 'login:' + ip, 30, 900))) return json({ error: 'Too many tries from this connection. Please wait 15 minutes.' }, 429);
+  if (ownerOnly && !(await allow(env, 'ownerlogin:' + ip, 10, 900))) return json({ error: 'Too many tries from this connection. Please wait 15 minutes.' }, 429);
   const who = clean(b.login, 200);
   const password = typeof b.password === 'string' ? b.password.normalize('NFKC') : '';
   const generic = 'Wrong phone, email or password.';
@@ -230,6 +277,7 @@ async function login(b, env, ip) {
   if (who.includes('@')) acc = await env.DB.prepare(ACC + ' WHERE a.email = ?1').bind(who.toLowerCase()).first();
   else { const p = normPhone(who); if (p) acc = await env.DB.prepare(ACC + ' WHERE a.phone = ?1').bind(p).first(); }
 
+  if (ownerOnly && acc && !(acc.role === OWNER && isOwnerEmail(env, acc.email))) acc = null;
   if (!acc) { await hashPassword(password || 'x', 'AAAAAAAAAAAAAAAAAAAAAA==', ITERATIONS); return json({ error: generic }, 401); }
   if (acc.locked_until > now()) return json({ error: 'Too many wrong tries. Try again in ' + Math.ceil((acc.locked_until - now()) / 60) + ' minutes.' }, 429);
   if (acc.role === OWNER && !isOwnerEmail(env, acc.email)) return json({ error: generic }, 401);
