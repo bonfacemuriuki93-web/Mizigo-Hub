@@ -1,0 +1,85 @@
+// Maintenance mode. While "MAINTENANCE" is "on" in wrangler.jsonc, every visitor gets this page (HTTP 503),
+// and /api/* (sign-in, sign-up, the chat assistant and everything else) answers 503 and does nothing.
+// Nothing is deleted: the database, pages and settings stay as they are.
+// To bring the full site back, set "MAINTENANCE" to "off" in wrangler.jsonc (or revert the commit that turned it on).
+
+// Small files the maintenance page itself uses (icons) are still served.
+const KEEP = new Set(['/favicon.ico', '/favicon.svg', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png',
+  '/icon-maskable-512.png', '/site.webmanifest', '/og-image.jpg']);
+
+export function maintenanceOn(env) {
+  return String(env && env.MAINTENANCE || '').toLowerCase() === 'on';
+}
+
+export function maintenanceResponse(request, env, url) {
+  const head = { 'Retry-After': '3600', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' };
+  if (KEEP.has(url.pathname) && (request.method === 'GET' || request.method === 'HEAD')) return env.ASSETS.fetch(request);
+  if (url.pathname.startsWith('/api/')) {
+    return new Response(JSON.stringify({ error: 'MizigoHub is under maintenance. Please try again soon.', maintenance: true }), {
+      status: 503, headers: { ...head, 'Content-Type': 'application/json; charset=utf-8' }
+    });
+  }
+  return new Response(request.method === 'HEAD' ? null : PAGE, {
+    status: 503,
+    headers: { ...head, 'Content-Type': 'text/html; charset=utf-8', 'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+      'Referrer-Policy': 'strict-origin-when-cross-origin' }
+  });
+}
+
+const LOGO = '<svg width="44" height="44" viewBox="0 0 42 42" aria-hidden="true"><rect width="42" height="42" rx="10" fill="#B5461F"/><path d="M5 33L12 10L21 25" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 25L30 10L37 33" fill="none" stroke="#10302A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="21" cy="25" r="4.2" fill="#E9A23B" stroke="#10302A" stroke-width="2.4"/></svg>';
+
+const PAGE = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>MizigoHub is under maintenance</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#10302A">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:#F6F0E6;color:#10302A;font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:#10302A;color:#fff;padding:14px max(4vw,16px)}
+.logo{display:flex;gap:10px;align-items:center;font-family:Archivo,Inter,system-ui,sans-serif;font-weight:800;font-size:20px}
+main{flex:1;display:flex;align-items:center;justify-content:center;padding:32px 16px}
+.card{background:#fff;border:1px solid #E6DCCD;border-radius:16px;max-width:620px;width:100%;padding:28px;box-shadow:0 8px 30px rgba(16,48,42,.08)}
+.tag{display:inline-block;background:#F8E6DD;color:#963819;font-weight:700;font-size:13px;padding:4px 10px;border-radius:999px}
+h1{font-family:Archivo,Inter,system-ui,sans-serif;font-size:clamp(26px,4vw,34px);line-height:1.15;margin:14px 0 8px}
+h2{font-family:Archivo,Inter,system-ui,sans-serif;font-size:20px;margin:22px 0 6px}
+p{margin:0 0 8px;color:#334155}
+hr{border:0;border-top:1px solid #E6DCCD;margin:22px 0}
+.contact{display:grid;gap:10px;margin-top:6px}
+.contact a{display:flex;gap:10px;align-items:center;text-decoration:none;color:#10302A;font-weight:600;border:1px solid #E6DCCD;border-radius:12px;padding:12px 14px;background:#FBF7F0}
+.contact a:hover{border-color:#B5461F}
+.contact span{color:#64748B;font-weight:500;font-size:14px}
+footer{text-align:center;color:#64748B;font-size:13px;padding:16px}
+</style>
+</head>
+<body>
+<header><div class="logo">${LOGO}<span>MizigoHub</span></div></header>
+<main>
+<div class="card">
+<section lang="en">
+<span class="tag">Under maintenance</span>
+<h1>We'll be back soon</h1>
+<p>MizigoHub is down for maintenance while we make some improvements. Your account and details are safe. Please check back soon.</p>
+</section>
+<section lang="sw">
+<h2>Tutarudi hivi karibuni</h2>
+<p>MizigoHub iko kwenye matengenezo tunapofanya maboresho. Akaunti yako na taarifa zako ziko salama. Tafadhali rudi baadaye.</p>
+</section>
+<hr>
+<p><strong>Need help now? / Unahitaji msaada sasa?</strong></p>
+<div class="contact">
+<a href="https://wa.me/254732300366" rel="noopener">WhatsApp <span>0732 300 366</span></a>
+<a href="tel:+254732300366">Call / Piga simu <span>0732 300 366</span></a>
+<a href="mailto:info@mizigohub.africa">Email / Barua pepe <span>info@mizigohub.africa</span></a>
+</div>
+</div>
+</main>
+<footer>&copy; MizigoHub</footer>
+</body>
+</html>`;
