@@ -82,11 +82,11 @@ footer .c{color:inherit;text-decoration:none;cursor:default}
 <hr>
 <section lang="en">
 <h2>Who are we?</h2>
-<p>MizigoHub is a freight marketplace for Kenya and East Africa, where shippers and transporters meet. Businesses and traders with cargo, from a few bags to a full trailer, find verified truck owners and drivers, with trucks from 1-ton pickups to 30-ton trailers. Our pilot starts on the Nairobi to Mombasa route.</p>
+<p>MizigoHub is a freight marketplace for Kenya and East Africa, where shippers and transporters meet. Businesses and traders with cargo, from a few bags to a full trailer, find verified truck owners and drivers, with trucks from 1-ton pickups to 30-ton trailers.</p>
 </section>
 <section lang="sw">
 <h2>Sisi ni nani?</h2>
-<p>MizigoHub ni soko la usafirishaji wa mizigo Kenya na Afrika Mashariki, mahali wenye mizigo na wasafirishaji hukutana. Biashara na wafanyabiashara wenye mizigo, kuanzia mifuko michache hadi trela nzima, hupata wamiliki wa malori na madereva waliothibitishwa, kwa malori kuanzia pickup za tani 1 hadi trela za tani 30. Majaribio yetu yanaanza kwenye njia ya Nairobi hadi Mombasa.</p>
+<p>MizigoHub ni soko la usafirishaji wa mizigo Kenya na Afrika Mashariki, mahali wenye mizigo na wasafirishaji hukutana. Biashara na wafanyabiashara wenye mizigo, kuanzia mifuko michache hadi trela nzima, hupata wamiliki wa malori na madereva waliothibitishwa, kwa malori kuanzia pickup za tani 1 hadi trela za tani 30.</p>
 </section>
 <hr>
 <p><strong>Need help now? / Unahitaji msaada sasa?</strong></p>
