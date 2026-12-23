@@ -3,8 +3,9 @@
 // Nothing is deleted: the database, pages and settings stay as they are.
 // To bring the full site back, set "MAINTENANCE" to "off" in wrangler.jsonc (or revert the commit that turned it on).
 
-// Small files the maintenance page itself uses (icons) are still served.
-const KEEP = new Set(['/favicon.ico', '/favicon.svg', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png',
+// Small files the maintenance page itself uses (icons) are still served, and so are robots.txt and sitemap.xml,
+// so search engines keep reading them and come back for the pages once maintenance ends.
+const KEEP = new Set(['/robots.txt', '/sitemap.xml', '/favicon.ico', '/favicon.svg', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png',
   '/icon-maskable-512.png', '/site.webmanifest', '/og-image.jpg']);
 
 // The owner's way in while maintenance is on. The only sign of it on the maintenance page is that the "©" in the footer

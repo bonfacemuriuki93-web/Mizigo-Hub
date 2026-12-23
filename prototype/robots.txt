@@ -1,0 +1,5 @@
+# MizigoHub: search engines may read every public page.
+User-agent: *
+Disallow: /api/
+
+Sitemap: https://www.mizigohub.africa/sitemap.xml
