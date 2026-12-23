@@ -26,5 +26,5 @@
   "observability": { "enabled": true },
   // Maintenance mode: "on" shows the maintenance page to everyone and switches off /api/* (worker/maintenance.js).
   // Set it to "off" to bring the full site back. Nothing is deleted either way.
-  "vars": { "MAINTENANCE": "on" }
+  "vars": { "MAINTENANCE": "off" }
 }
