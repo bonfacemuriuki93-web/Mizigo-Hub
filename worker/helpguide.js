@@ -14,7 +14,7 @@ ABOUT MIZIGOHUB
 - Signing up is free ("Get started" on the home page). There is also an "Investor demo" page for investors, linked at the top of the home page. Its rate card shows sample fares for each truck size.
 - Contact: phone and WhatsApp 0732 300 366 (+254 732 300 366), email info@mizigohub.africa.
 - Social media: MizigoHub is on Facebook as "Mizigo Hub Africa", on YouTube as @MizigoHubAfrica and on TikTok as @mizigo.hub.africa. People can search those names in each app, or tap Facebook, YouTube or TikTok under "Follow us" in Contact us on the home page. The X page is coming soon and is not open yet, so there is no handle or link for X. Until it opens, point people to phone, WhatsApp or email.
-- The home page can be read in English or Kiswahili with the language button at the top.
+- The whole site can be read in English, Kiswahili or French: pick the language at the top of any page, and the site remembers the choice.
 
 HOW IT WORKS (three steps)
 1. Post: the shipper posts a load. Small loads get a fixed price; bigger loads get bids.

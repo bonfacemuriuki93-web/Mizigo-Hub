@@ -68,3 +68,10 @@ Local testing: put the two secrets in a `.dev.vars` file (ignored by git) and ru
 The platform owner can still get in while it is on. The only sign of the way in is that the "©" in the maintenance page's footer links to `/owner-sign-in`, a plain email and password form. The server, not the page, decides who gets past: while maintenance is on, `/api/login` accepts only the owner account (super admin with the `OWNER_EMAIL` email), and every other account gets the same answer as a wrong password. After the right password, the owner must also enter a 6-digit code emailed to the `OWNER_CODE_EMAIL` secret (it works once, for 10 minutes, with 5 tries; at most 6 codes are sent an hour, and a new code cancels the old one). The email goes through Cloudflare Email Sending (the `EMAIL` binding in `wrangler.jsonc`), from the `CODE_FROM` address, whose domain must be onboarded under Email Service > Email Sending. If the secret, the binding or the sending is missing or fails, nobody gets in. A signed-in owner sees the full site and the owner console; everyone else, including people already logged in before maintenance, still gets the maintenance page and 503 from `/api/*`. Sign-up, invites, password resets, the owner setup and the chat assistant stay off for everyone. To remove this way in, take out `OWNER_DOOR` and `maintenanceGate` (see the commit that added them) or revert that commit.
 
 To bring the full site back, set it to `"off"` (or revert the commit that turned it on) and merge to `main`. The branch `live-before-maintenance` keeps the exact version that was live before (commit 9aa6114).
+
+## Languages (English, Kiswahili, French)
+
+Every page has a language picker, and the choice is remembered on every page. The pages are written in English;
+`prototype/i18n.js` swaps the text for the chosen language using the word lists in `prototype/lang/`, built from
+`i18n/sw.json` and `i18n/fr.json`. See `i18n/README.md` for how to change a translation. The Kiswahili and French
+need a fluent speaker's check before launch, starting with the rows marked in `i18n/review.csv`.

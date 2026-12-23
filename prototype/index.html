@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="/i18n.js"></script>
 <title>MizigoHub — Where shippers and transporters meet</title>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -483,7 +484,7 @@ label.req::after{content:" *";color:var(--bad);font-weight:700}
         <span><b class="wm">Mizigo<i>Hub</i></b><small>Where shippers &amp; transporters meet</small></span>
       </button>
       <nav class="lp-nav" aria-label="Page"><a href="#lpHow" data-sw="Jinsi inavyofanya kazi">How it works</a><a href="#lpAll" data-sw="Ni kwa nani">Who it's for</a><a href="#lpQuote" data-sw="Pata bei">Get a price</a><a href="#lpFleet" data-sw="Kwa wasafirishaji">For transporters</a><a href="#lpContact" data-sw="Wasiliana nasi">Contact us</a><a href="#lpApp" data-sw="Programu">Get the app</a><a href="investor-demo.html">Investor demo</a></nav>
-      <div class="row" style="gap:8px"><button class="lp-lang" type="button" id="lpLang" lang="sw" aria-label="Badilisha lugha iwe Kiswahili">Kiswahili</button><button class="btn sm lp-ghost" type="button" data-act="openauth" data-mode="LOGIN" data-sw="Ingia">Log in</button><button class="btn pri sm" type="button" data-act="openauth" data-mode="SIGNUP" data-sw="Anza sasa">Get started</button></div>
+      <div class="row" style="gap:8px"><span class="lp-langpick" data-lang-picker></span><button class="btn sm lp-ghost" type="button" data-act="openauth" data-mode="LOGIN" data-sw="Ingia">Log in</button><button class="btn pri sm" type="button" data-act="openauth" data-mode="SIGNUP" data-sw="Anza sasa">Get started</button></div>
   </div></header>
 
   <section class="lp-hero wrap">
@@ -691,18 +692,14 @@ label.req::after{content:" *";color:var(--bad);font-weight:700}
   <footer><div class="wrap row between"><span><b style="color:#fff">MizigoHub</b> · Where shippers &amp; transporters meet · mizigohub.africa · <a href="tel:+254732300366" style="color:inherit">0732 300 366</a> · <a href="mailto:info@mizigohub.africa" style="color:inherit">info@mizigohub.africa</a></span><span><button type="button" class="linkbtn" data-act="checkpass" style="color:#CBD5E1">Check a gate pass</button> · <button type="button" class="linkbtn" data-act="textsize" style="color:#CBD5E1">A+ Larger text</button> · Demo build, sample data</span></div></footer>
 
   <script>(function(){
-  var L=document.getElementById('landing'),btn=document.getElementById('lpLang');
-  function setLang(sw){L.querySelectorAll('[data-sw]').forEach(function(el){if(el.dataset.en===undefined)el.dataset.en=el.innerHTML;el.innerHTML=sw?el.dataset.sw:el.dataset.en;});
-    document.documentElement.lang=sw?'sw':'en';btn.textContent=sw?'English':'Kiswahili';btn.lang=sw?'en':'sw';btn.setAttribute('aria-label',sw?'Switch the language to English':'Badilisha lugha iwe Kiswahili');
-    try{localStorage.setItem('mzLang',sw?'sw':'en');}catch(e){}}
-  btn.addEventListener('click',function(){setLang(document.documentElement.lang!=='sw');});
-  try{if(localStorage.getItem('mzLang')==='sw')setLang(true);}catch(e){}
+  // Languages: /i18n.js swaps the page text and keeps the visitor's choice. t() translates a piece of English now.
+  var t=function(x){return window.mzI18n?window.mzI18n.t(x):x;};
   var f=document.getElementById('lpQForm'),err=document.getElementById('qErr'),w=document.getElementById('qWhen');
   try{w.min=new Date().toISOString().slice(0,10);}catch(e){}
-  f.addEventListener('submit',function(e){e.preventDefault();var g=function(id){return document.getElementById(id).value.trim();},sw=document.documentElement.lang==='sw';
-    if(!g('qFrom')||!g('qTo')){err.textContent=sw?'Tafadhali jaza Kutoka na Kwenda.':'Please fill in From and To.';err.classList.remove('hidden');return;}
+  f.addEventListener('submit',function(e){e.preventDefault();var g=function(id){return document.getElementById(id).value.trim();};
+    if(!g('qFrom')||!g('qTo')){err.textContent=t('Please fill in From and To.');err.classList.remove('hidden');return;}
     err.classList.add('hidden');
-    var m=(sw?'Habari MizigoHub, naomba bei ya mzigo:':'Hello MizigoHub, I would like a price for a load:')+'\n'+(sw?'Kutoka: ':'From: ')+g('qFrom')+'\n'+(sw?'Kwenda: ':'To: ')+g('qTo')+'\n'+(sw?'Ukubwa wa lori: ':'Truck size: ')+(g('qSize')||(sw?'Sijui bado':'Not sure yet'))+(g('qWhat')?'\n'+(sw?'Mzigo: ':'Cargo: ')+g('qWhat'):'')+(g('qWhen')?'\n'+(sw?'Tarehe: ':'Date: ')+g('qWhen'):'');
+    var m=t('Hello MizigoHub, I would like a price for a load:')+'\n'+t('From:')+' '+g('qFrom')+'\n'+t('To:')+' '+g('qTo')+'\n'+t('Truck size:')+' '+(g('qSize')?t(g('qSize')):t('Not sure yet'))+(g('qWhat')?'\n'+t('Cargo:')+' '+g('qWhat'):'')+(g('qWhen')?'\n'+t('Date:')+' '+g('qWhen'):'');
     window.open('https://wa.me/254732300366?text='+encodeURIComponent(m),'_blank','noopener');});
 })();</script>
   <script>(function(){
@@ -784,6 +781,7 @@ label.req::after{content:" *";color:var(--bad);font-weight:700}
       </button>
       <nav class="tabs" id="tabs" aria-label="Sections"></nav>
       <div class="row">
+        <span data-lang-picker></span>
         <button class="btn ghost sm" type="button" data-act="textsize">A+</button>
         <button class="btn ghost sm" type="button" data-act="logout">Log out</button>
       </div>
@@ -801,7 +799,7 @@ label.req::after{content:" *";color:var(--bad);font-weight:700}
 <div id="mzChat" class="mzchat">
   <div id="mzChatBox" class="mzchat-box hidden" role="dialog" aria-label="MizigoHub help">
     <div class="mzchat-hd"><svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#25D366"/><path d="M9 10.5h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7l-4.5 3.5V21.5H9a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z" fill="#fff"/><circle cx="12" cy="16" r="1.4" fill="#25D366"/><circle cx="16" cy="16" r="1.4" fill="#25D366"/><circle cx="20" cy="16" r="1.4" fill="#25D366"/></svg><span><b id="mzChatT">MizigoHub</b><small id="mzChatS">Usually replies within minutes</small></span><button type="button" id="mzChatX" aria-label="Close chat">✕</button></div>
-    <div class="mzchat-bd" id="mzChatLog" aria-live="polite"></div>
+    <div class="mzchat-bd" id="mzChatLog" aria-live="polite" data-i18n="off"></div>
     <div class="mzchat-chips" id="mzChatChips"></div>
     <form id="mzChatF" class="mzchat-ft"><input id="mzChatIn" placeholder="Type your message" aria-label="Your message" autocomplete="off" maxlength="600"><button type="submit" id="mzChatGo">Send</button></form>
     <a class="mzchat-wa hidden" id="mzChatWa" href="https://wa.me/254732300366" target="_blank" rel="noopener">Talk to a person on WhatsApp</a>
@@ -821,9 +819,11 @@ label.req::after{content:" *";color:var(--bad);font-weight:700}
     if (localStorage.getItem('mzHelper') === '1') helper = true;
     if (localStorage.getItem('mzHelper') === '0') helper = false;
   } catch (e) {}
-  var sw = function(){ return document.documentElement.lang === 'sw'; };
+  // The chat's own words are written in English here and translated by /i18n.js; replies from the assistant aren't touched.
+  var lang = function(){ return window.mzI18n ? window.mzI18n.lang() : 'en'; };
+  var tr = function(x){ return window.mzI18n ? window.mzI18n.t(x) : x; };
   var T = {
-    en: { title: 'MizigoHub help', sub: 'AI assistant · English or Kiswahili', btn: 'Ask MizigoHub', btnWa: 'WhatsApp us', ph: 'Ask a question', phWa: 'Type your message', send: 'Send',
+    en: { title: 'MizigoHub help', sub: 'AI assistant · English, Kiswahili or French', btn: 'Ask MizigoHub', btnWa: 'WhatsApp us', ph: 'Ask a question', phWa: 'Type your message', send: 'Send',
       hi: 'Hi! I’m MizigoHub’s AI assistant. Ask me anything about MizigoHub, whether you have cargo to move or trucks to fill, or I can show you around with a quick demo. I can’t see your account.',
       hiWa: 'Hello! 👋 How can we help you today? Ask about a load, your truck or a payment.',
       note: 'AI answers can be wrong. Never share passwords or PINs here.', noteWa: 'Your message opens in WhatsApp so our team can answer you live.',
@@ -838,11 +838,11 @@ label.req::after{content:" *";color:var(--bad);font-weight:700}
       chips: ['Nionyeshe demo', 'Nina mzigo wa kusafirisha', 'Nina malori', 'Malipo yanafanyaje kazi?'],
       demoAsk: 'Nionyeshe demo', demoPick: 'Ungependa demo gani? Kila moja ni ziara fupi kwa data ya mfano, kwa hivyo hakuna kinachokodiwa wala kutozwa.', demoGo: '▶ Anza demo' }
   };
-  var L = function(){ return T[sw() ? 'sw' : 'en']; };
+  var L = function(){ var e = T.en, o = {}; for (var k in e) o[k] = Array.isArray(e[k]) ? e[k].map(tr) : tr(e[k]); return o; };
   var msgs = [], busy = false, lastQ = '';
   // A demo button starts a guided tour (prototype/tour.js) on sample data. It only runs when the person presses it.
   function demoBtn(d, label) {
-    var k = document.createElement('button'); k.type = 'button'; k.className = 'mzchat-demo'; k.textContent = label;
+    var k = document.createElement('button'); k.type = 'button'; k.className = 'mzchat-demo'; k.textContent = tr(label);
     k.addEventListener('click', function(){ if (window.mzTour) window.mzTour.start(d); });
     return k;
   }
@@ -865,11 +865,11 @@ label.req::after{content:" *";color:var(--bad);font-weight:700}
     $('mzChat').classList.toggle('wa-only', !helper);
     $('mzChatBL').textContent = helper ? t.btn : t.btnWa;
     $('mzChatT').textContent = helper ? t.title : 'MizigoHub';
-    $('mzChatS').textContent = helper ? t.sub : (sw() ? 'Kwa kawaida hujibu ndani ya dakika chache' : 'Usually replies within minutes');
+    $('mzChatS').textContent = helper ? t.sub : tr('Usually replies within minutes');
     i.placeholder = helper ? t.ph : t.phWa; $('mzChatGo').textContent = t.send;
     $('mzChatNote').textContent = helper ? t.note : t.noteWa;
     wa.textContent = t.person; wa.classList.toggle('hidden', !helper);
-    x.setAttribute('aria-label', helper ? t.title : 'Message MizigoHub on WhatsApp');
+    x.setAttribute('aria-label', helper ? t.title : tr('Message MizigoHub on WhatsApp'));
     if (!log.children.length) bubble(helper ? t.hi : t.hiWa, 'bot');
     else if (!msgs.length) log.firstChild.textContent = helper ? t.hi : t.hiWa;
     chips.innerHTML = '';
@@ -884,7 +884,7 @@ label.req::after{content:" *";color:var(--bad);font-weight:700}
     var w = bubble(L().wait, 'bot'); w.classList.add('wait');
     var data = null;
     try {
-      var r = await fetch('/api/assistant', { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lang: sw() ? 'sw' : 'en', messages: msgs.slice(-8) }) });
+      var r = await fetch('/api/assistant', { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lang: lang(), messages: msgs.slice(-8) }) });
       data = await r.json();
     } catch (e) {}
     w.remove();
@@ -901,9 +901,9 @@ label.req::after{content:" *";color:var(--bad);font-weight:700}
     if (!helper) { window.open(WA + '?text=' + encodeURIComponent(m || 'Hello MizigoHub'), '_blank', 'noopener'); i.value = ''; open(false); return; }
     if (!m || busy) return; i.value = ''; ask(m.slice(0, 600));
   });
-  var lb = $('lpLang'); if (lb) lb.addEventListener('click', function(){ setTimeout(labels, 0); });
+  window.addEventListener('mzlang', function(){ labels(); });
   // The demo tour talks back through the chat when it ends or can't start.
-  window.mzChatSay = function(text){ if (!helper) return; if (x.classList.contains('hidden')) open(true); bubble(text, 'bot'); };
+  window.mzChatSay = function(text){ if (!helper) return; if (x.classList.contains('hidden')) open(true); bubble(tr(text), 'bot'); };
   labels();
 })();</script>
 
@@ -3199,7 +3199,7 @@ function reqRow(r) {
   const t = S.trucks.find((x) => x.id === r.truck), to = reqTarget(r), last = r.chat[r.chat.length - 1];
   return `<div class="item"><div class="main"><div class="row">${t ? `${plates(t)}` : ''}<b>${esc(reqName(r.key))}</b>${reqPill(r)}</div>
     <span class="small mute">WhatsApp to ${esc(to.name)} · ${esc(to.phone)} · ${mailLine(r)} · sent ${ago(r.at)}${r.tries ? ' · ' + r.tries + ' repl' + (r.tries === 1 ? 'y' : 'ies') : ''}</span>
-    <span class="small" style="opacity:.8">${esc(last.from === 'bot' ? 'MizigoHub: ' : to.name.split(' ')[0] + ': ')}${esc(last.text.length > 110 ? last.text.slice(0, 110) + '…' : last.text)}</span></div>
+    <span class="small" style="opacity:.8">${esc(last.from === 'bot' ? 'MizigoHub: ' : to.name.split(' ')[0] + ': ')}${esc(((t) => t.length > 110 ? t.slice(0, 110) + '…' : t)(window.mzI18n ? window.mzI18n.t(last.text) : last.text))}</span></div>
     <div class="side"><button class="btn ${reqOpen(r) ? 'pri' : 'ghost'} sm" type="button" data-act="wachat" data-id="${r.id}">Open chat</button></div></div>`;
 }
 function mailLine(r) {

@@ -25,8 +25,16 @@ const SAY = {
     busy: 'Umeuliza maswali mengi kwa muda mfupi. Tafadhali jaribu tena baadaye, au uliza timu yetu kwa WhatsApp.',
     full: 'Msaidizi amejibu maswali yote anayoweza leo. Timu yetu inaweza kukujibu kwa WhatsApp.',
     fail: 'Samahani, sikuweza kujibu sasa hivi. Tafadhali jaribu tena, au uliza timu yetu kwa WhatsApp.'
+  },
+  // French: to be checked by a fluent speaker before launch.
+  fr: {
+    off: 'L’assistant d’aide n’est pas encore activé. Notre équipe peut vous répondre sur WhatsApp.',
+    busy: 'Vous avez posé beaucoup de questions en peu de temps. Veuillez réessayer dans un moment, ou demandez à notre équipe sur WhatsApp.',
+    full: 'L’assistant d’aide a répondu à toutes les questions possibles pour aujourd’hui. Notre équipe peut vous répondre sur WhatsApp.',
+    fail: 'Désolé, je n’ai pas pu répondre pour le moment. Veuillez réessayer, ou demandez à notre équipe sur WhatsApp.'
   }
 };
+const LANG_NAME = { en: 'English', sw: 'Kiswahili', fr: 'French' };
 
 // Demo tours the chat can start. They run in the visitor's own browser on the demo's sample data (prototype/tour.js):
 // nothing is booked, charged or sent, and no account is made.
@@ -41,7 +49,7 @@ export function systemPrompt(lang) {
 Use ONLY the MizigoHub help guide below for facts.
 
 How to answer:
-- Reply in the language of the person's latest message: English or Kiswahili. If you can't tell, reply in ${lang === 'sw' ? 'Kiswahili' : 'English'}.
+- Reply in the language of the person's latest message: English, Kiswahili or French. If you can't tell, reply in ${LANG_NAME[lang] || 'English'}, the language they picked on the site.
 - Be short and warm: one to four sentences, or up to five short lines starting with "- ". Plain text only: no headings, tables, bold or links.
 - If the guide doesn't answer the question, say you're not sure and that the MizigoHub team can help on WhatsApp. Never guess or make up prices, dates, rules, partners, phone numbers, links, features or results.
 - Be clear about the pilot: inside the app, loads, trucks, bids and payments are a demo with sample data, and escrow, M-Pesa or bank payouts and goods insurance are coming soon, not live. When goods insurance comes up, remind people that the cover will come from a licensed insurer, not from MizigoHub. Say "once payouts are live" whenever you mention how or when a truck or agent is paid. To move real cargo today, point to "Get a price" or WhatsApp.
@@ -101,7 +109,7 @@ export function takeDemo(text) {
 
 // deps: { allow, json } from worker/index.js
 export async function assistant(body, env, ip, { allow, json }) {
-  const lang = body.lang === 'sw' ? 'sw' : 'en';
+  const lang = SAY[body.lang] ? body.lang : 'en';
   const say = SAY[lang];
   const list = Array.isArray(body.messages) ? body.messages.slice(-MAX_TURNS) : [];
   const messages = [];
