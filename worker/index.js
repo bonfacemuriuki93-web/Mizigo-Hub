@@ -337,7 +337,10 @@ async function sendOwnerCode(env, acc, ip, request) {
     await env.EMAIL.send({ from: { email: from, name: 'MizigoHub' }, to, subject: 'Your MizigoHub sign-in code: ' + code, text, html });
   } catch (e) {
     console.error('owner code email failed', e && (e.code || e.message));
-    await env.DB.prepare('DELETE FROM owner_codes WHERE id = ?1').bind(id).run();
+    // A code that never left doesn't count toward the 6 an hour, so an email outage can't keep the owner out for an hour.
+    await env.DB.batch([
+      env.DB.prepare('DELETE FROM owner_codes WHERE id = ?1').bind(id),
+      env.DB.prepare("UPDATE limits SET n = n - 1 WHERE k = 'ownercodesend' AND n > 0")]);
     return json({ error: 'We couldn’t send your sign-in code. Please try again later.' }, 502);
   }
   return json({ step: 'code', expiresIn: CODE_SECONDS }, 200, {
@@ -351,12 +354,15 @@ async function ownerCode(b, request, env, ip) {
   if (!t) return restart('Your code has run out. Sign in again for a new one.');
   const row = await env.DB.prepare('SELECT * FROM owner_codes WHERE token_hash = ?1').bind(await sha256(t)).first();
   if (!row || row.used_at || row.expires_at <= now() || row.tries >= CODE_TRIES) return restart('Your code has run out. Sign in again for a new one.');
+  // Use up one try before comparing, in one statement, so guesses sent at the same moment can't get more than 5 looks.
+  const took = await env.DB.prepare('UPDATE owner_codes SET tries = tries + 1 WHERE id = ?1 AND used_at IS NULL AND expires_at > ?2 AND tries < ?3 RETURNING tries')
+    .bind(row.id, now(), CODE_TRIES).first();
+  if (!took) return restart('Too many wrong codes. Sign in again for a new one.');
   const code = String(b.code || '').replace(/\D/g, '');
   if (code.length !== 6 || !same(await sha256(row.id + ':' + code), row.code_hash)) {
-    const tries = row.tries + 1;
-    await env.DB.prepare('UPDATE owner_codes SET tries = ?1 WHERE id = ?2').bind(tries, row.id).run();
-    if (tries >= CODE_TRIES) return restart('Too many wrong codes. Sign in again for a new one.');
-    return json({ error: 'That code isn’t right. ' + (CODE_TRIES - tries) + (CODE_TRIES - tries === 1 ? ' try' : ' tries') + ' left.' }, 401);
+    const left = CODE_TRIES - took.tries;
+    if (left <= 0) return restart('Too many wrong codes. Sign in again for a new one.');
+    return json({ error: 'That code isn’t right. ' + left + (left === 1 ? ' try' : ' tries') + ' left.' }, 401);
   }
   // Mark it used first, so the same code can't be used twice even by two requests at once.
   const r = await env.DB.prepare('UPDATE owner_codes SET used_at = ?1 WHERE id = ?2 AND used_at IS NULL').bind(now(), row.id).run();
