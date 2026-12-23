@@ -1,4 +1,4 @@
-// Maintenance mode. While "MAINTENANCE" is "on" in wrangler.jsonc, every visitor gets this page (HTTP 503),
+// Maintenance mode (English only for now). While "MAINTENANCE" is "on" in wrangler.jsonc, every visitor gets this page (HTTP 503),
 // and /api/* (sign-in, sign-up, the chat assistant and everything else) answers 503 and does nothing.
 // Nothing is deleted: the database, pages and settings stay as they are.
 // To bring the full site back, set "MAINTENANCE" to "off" in wrangler.jsonc (or revert the commit that turned it on).
@@ -75,25 +75,17 @@ footer .c{color:inherit;text-decoration:none;cursor:default}
 <h1>We'll be back soon</h1>
 <p>MizigoHub is down for maintenance while we make some improvements. Your account and details are safe. Please check back soon.</p>
 </section>
-<section lang="sw">
-<h2>Tutarudi hivi karibuni</h2>
-<p>MizigoHub iko kwenye matengenezo tunapofanya maboresho. Akaunti yako na taarifa zako ziko salama. Tafadhali rudi baadaye.</p>
-</section>
 <hr>
 <section lang="en">
 <h2>Who are we?</h2>
 <p>MizigoHub is a freight marketplace for Kenya and East Africa, where shippers and transporters meet. Businesses and traders with cargo, from a few bags to a full trailer, find verified truck owners and drivers, with trucks from 1-ton pickups to 30-ton trailers.</p>
 </section>
-<section lang="sw">
-<h2>Sisi ni nani?</h2>
-<p>MizigoHub ni soko la usafirishaji wa mizigo Kenya na Afrika Mashariki, mahali wenye mizigo na wasafirishaji hukutana. Biashara na wafanyabiashara wenye mizigo, kuanzia mifuko michache hadi trela nzima, hupata wamiliki wa malori na madereva waliothibitishwa, kwa malori kuanzia pickup za tani 1 hadi trela za tani 30.</p>
-</section>
 <hr>
-<p><strong>Need help now? / Unahitaji msaada sasa?</strong></p>
+<p><strong>Need help now?</strong></p>
 <div class="contact">
 <a href="https://wa.me/254732300366" rel="noopener">WhatsApp <span>0732 300 366</span></a>
-<a href="tel:+254732300366">Call / Piga simu <span>0732 300 366</span></a>
-<a href="mailto:info@mizigohub.africa">Email / Barua pepe <span>info@mizigohub.africa</span></a>
+<a href="tel:+254732300366">Call <span>0732 300 366</span></a>
+<a href="mailto:info@mizigohub.africa">Email <span>info@mizigohub.africa</span></a>
 </div>
 </div>
 </main>
