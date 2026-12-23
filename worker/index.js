@@ -36,6 +36,9 @@ const OWNER_SESSION_SECONDS = 12 * 3600;
 const MAX_FAILS = 5;
 const LOCK_SECONDS = 15 * 60;
 const COOKIE = '__Host-mh_session';
+const CODE_COOKIE = '__Host-mh_code'; // holds the pending emailed-code step, never a login
+const CODE_SECONDS = 10 * 60;         // an emailed code works for 10 minutes
+const CODE_TRIES = 5;                 // wrong codes allowed before that code stops working
 const enc = new TextEncoder();
 
 const SCHEMA = [
@@ -62,7 +65,11 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS resets (
     id TEXT PRIMARY KEY, token_hash TEXT NOT NULL UNIQUE, account_id TEXT NOT NULL, made_by TEXT,
     expires_at INTEGER NOT NULL, created_at INTEGER NOT NULL, used_at INTEGER)`,
-  `CREATE INDEX IF NOT EXISTS resets_account ON resets(account_id)`
+  `CREATE INDEX IF NOT EXISTS resets_account ON resets(account_id)`,
+  // Emailed sign-in codes for the owner (second step after the password while maintenance is on).
+  `CREATE TABLE IF NOT EXISTS owner_codes (
+    id TEXT PRIMARY KEY, token_hash TEXT NOT NULL UNIQUE, account_id TEXT NOT NULL, code_hash TEXT NOT NULL,
+    tries INTEGER NOT NULL DEFAULT 0, expires_at INTEGER NOT NULL, created_at INTEGER NOT NULL, used_at INTEGER)`
 ];
 // Columns added after the first release. Added once, if missing.
 // Columns added after launch. driver_login: how the company's drivers log in, EMAIL (company email, the default) or PHONE.
@@ -147,7 +154,7 @@ async function maintenanceGate(request, env, url) {
   if (path === OWNER_DOOR && get) return ownerDoorPage(request);
   if (path === OWNER_DOOR + '.js' && get) return ownerDoorScript();
   // The owner sign-in form posts here. login() refuses every account but the owner while maintenance is on.
-  if (path === '/api/login' && request.method === 'POST') {
+  if ((path === '/api/login' || path === '/api/login/code') && request.method === 'POST') {
     try { return await api(request, env, url, { ownerOnly: true }); }
     catch (e) { console.error('api error', e && e.stack || e); return json({ error: 'Something went wrong on our side. Please try again.' }, 500); }
   }
@@ -193,8 +200,9 @@ async function api(request, env, url, opts = {}) {
   if (!body || typeof body !== 'object') return json({ error: 'Send JSON.' }, 400);
   const ip = request.headers.get('CF-Connecting-IP') || 'local';
 
-  if (opts.ownerOnly && path !== '/api/login') return json({ error: 'MizigoHub is under maintenance. Please try again soon.', maintenance: true }, 503);
-  if (path === '/api/login') return login(body, env, ip, !!opts.ownerOnly);
+  if (opts.ownerOnly && path !== '/api/login' && path !== '/api/login/code') return json({ error: 'MizigoHub is under maintenance. Please try again soon.', maintenance: true }, 503);
+  if (path === '/api/login') return login(body, env, ip, !!opts.ownerOnly, request);
+  if (path === '/api/login/code') return opts.ownerOnly ? ownerCode(body, request, env, ip) : json({ error: 'Not found.' }, 404);
   if (path === '/api/assistant') return assistant(body, env, ip, { allow, json });
   if (path === '/api/signup') return signup(body, env, ip);
   if (path === '/api/logout') return logout(request, env);
@@ -267,7 +275,7 @@ async function signup(b, env, ip) {
 
 // ---------- log in ----------
 // ownerOnly (maintenance mode): only the platform owner can log in. Every other account gets the same answer as a wrong password.
-async function login(b, env, ip, ownerOnly) {
+async function login(b, env, ip, ownerOnly, request) {
   if (!(await allow(env, 'login:' + ip, 30, 900))) return json({ error: 'Too many tries from this connection. Please wait 15 minutes.' }, 429);
   if (ownerOnly && !(await allow(env, 'ownerlogin:' + ip, 10, 900))) return json({ error: 'Too many tries from this connection. Please wait 15 minutes.' }, 429);
   const who = clean(b.login, 200);
@@ -293,7 +301,63 @@ async function login(b, env, ip, ownerOnly) {
   if (isPaused(acc)) return json({ error: acc.company_suspended ? 'Your company’s account is paused. Please contact MizigoHub.' : 'Your account is paused. Please contact MizigoHub.' }, 403);
   await env.DB.prepare('DELETE FROM sessions WHERE account_id = ?1 AND expires_at < ?2').bind(acc.id, now()).run();
   if (acc.role === OWNER) await rememberOwnerKey(env, acc);
+  // While maintenance is on, the right password only starts the second step: a code emailed to the owner.
+  if (ownerOnly) return sendOwnerCode(env, acc, ip, request);
   return withSession(env, acc, { user: pub(acc) }, 200);
+}
+
+// ---------- the owner's emailed code (second step while maintenance is on) ----------
+// The code goes only to the OWNER_CODE_EMAIL secret, through the EMAIL binding (Cloudflare Email Sending).
+// If either is missing, or the email can't be sent, nobody gets in: the owner never gets a login without the code.
+async function sendOwnerCode(env, acc, ip, request) {
+  const to = String(env.OWNER_CODE_EMAIL || '').trim();
+  const from = String(env.CODE_FROM || '').trim();
+  if (!env.EMAIL || !to.includes('@') || !from.includes('@')) return json({ error: 'The emailed sign-in code isn’t set up yet, so sign-in is closed during maintenance.' }, 503);
+  if (!(await allow(env, 'ownercodesend', 6, 3600))) return json({ error: 'Too many codes sent. Please wait an hour and try again.' }, 429);
+  const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0');
+  const token = randomB64(32).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const id = 'OC-' + randomId(10);
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM owner_codes WHERE account_id = ?1 OR expires_at < ?2').bind(acc.id, now() - 86400), // only the newest code works
+    env.DB.prepare('INSERT INTO owner_codes (id, token_hash, account_id, code_hash, expires_at, created_at) VALUES (?1,?2,?3,?4,?5,?6)')
+      .bind(id, await sha256(token), acc.id, await sha256(id + ':' + code), now() + CODE_SECONDS, now())]);
+  const country = (request && request.headers.get('CF-IPCountry')) || 'unknown';
+  const when = new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
+  const text = `Your MizigoHub sign-in code is ${code}\n\nIt works once, for 10 minutes.\n\nRequested ${when} from IP ${ip} (country: ${country}).\n\nIf this wasn’t you, someone has your owner password. Don’t share this code, and change the password.`;
+  const html = `<p>Your MizigoHub sign-in code is</p><p style="font-size:28px;font-weight:700;letter-spacing:4px">${code}</p><p>It works once, for 10 minutes.</p><p style="color:#64748B">Requested ${when} from IP ${esc(ip)} (country: ${esc(country)}).</p><p><b>If this wasn’t you,</b> someone has your owner password. Don’t share this code, and change the password.</p>`;
+  try {
+    await env.EMAIL.send({ from: { email: from, name: 'MizigoHub' }, to, subject: 'Your MizigoHub sign-in code: ' + code, text, html });
+  } catch (e) {
+    console.error('owner code email failed', e && (e.code || e.message));
+    await env.DB.prepare('DELETE FROM owner_codes WHERE id = ?1').bind(id).run();
+    return json({ error: 'We couldn’t send your sign-in code. Please try again later.' }, 502);
+  }
+  return json({ step: 'code', expiresIn: CODE_SECONDS }, 200, {
+    'Set-Cookie': CODE_COOKIE + '=' + token + '; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=' + CODE_SECONDS });
+}
+async function ownerCode(b, request, env, ip) {
+  if (!(await allow(env, 'ownercodetry:' + ip, 15, 900))) return json({ error: 'Too many tries from this connection. Please wait 15 minutes.' }, 429);
+  const clear = CODE_COOKIE + '=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0';
+  const restart = (msg) => json({ error: msg, restart: true }, 401, { 'Set-Cookie': clear });
+  const t = readCookie(request, CODE_COOKIE);
+  if (!t) return restart('Your code has run out. Sign in again for a new one.');
+  const row = await env.DB.prepare('SELECT * FROM owner_codes WHERE token_hash = ?1').bind(await sha256(t)).first();
+  if (!row || row.used_at || row.expires_at <= now() || row.tries >= CODE_TRIES) return restart('Your code has run out. Sign in again for a new one.');
+  const code = String(b.code || '').replace(/\D/g, '');
+  if (code.length !== 6 || !same(await sha256(row.id + ':' + code), row.code_hash)) {
+    const tries = row.tries + 1;
+    await env.DB.prepare('UPDATE owner_codes SET tries = ?1 WHERE id = ?2').bind(tries, row.id).run();
+    if (tries >= CODE_TRIES) return restart('Too many wrong codes. Sign in again for a new one.');
+    return json({ error: 'That code isn’t right. ' + (CODE_TRIES - tries) + (CODE_TRIES - tries === 1 ? ' try' : ' tries') + ' left.' }, 401);
+  }
+  // Mark it used first, so the same code can't be used twice even by two requests at once.
+  const r = await env.DB.prepare('UPDATE owner_codes SET used_at = ?1 WHERE id = ?2 AND used_at IS NULL').bind(now(), row.id).run();
+  if (!r.meta || !r.meta.changes) return restart('Your code has run out. Sign in again for a new one.');
+  const acc = await accountById(env, row.account_id);
+  if (!acc || acc.role !== OWNER || !isOwnerEmail(env, acc.email) || isPaused(acc)) return restart('Sign-in didn’t work. Please try again.');
+  const resp = await withSession(env, acc, { user: pub(acc) }, 200);
+  resp.headers.append('Set-Cookie', clear);
+  return resp;
 }
 // Remember which setup key goes with the owner account, so the owner password can only be reset after the key is changed.
 async function rememberOwnerKey(env, acc) {
@@ -683,9 +747,9 @@ async function sessionAccount(request, env) {
   return row;
 }
 
-function readCookie(request) {
+function readCookie(request, name = COOKIE) {
   const c = request.headers.get('Cookie') || '';
-  const m = c.match(new RegExp('(?:^|;\\s*)' + COOKIE.replace(/[-_]/g, '\\$&') + '=([A-Za-z0-9_-]{20,})'));
+  const m = c.match(new RegExp('(?:^|;\\s*)' + name.replace(/[-_]/g, '\\$&') + '=([A-Za-z0-9_-]{20,})'));
   return m ? m[1] : null;
 }
 
@@ -741,6 +805,7 @@ function personName(b, who) {
   if (middle && !NAME_PART.test(middle)) return { error: 'Check the middle name: letters only.' };
   return { name: [first, middle, sur].filter(Boolean).join(' ').slice(0, 120) };
 }
+function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
 function clean(v, max) { return String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max); }
 function now() { return Math.floor(Date.now() / 1000); }
 function json(obj, status = 200, headers = {}) {
