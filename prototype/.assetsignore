@@ -1,0 +1,2 @@
+# Files in this folder that are not served to visitors (Cloudflare Workers static assets).
+vendor/README.md

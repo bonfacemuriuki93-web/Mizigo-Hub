@@ -16,6 +16,7 @@
 import { passwordProblem } from './password.js';
 import { assistant } from './assistant.js';
 import { maintenanceOn, maintenanceResponse, OWNER_DOOR, ownerDoorPage, ownerDoorScript } from './maintenance.js';
+import { secure } from './security.js';
 
 const OPEN_ROLES = ['SHIPPER', 'FLEET', 'OWNER_OPERATOR', 'DISPATCHER']; // company staff join only by invite
 // What each company role can be, and which screens (app role) it opens.
@@ -35,6 +36,7 @@ const SESSION_SECONDS = 7 * 24 * 3600;
 const OWNER_SESSION_SECONDS = 12 * 3600;
 const MAX_FAILS = 5;
 const LOCK_SECONDS = 15 * 60;
+const FAIL_WINDOW = 60 * 60;          // wrong passwords older than this are forgotten, so old typos can't add up to a lock
 const COOKIE = '__Host-mh_session';
 const CODE_COOKIE = '__Host-mh_code'; // holds the pending emailed-code step, never a login
 const CODE_SECONDS = 10 * 60;         // an emailed code works for 10 minutes
@@ -75,6 +77,7 @@ const SCHEMA = [
 // Columns added after launch. driver_login: how the company's drivers log in, EMAIL (company email, the default) or PHONE.
 // invites.contact_phone: a driver's phone kept for WhatsApp and calls when they log in with email.
 const NEW_COLUMNS = {
+  accounts: { failed_at: 'INTEGER NOT NULL DEFAULT 0' }, // when the last wrong password was typed
   companies: { kra_pin: 'TEXT', reg_no: 'TEXT', email_domain: 'TEXT', driver_login: "TEXT NOT NULL DEFAULT 'EMAIL'" },
   invites: { contact_phone: 'TEXT' }
 };
@@ -106,7 +109,12 @@ const MAIN_HOST = 'www.mizigohub.africa';
 const OTHER_HOSTS = new Set(['mizigohub.africa', 'mizigohub.co.ke', 'www.mizigohub.co.ke']);
 
 export default {
-  async fetch(request, env) {
+  // Every answer gets the security headers in worker/security.js.
+  async fetch(request, env) { return secure(await handle(request, env)); }
+};
+
+async function handle(request, env) {
+  {
     const url = new URL(request.url);
     if (OTHER_HOSTS.has(url.hostname)) {
       url.protocol = 'https:';
@@ -135,7 +143,7 @@ export default {
       return json({ error: 'Something went wrong on our side. Please try again.' }, 500);
     }
   }
-};
+}
 
 // Pages. A gate pass QR opens /pass/MZH-1234: serve the app page, which shows the public pass check.
 function page(request, env, url) {
@@ -292,9 +300,9 @@ async function login(b, env, ip, ownerOnly, request) {
 
   const hash = await hashPassword(password, acc.pw_salt, acc.pw_iter);
   if (!same(hash, acc.pw_hash)) {
-    const failed = acc.failed + 1;
+    const failed = ((acc.failed_at || 0) > now() - FAIL_WINDOW ? acc.failed : 0) + 1;
     const lock = failed >= MAX_FAILS ? now() + LOCK_SECONDS : 0;
-    await env.DB.prepare('UPDATE accounts SET failed = ?1, locked_until = ?2 WHERE id = ?3').bind(lock ? 0 : failed, lock, acc.id).run();
+    await env.DB.prepare('UPDATE accounts SET failed = ?1, locked_until = ?2, failed_at = ?3 WHERE id = ?4').bind(lock ? 0 : failed, lock, now(), acc.id).run();
     return json({ error: lock ? 'Too many wrong tries. Your account is locked for 15 minutes.' : generic }, 401);
   }
   await env.DB.prepare('UPDATE accounts SET failed = 0, locked_until = 0 WHERE id = ?1').bind(acc.id).run();
@@ -754,16 +762,19 @@ function readCookie(request, name = COOKIE) {
 }
 
 // ---------- simple counters against guessing ----------
+// One statement counts the try and reads the new count, so many requests at the same moment can't slip past the limit.
 async function allow(env, k, limit, windowSec, peek) {
   const t = now();
-  const row = await env.DB.prepare('SELECT n, until FROM limits WHERE k = ?1').bind(k).first();
-  if (!row || row.until <= t) {
-    if (!peek) await env.DB.prepare('INSERT INTO limits (k, n, until) VALUES (?1, 1, ?2) ON CONFLICT(k) DO UPDATE SET n = 1, until = ?2').bind(k, t + windowSec).run();
-    return true;
+  if (peek) {
+    const row = await env.DB.prepare('SELECT n, until FROM limits WHERE k = ?1').bind(k).first();
+    return !row || row.until <= t || row.n < limit;
   }
-  if (row.n >= limit) return false;
-  if (!peek) await env.DB.prepare('UPDATE limits SET n = n + 1 WHERE k = ?1').bind(k).run();
-  return true;
+  const row = await env.DB.prepare(`INSERT INTO limits (k, n, until) VALUES (?1, 1, ?2)
+    ON CONFLICT(k) DO UPDATE SET n = CASE WHEN until <= ?3 THEN 1 ELSE n + 1 END, until = CASE WHEN until <= ?3 THEN ?2 ELSE until END
+    RETURNING n`).bind(k, t + windowSec, t).first();
+  // Now and then, clear counters whose time is up, so the table stays small.
+  if (Math.random() < 0.02) await env.DB.prepare('DELETE FROM limits WHERE until <= ?1').bind(t).run();
+  return !!row && row.n <= limit;
 }
 
 // ---------- helpers ----------
