@@ -15,6 +15,7 @@
 
 import { passwordProblem } from './password.js';
 import { assistant } from './assistant.js';
+import { maintenanceOn, maintenanceResponse } from './maintenance.js';
 
 const OPEN_ROLES = ['SHIPPER', 'FLEET', 'OWNER_OPERATOR', 'DISPATCHER']; // company staff join only by invite
 // What each company role can be, and which screens (app role) it opens.
@@ -109,6 +110,8 @@ export default {
       const code = request.method === 'GET' || request.method === 'HEAD' ? 301 : 308;
       return Response.redirect(url.toString(), code);
     }
+    // Maintenance mode (wrangler.jsonc "MAINTENANCE": "on"): the maintenance page for everyone, and /api/* does nothing.
+    if (maintenanceOn(env)) return maintenanceResponse(request, env, url);
     // A gate pass QR opens /pass/MZH-1234: serve the app page, which shows the public pass check.
     if (/^\/pass\/[A-Za-z0-9-]{3,20}\/?$/.test(url.pathname)) return env.ASSETS.fetch(new Request(new URL('/', url), request));
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);

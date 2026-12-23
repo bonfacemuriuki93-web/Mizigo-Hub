@@ -23,5 +23,8 @@
   ],
   // Workers AI for the help assistant in the chat bubble (worker/assistant.js). Free daily allowance only.
   "ai": { "binding": "AI" },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Maintenance mode: "on" shows the maintenance page to everyone and switches off /api/* (worker/maintenance.js).
+  // Set it to "off" to bring the full site back. Nothing is deleted either way.
+  "vars": { "MAINTENANCE": "on" }
 }
