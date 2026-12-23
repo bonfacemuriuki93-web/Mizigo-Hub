@@ -10,7 +10,8 @@ const KEEP = new Set(['/robots.txt', '/sitemap.xml', '/favicon.ico', '/favicon.s
 
 // The owner's way in while maintenance is on. The only sign of it on the maintenance page is that the "©" in the footer
 // links here. It opens a plain sign-in form, and the server (worker/index.js, maintenanceGate and login) refuses every
-// account except the platform owner (super admin), so knowing this address alone gets nobody in.
+// account except the platform owner (super admin), so knowing this address alone gets nobody in. After the right
+// password, the owner must also enter a 6-digit code emailed to the OWNER_CODE_EMAIL secret.
 export const OWNER_DOOR = '/owner-sign-in';
 
 export function maintenanceOn(env) {
@@ -127,6 +128,8 @@ input:focus{outline:2px solid #B5461F;border-color:#B5461F}
 button{margin-top:18px;width:100%;font:inherit;font-weight:700;padding:12px;border:0;border-radius:10px;background:#10302A;color:#fff;cursor:pointer}
 button[disabled]{opacity:.6;cursor:wait}
 .err{color:#963819;font-size:14px;margin:12px 0 0;min-height:1em}
+.note{color:#334155;font-size:14px;margin:0}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -140,23 +143,54 @@ button[disabled]{opacity:.6;cursor:wait}
 <button type="submit">Sign in</button>
 <p class="err" id="m" role="alert"></p>
 </form>
+<form id="c" method="post" action="/owner-sign-in" novalidate hidden>
+<div class="logo">${LOGO}<span>MizigoHub</span></div>
+<h1>Check your email</h1>
+<p class="note">We emailed you a 6-digit code. It works once, for 10 minutes.</p>
+<label for="k">Code</label>
+<input id="k" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="6" required>
+<button type="submit">Confirm</button>
+<p class="err" id="n" role="alert"></p>
+</form>
 <script src="/owner-sign-in.js"></script>
 </body>
 </html>`;
 
-const DOOR_JS = `document.getElementById('f').addEventListener('submit', async function (ev) {
+const DOOR_JS = `var f = document.getElementById('f'), c = document.getElementById('c');
+async function post(path, body) {
+  var r = await fetch(path, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  var d = {}; try { d = await r.json(); } catch (x) {}
+  return { ok: r.ok, d: d };
+}
+f.addEventListener('submit', async function (ev) {
   ev.preventDefault();
   var e = document.getElementById('e').value.trim(), p = document.getElementById('p').value;
-  var m = document.getElementById('m'), b = this.querySelector('button');
+  var m = document.getElementById('m'), b = f.querySelector('button');
   m.textContent = '';
   if (!e || !p) { m.textContent = 'Enter your email and password.'; return; }
   b.disabled = true;
   try {
-    var r = await fetch('/api/login', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: e, password: p }) });
-    var d = {}; try { d = await r.json(); } catch (x) {}
-    if (r.ok && d.user && d.user.role === 'SUPER_ADMIN') { document.getElementById('p').value = ''; location.replace('/'); return; }
-    m.textContent = d.error || 'Sign-in didn’t work. Please try again.';
+    var r = await post('/api/login', { login: e, password: p });
+    if (r.ok && r.d.step === 'code') {
+      document.getElementById('p').value = '';
+      f.hidden = true; c.hidden = false; document.getElementById('k').focus();
+    } else if (r.ok && r.d.user && r.d.user.role === 'SUPER_ADMIN') { location.replace('/'); return; }
+    else m.textContent = r.d.error || 'Sign-in didn’t work. Please try again.';
   } catch (x) { m.textContent = 'We couldn’t reach MizigoHub. Check your connection and try again.'; }
+  b.disabled = false;
+});
+c.addEventListener('submit', async function (ev) {
+  ev.preventDefault();
+  var k = document.getElementById('k').value.replace(/\\D/g, ''), n = document.getElementById('n'), b = c.querySelector('button');
+  n.textContent = '';
+  if (k.length !== 6) { n.textContent = 'Enter the 6-digit code from your email.'; return; }
+  b.disabled = true;
+  try {
+    var r = await post('/api/login/code', { code: k });
+    if (r.ok && r.d.user && r.d.user.role === 'SUPER_ADMIN') { location.replace('/'); return; }
+    if (r.d.restart) { c.hidden = true; f.hidden = false; document.getElementById('k').value = ''; document.getElementById('m').textContent = r.d.error; }
+    else n.textContent = r.d.error || 'That didn’t work. Please try again.';
+  } catch (x) { n.textContent = 'We couldn’t reach MizigoHub. Check your connection and try again.'; }
   b.disabled = false;
 });
 `;

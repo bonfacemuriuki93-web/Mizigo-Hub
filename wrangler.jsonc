@@ -1,7 +1,7 @@
 // Cloudflare settings for the MizigoHub site (Worker "mizigo-hub").
 // The pages in ./prototype are served as before; worker/index.js runs /api/* and sends
 // the other addresses (mizigohub.africa, mizigohub.co.ke) to https://www.mizigohub.africa.
-// Secrets (OWNER_EMAIL, ADMIN_SETUP_KEY) are set in the Cloudflare dashboard, never here.
+// Secrets (OWNER_EMAIL, ADMIN_SETUP_KEY, OWNER_CODE_EMAIL) are set in the Cloudflare dashboard, never here.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "mizigo-hub",
@@ -26,5 +26,11 @@
   "observability": { "enabled": true },
   // Maintenance mode: "on" shows the maintenance page to everyone and switches off /api/* (worker/maintenance.js).
   // Set it to "off" to bring the full site back. Nothing is deleted either way.
-  "vars": { "MAINTENANCE": "on" }
+  "vars": {
+    "MAINTENANCE": "on",
+    // Sender of the owner's emailed sign-in code. Its domain must be onboarded in Cloudflare Email Service > Email Sending.
+    "CODE_FROM": "signin@notify.mizigohub.africa"
+  },
+  // Cloudflare Email Sending, used only to email the owner's sign-in code to the OWNER_CODE_EMAIL secret.
+  "send_email": [{ "name": "EMAIL" }]
 }
